@@ -9,19 +9,21 @@
 
 ## Verification
 
-- `backend` pytest suite: 7 passed.
-- React production build: passed.
-- React ESLint: passed.
+- `backend` pytest suite: 10 passed.
+- React production build and ESLint: passed after the advisor UI update.
 - `npm audit --audit-level=high` in `frontend`: zero vulnerabilities.
 - Python `pip check`: no broken requirements.
-- OpenRouter, Anthropic, and Firebase Admin credentials are configured locally. Firebase Web App settings still need verification, so browser sign-in and end-to-end advisor use cannot be fully verified yet.
+- OpenRouter, Anthropic, Firebase Admin, and Firebase Web App values are configured in the ignored local `.env`.
+- Firebase Admin credentials parse and initialize locally. Firebase Email/Password sign-in is enabled in the project; a real browser sign-in and advisor request have not yet been exercised.
+- The home page has a floating chat widget, and the full advisor page uses the same session-aware chat flow.
 
 ## Remaining owner/service checks
 
-- Provide Firebase Web App configuration; enable Email/Password Auth and review Firestore rules.
-- Verify the OpenRouter fallback chain with a signed-in account after Firebase is configured. Model availability, rate limits, and prices depend on OpenRouter and its providers.
+- Test browser sign-in with a real account and verify an end-to-end advisor request. Review Firestore rules before using real user data.
+- Verify OpenRouter and Anthropic provider behavior with a signed-in account. Model availability, rate limits, and prices depend on the providers.
 - Verify the AMIS page and reuse terms from the machine/project that will run the app.
 - Confirm the support email for the Contact page.
+- Google Maps, Twilio, and legacy rate-limit settings from the supplied env file are stored locally but have no active feature integration yet.
 - The current React account page provides sign-in and registration for advisor access. The previous crop dashboard, account export/deletion, and offline PWA have not yet been migrated.
 - Community and government schemes remain absent until verified entries and moderation ownership are available.
 - The current React pages are English-only; full English/Urdu localization and native RTL review remain open.

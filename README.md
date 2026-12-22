@@ -6,7 +6,7 @@ KisanConnect is a local-first farming workspace with a React website and a Pytho
 
 ## Project status
 
-The React and Python development stack, weather page, calculator, and API checks are in place. Mandi results depend on AMIS availability and parser/source permission review. The advisor and account flows require Firebase and Anthropic configuration. See [the plan status](docs/PLAN_STATUS.md) for the remaining work and known limits.
+The React and Python development stack, weather page, calculator, Firebase client configuration, and advisor provider configuration are in place locally. The advisor includes OpenRouter model fallbacks and an Anthropic backup. Mandi results depend on AMIS availability and parser/source permission review. See [the plan status](docs/PLAN_STATUS.md) for remaining checks and known limits.
 
 ## Requirements
 
