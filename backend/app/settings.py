@@ -26,8 +26,15 @@ class Settings:
         ).split(",")
         if origin.strip()
     )
-    anthropic_api_key: str | None = configured_value("ANTHROPIC_API_KEY")
-    anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
+    openrouter_api_key: str | None = configured_value("OPENROUTER_API_KEY")
+    openrouter_models: tuple[str, ...] = tuple(
+        model.strip()
+        for model in os.getenv(
+            "OPENROUTER_MODELS",
+            "google/gemini-3.8-flash,openai/gpt-5.4-mini,deepseek/deepseek-v4-flash,openrouter/free",
+        ).split(",")
+        if model.strip()
+    )
     firebase_project_id: str | None = configured_value("FIREBASE_PROJECT_ID")
     firebase_client_email: str | None = configured_value("FIREBASE_CLIENT_EMAIL")
     firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
@@ -39,6 +46,8 @@ settings = Settings()
 
 if not 1 <= settings.advisor_daily_limit <= 500:
     raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
+if not settings.openrouter_models:
+    raise ValueError("OPENROUTER_MODELS must contain at least one model ID.")
 if settings.firebase_private_key and not all(
     (settings.firebase_project_id, settings.firebase_client_email, settings.firebase_private_key)
 ):

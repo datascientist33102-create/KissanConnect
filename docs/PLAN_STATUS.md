@@ -14,12 +14,12 @@
 - React ESLint: passed.
 - `npm audit --audit-level=high` in `frontend`: zero vulnerabilities.
 - Python `pip check`: no broken requirements.
-- Firebase/Anthropic credentials are not configured, so authenticated chat and live provider calls cannot be fully verified yet.
+- The OpenRouter key is configured locally. Firebase service-account private key and Firebase Web App settings are still missing, so authenticated chat and live advisor calls cannot be fully verified yet.
 
 ## Remaining owner/service checks
 
 - Provide Firebase Web App configuration and server-only Firebase Admin credentials; enable Email/Password Auth and review Firestore rules.
-- Provide an Anthropic API key and confirm the desired advisor model is enabled for the account.
+- Verify the OpenRouter fallback chain with a signed-in account after Firebase is configured. Model availability, rate limits, and prices depend on OpenRouter and its providers.
 - Verify the AMIS page and reuse terms from the machine/project that will run the app.
 - Confirm the support email for the Contact page.
 - The current React account page provides sign-in and registration for advisor access. The previous crop dashboard, account export/deletion, and offline PWA have not yet been migrated.

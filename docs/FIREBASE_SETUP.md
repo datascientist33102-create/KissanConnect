@@ -7,7 +7,7 @@
 3. Put its `apiKey`, `authDomain`, `projectId`, and `appId` into the matching `VITE_FIREBASE_*` values in the root `.env` file.
 4. Restrict the browser API key to the intended local/deployed HTTP referrers and required Firebase APIs. Enable App Check before public launch.
 
-These `VITE_` values are public browser configuration. They are bundled into JavaScript and must never contain service-account private keys or the Anthropic key.
+These `VITE_` values are public browser configuration. They are bundled into JavaScript and must never contain service-account private keys or the OpenRouter key.
 
 ## Firebase Admin (Python API)
 

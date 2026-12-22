@@ -58,11 +58,11 @@ npm run build
 
 - Weather uses Open-Meteo and needs no API key. The current supported locations are listed in `backend/app/data/weather-locations.json`.
 - Mandi data is read from AMIS when the source is reachable. The parser and AMIS reuse permission still need verification.
-- The advisor requires `ANTHROPIC_API_KEY` plus Firebase Admin credentials so it can verify users and persist chat history. The AI key remains on the Python server.
+- The advisor uses `OPENROUTER_API_KEY` and the ordered `OPENROUTER_MODELS` fallback list, plus Firebase Admin credentials for authentication and chat history. The AI key remains on the Python server.
 - Email/password account sign-in needs the Firebase Web App values with `VITE_` prefixes. These web config values are public browser configuration, not service-account credentials.
 - Contact email links need `VITE_SUPPORT_EMAIL`.
 
-Never send or commit Firebase service-account private keys. Put them in the ignored local `.env` file or configure Google Application Default Credentials locally. Do not put `ANTHROPIC_API_KEY` in any `VITE_` variable.
+Never send or commit Firebase service-account private keys or `OPENROUTER_API_KEY`. Put them in the ignored local `.env` file or configure Google Application Default Credentials locally. Do not put provider keys in any `VITE_` variable.
 
 ## Structure
 
@@ -74,7 +74,7 @@ docs/                 Setup, data sources, and implementation status
 .github/workflows/    Continuous integration
 ```
 
-The app is for local development. Live Firebase, Anthropic, and AMIS behavior depends on project configuration and provider access.
+The app is for local development. Live Firebase, OpenRouter, and AMIS behavior depends on project configuration and provider access.
 
 ## Contributing
 
