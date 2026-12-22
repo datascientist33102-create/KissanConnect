@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { Leaf, Menu, X } from "lucide-react";
 import { useState } from "react";
+import ChatWidget from "./ChatWidget";
 
 const links = [
   ["/", "Home"],
@@ -11,7 +12,7 @@ const links = [
   ["/contact", "Contact"],
 ];
 
-export default function Layout() {
+export default function Layout({ user }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -35,6 +36,7 @@ export default function Layout() {
         <p>Market information and forecasts can change. Check the source and date before making a farm decision.</p>
         <div className="footer-links"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><span>© {new Date().getFullYear()} KisanConnect</span></div>
       </footer>
+      <ChatWidget user={user} />
     </>
   );
 }

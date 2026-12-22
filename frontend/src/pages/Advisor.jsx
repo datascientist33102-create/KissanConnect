@@ -1,15 +1,75 @@
-import { useEffect, useState } from "react";
-import { Send, Sprout } from "lucide-react";
-import { api } from "../api";
+import { useState } from "react";
+import { ArrowUpRight, MessageCircle, Send, Sprout } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAdvisorChat } from "../hooks/useAdvisorChat";
 import { PageShell, Notice } from "./Weather";
 
 export default function Advisor({ user }) {
-  const [sessionId] = useState(() => { let id = sessionStorage.getItem("kc-chat-session"); if (!id) { id = crypto.randomUUID(); sessionStorage.setItem("kc-chat-session", id); } return id; });
-  const [messages, setMessages] = useState([]); const [question, setQuestion] = useState(""); const [loading, setLoading] = useState(false); const [error, setError] = useState("");
-  useEffect(() => { if (!user) { setMessages([]); return; } user.getIdToken().then((token) => api(`/advisor/history?sessionId=${sessionId}`, { token })).then((response) => setMessages(response.messages || [])).catch((err) => setError(err.message)); }, [user, sessionId]);
-  async function send(event) { event.preventDefault(); const text = question.trim(); if (!text || !user || loading) return; const next = [...messages, { role: "user", content: text }]; setMessages(next); setQuestion(""); setLoading(true); setError(""); try { const token = await user.getIdToken(); const response = await api("/advisor", { method: "POST", token, body: JSON.stringify({ question: text, sessionId }) }); setMessages((current) => [...current, { role: "assistant", content: response.answer }]); } catch (err) { setError(err.message); } finally { setLoading(false); } }
-  return <PageShell eyebrow="FARMING QUESTIONS" title="AI farming advisor" intro="Ask a practical question in English or Urdu. The advisor can be wrong; verify safety advice with labels and local agriculture experts.">
-    {!user && <Notice kind="warning">Sign in first to use the advisor. <a href="/account">Go to your account</a>.</Notice>}
-    <div className="chat-card"><div className="chat-heading"><span className="feature-icon feature-icon-3"><Sprout size={22} /></span><div><strong>KisanConnect advisor</strong><small>Answers use your current message and recent chat history.</small></div><span className="online-indicator">● Private session</span></div><div className="chat-messages" aria-live="polite">{messages.length === 0 && <div className="chat-empty"><Sprout size={30} /><h3>What would you like to ask?</h3><p>Include your crop and location for a more useful answer. Never share passwords or financial account details.</p></div>}{messages.map((message, index) => <div key={`${message.role}-${index}`} className={`chat-message ${message.role}`}><span>{message.role === "user" ? "You" : "Advisor"}</span><p dir="auto">{message.content}</p></div>)}{loading && <div className="chat-message assistant"><span>Advisor</span><p>Thinking…</p></div>}</div>{error && <Notice kind="error">{error}</Notice>}<form className="chat-form" onSubmit={send}><textarea aria-label="Your farming question" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={2000} placeholder="Ask about your crop, weather, or farm practice…" disabled={!user || loading} /><button className="button button-primary" disabled={!user || loading || !question.trim()}><Send size={17} /> Send</button></form></div>
-  </PageShell>;
+  const [question, setQuestion] = useState("");
+  const { messages, loading, error, sendQuestion } = useAdvisorChat(user);
+
+  async function submit(event) {
+    event.preventDefault();
+    const sent = await sendQuestion(question);
+    if (sent) setQuestion("");
+  }
+
+  return (
+    <PageShell
+      eyebrow="FARMING QUESTIONS"
+      title="Your farming assistant"
+      intro="Ask a practical question in English or Urdu. Check safety advice with product labels and local agriculture experts."
+    >
+      {!user && (
+        <Notice kind="warning">
+          Sign in to start a private chat. <Link to="/account">Go to your account</Link>.
+        </Notice>
+      )}
+      <section className="advisor-panel">
+        <header className="advisor-panel-heading">
+          <span className="advisor-avatar"><Sprout size={22} /></span>
+          <div><strong>KisanConnect advisor</strong><small>Here to help with your farming questions</small></div>
+          <span className="advisor-private"><span /> Private chat</span>
+        </header>
+        <div className="advisor-conversation" aria-live="polite">
+          {messages.length === 0 && (
+            <div className="advisor-empty">
+              <span><MessageCircle size={25} /></span>
+              <h2>What would you like to ask?</h2>
+              <p>Include your crop and location for a more useful answer. Don’t share passwords or financial details.</p>
+            </div>
+          )}
+          {messages.map((message, index) => (
+            <article className={`advisor-message ${message.role}`} key={`${index}-${message.role}`}>
+              <span>{message.role === "user" ? "You" : "KisanConnect"}</span>
+              <p>{message.content}</p>
+            </article>
+          ))}
+          {loading && <div className="advisor-message assistant advisor-loading"><span>KisanConnect</span><p>Preparing a careful answer…</p></div>}
+          {error && <Notice kind="error">{error}</Notice>}
+        </div>
+        <form className="advisor-compose" onSubmit={submit}>
+          <textarea
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            maxLength={2000}
+            rows={2}
+            placeholder={user ? "Ask about your crop, weather, or farm practice..." : "Sign in to ask a question"}
+            disabled={!user || loading}
+            aria-label="Your farming question"
+          />
+          <button className="button button-primary" type="submit" disabled={!user || loading || !question.trim()}>
+            <Send size={17} /> Send question <ArrowUpRight size={16} />
+          </button>
+        </form>
+        <p className="advisor-disclaimer">AI can make mistakes. Verify prices, treatments, and safety advice before acting.</p>
+      </section>
+    </PageShell>
+  );
 }
