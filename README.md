@@ -2,6 +2,12 @@
 
 KisanConnect is a local-first farming workspace with a React website and a Python API. Each tool is a separate page: home, mandi rates, weather, profit calculator, advisor, account, and contact.
 
+[![CI](https://github.com/Osamaktk/KisanConnect/actions/workflows/ci.yml/badge.svg)](https://github.com/Osamaktk/KisanConnect/actions/workflows/ci.yml)
+
+## Project status
+
+The React and Python development stack, weather page, calculator, and API checks are in place. Mandi results depend on AMIS availability and parser/source permission review. The advisor and account flows require Firebase and Anthropic configuration. See [the plan status](docs/PLAN_STATUS.md) for the remaining work and known limits.
+
 ## Requirements
 
 - Python 3.11 or newer
@@ -64,6 +70,20 @@ Never send or commit Firebase service-account private keys. Put them in the igno
 backend/app/          Python API, routes, integrations, settings
 backend/tests/        Python unit and API tests
 frontend/src/         React routes, pages, components, styles
+docs/                 Setup, data sources, and implementation status
+.github/workflows/    Continuous integration
 ```
 
 The app is for local development. Live Firebase, Anthropic, and AMIS behavior depends on project configuration and provider access.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a change. Run the Python checks and frontend lint/build commands in [Local checks](#local-checks) before submitting a pull request.
+
+## Security
+
+Read [SECURITY.md](SECURITY.md). Never commit `.env`, Firebase service-account files, provider keys, or user data.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
