@@ -15,12 +15,13 @@
 - Python `pip check`: no broken requirements.
 - OpenRouter, Anthropic, Firebase Admin, and Firebase Web App values are configured in the ignored local `.env`.
 - Firebase Admin credentials parse and initialize locally. Firebase Email/Password sign-in is enabled in the project; a real browser sign-in and advisor request have not yet been exercised.
+- Guest chat is available without sign-in, with a per-IP rate limit and browser-session-only history. Sign-in is optional for Firestore-saved history.
 - The home page has a floating chat widget, and the full advisor page uses the same session-aware chat flow.
 
 ## Remaining owner/service checks
 
-- Test browser sign-in with a real account and verify an end-to-end advisor request. Review Firestore rules before using real user data.
-- Verify OpenRouter and Anthropic provider behavior with a signed-in account. Model availability, rate limits, and prices depend on the providers.
+- Verify a live guest advisor request. Verify account sign-in and saved history as optional features. Review Firestore rules before using real user data.
+- Model availability, provider rate limits, and prices depend on OpenRouter and Anthropic.
 - Verify the AMIS page and reuse terms from the machine/project that will run the app.
 - Confirm the support email for the Contact page.
 - Google Maps, Twilio, and legacy rate-limit settings from the supplied env file are stored locally but have no active feature integration yet.

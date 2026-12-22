@@ -1,9 +1,12 @@
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
 
 from app.main import app
+from app.routes.advisor import current_user
+from app.settings import settings
 
 
 async def request(method: str, path: str, **kwargs):
@@ -23,11 +26,33 @@ def test_weather_rejects_unknown_city():
     assert response.status_code == 400
 
 
-def test_advisor_requires_sign_in():
-    response = asyncio.run(
-        request("POST", "/api/advisor", json={"question": "Hello", "sessionId": "invalid"})
+def test_advisor_allows_guest_requests_without_authentication():
+    assert current_user(None) is None
+
+
+def test_guest_can_use_advisor_without_authentication(monkeypatch):
+    async def fake_complete_chat(system, messages):
+        assert messages == [{"role": "user", "content": "How do I care for wheat?"}]
+        return "Keep the soil evenly moist."
+
+    monkeypatch.setattr(
+        "app.routes.advisor.settings",
+        replace(settings, openrouter_api_key="test-key"),
     )
-    assert response.status_code == 401
+    monkeypatch.setattr("app.routes.advisor.complete_chat", fake_complete_chat)
+    response = asyncio.run(
+        request(
+            "POST",
+            "/api/advisor",
+            json={
+                "question": "How do I care for wheat?",
+                "sessionId": "7f8c9a85-8ebf-4de0-b185-6746c2d12852",
+            },
+        )
+    )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Keep the soil evenly moist."
 
 
 def test_page_routes_are_separate_in_react_source():

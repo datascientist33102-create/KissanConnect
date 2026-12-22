@@ -49,6 +49,11 @@ export default function ChatWidget({ user }) {
                 <span className="chat-welcome-icon"><Leaf size={20} /></span>
                 <strong>How can I help your farm?</strong>
                 <p>Ask about crops, weather, or farming practices. Verify safety advice with a local expert.</p>
+                <div className="chat-suggestions" aria-label="Suggested questions">
+                  {["Help me plan wheat irrigation", "How can I spot crop pests?"].map((suggestion) => (
+                    <button key={suggestion} type="button" onClick={() => setQuestion(suggestion)}>{suggestion}</button>
+                  ))}
+                </div>
               </div>
             )}
             {messages.map((message, index) => (
@@ -60,28 +65,27 @@ export default function ChatWidget({ user }) {
             {error && <p className="chat-widget-error" role="alert">{error}</p>}
           </div>
 
-          {user ? (
-            <form className="chat-widget-form" onSubmit={submit}>
-              <textarea
-                aria-label="Your farming question"
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }}
-                placeholder="Ask your farming question..."
-                maxLength={2000}
-                rows={1}
-                disabled={loading}
-              />
-              <button type="submit" aria-label="Send question" disabled={loading || !question.trim()}><Send size={17} /></button>
-            </form>
-          ) : (
-            <div className="chat-signin"><span>Sign in to start a private chat.</span><Link to="/account" onClick={() => setOpen(false)}>Sign in</Link></div>
-          )}
+          <form className="chat-widget-form" onSubmit={submit}>
+            <textarea
+              aria-label="Your farming question"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Ask your farming question..."
+              maxLength={2000}
+              rows={1}
+              disabled={loading}
+            />
+            <button type="submit" aria-label="Send question" disabled={loading || !question.trim()}><Send size={17} /></button>
+          </form>
+          <div className="chat-session-note">
+            {user ? "Your chat is saved to your account." : <>Guest chat stays in this browser session. <Link to="/account">Sign in to save it</Link>.</>}
+          </div>
           <footer className="chat-popover-footer">AI can make mistakes. Check important advice.</footer>
         </section>
       )}

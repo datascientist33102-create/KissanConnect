@@ -31,7 +31,7 @@ Open `http://127.0.0.1:5173`. Stop each process with Ctrl+C in its terminal.
 - Weather calls Open-Meteo through the Python API. It has a 15-minute in-process cache and returns an older cached forecast as stale if the provider request fails.
 - Mandi data comes from the configured AMIS page. Verify current HTML and reuse permission; the app shows unavailable rather than inventing rows when no source data can be read.
 - Email/password account access uses the Firebase Web App configuration. The advisor also needs Firebase Admin credentials for token checks, chat history, and quota storage.
-- The advisor uses the server-only `OPENROUTER_API_KEY`. OpenRouter tries models in `OPENROUTER_MODELS` order if a model is unavailable or rate-limited. If the whole OpenRouter chain fails, the optional `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` provide a separate final backup.
+- The advisor can be used without an account. Guest chat is held in the current browser session and is rate-limited by client IP. Signed-in users can optionally save chat history in Firestore. The server uses `OPENROUTER_API_KEY` with `OPENROUTER_MODELS` fallbacks, then the optional Anthropic provider backup.
 - Contact email links require `VITE_SUPPORT_EMAIL`.
 
 ## Checks

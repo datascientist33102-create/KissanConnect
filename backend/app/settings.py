@@ -42,6 +42,8 @@ class Settings:
     firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
     amis_url: str = os.getenv("AMIS_URL", "https://amis.pk/")
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
+    rate_limit_max: int = int(os.getenv("RATE_LIMIT_MAX", "20"))
+    rate_limit_window_ms: int = int(os.getenv("RATE_LIMIT_WINDOW_MS", "900000"))
 
 
 settings = Settings()
@@ -50,6 +52,8 @@ if not 1 <= settings.advisor_daily_limit <= 500:
     raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
 if not settings.openrouter_models:
     raise ValueError("OPENROUTER_MODELS must contain at least one model ID.")
+if settings.rate_limit_max < 1 or settings.rate_limit_window_ms < 1:
+    raise ValueError("RATE_LIMIT_MAX and RATE_LIMIT_WINDOW_MS must be positive integers.")
 if settings.firebase_private_key and not all(
     (settings.firebase_project_id, settings.firebase_client_email, settings.firebase_private_key)
 ):
