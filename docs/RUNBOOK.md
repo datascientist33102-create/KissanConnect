@@ -31,7 +31,7 @@ Open `http://127.0.0.1:5173`. Stop each process with Ctrl+C in its terminal.
 - Weather calls Open-Meteo through the Python API. It has a 15-minute in-process cache and returns an older cached forecast as stale if the provider request fails.
 - Mandi data comes from the configured AMIS page. Verify current HTML and reuse permission; the app shows unavailable rather than inventing rows when no source data can be read.
 - Email/password account access uses the Firebase Web App configuration. The advisor also needs Firebase Admin credentials for token checks, chat history, and quota storage.
-- The advisor uses the server-only `OPENROUTER_API_KEY`. OpenRouter tries the models in `OPENROUTER_MODELS` order if a model is unavailable or rate-limited.
+- The advisor uses the server-only `OPENROUTER_API_KEY`. OpenRouter tries models in `OPENROUTER_MODELS` order if a model is unavailable or rate-limited. If the whole OpenRouter chain fails, the optional `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` provide a separate final backup.
 - Contact email links require `VITE_SUPPORT_EMAIL`.
 
 ## Checks
@@ -51,5 +51,5 @@ npm audit --audit-level=high
 - `address already in use`: stop the old process listening on the same port or use another port and update the Vite proxy.
 - Advisor says Firebase is unavailable: verify the three `FIREBASE_*` Admin values and the service account's Firestore access.
 - Browser sign-in is disabled: set the four `VITE_FIREBASE_*` Web App values, enable Email/Password Auth, and restart Vite.
-- Advisor key missing/provider error: set `OPENROUTER_API_KEY` and an ordered comma-separated `OPENROUTER_MODELS` list in the root `.env`, then restart Uvicorn. The fallback models may have different prices.
+- Advisor key missing/provider error: set `OPENROUTER_API_KEY` and an ordered comma-separated `OPENROUTER_MODELS` list in the root `.env`, then restart Uvicorn. You can also set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` as a provider backup. Fallback models may have different prices.
 - Mandi unavailable: check AMIS reachability and parser compatibility; the parser has fixture tests but no live-source guarantee.

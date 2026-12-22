@@ -58,7 +58,7 @@ npm run build
 
 - Weather uses Open-Meteo and needs no API key. The current supported locations are listed in `backend/app/data/weather-locations.json`.
 - Mandi data is read from AMIS when the source is reachable. The parser and AMIS reuse permission still need verification.
-- The advisor uses `OPENROUTER_API_KEY` and the ordered `OPENROUTER_MODELS` fallback list, plus Firebase Admin credentials for authentication and chat history. The AI key remains on the Python server.
+- The advisor first uses `OPENROUTER_API_KEY` and its ordered `OPENROUTER_MODELS` fallback list. If OpenRouter's whole model chain fails, it can use the optional `ANTHROPIC_API_KEY` backup. Both keys stay on the Python server. Firebase Admin credentials are required for authentication and chat history.
 - Email/password account sign-in needs the Firebase Web App values with `VITE_` prefixes. These web config values are public browser configuration, not service-account credentials.
 - Contact email links need `VITE_SUPPORT_EMAIL`.
 

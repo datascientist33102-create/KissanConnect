@@ -14,11 +14,11 @@
 - React ESLint: passed.
 - `npm audit --audit-level=high` in `frontend`: zero vulnerabilities.
 - Python `pip check`: no broken requirements.
-- The OpenRouter key is configured locally. Firebase service-account private key and Firebase Web App settings are still missing, so authenticated chat and live advisor calls cannot be fully verified yet.
+- OpenRouter, Anthropic, and Firebase Admin credentials are configured locally. Firebase Web App settings still need verification, so browser sign-in and end-to-end advisor use cannot be fully verified yet.
 
 ## Remaining owner/service checks
 
-- Provide Firebase Web App configuration and server-only Firebase Admin credentials; enable Email/Password Auth and review Firestore rules.
+- Provide Firebase Web App configuration; enable Email/Password Auth and review Firestore rules.
 - Verify the OpenRouter fallback chain with a signed-in account after Firebase is configured. Model availability, rate limits, and prices depend on OpenRouter and its providers.
 - Verify the AMIS page and reuse terms from the machine/project that will run the app.
 - Confirm the support email for the Contact page.

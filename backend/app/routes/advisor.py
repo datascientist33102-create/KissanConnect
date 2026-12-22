@@ -7,7 +7,7 @@ from firebase_admin import firestore
 from pydantic import BaseModel, Field
 
 from app.services.firebase import get_firestore, verify_id_token
-from app.services.openrouter import OpenRouterError, complete_chat
+from app.services.openrouter import AdvisorProviderError, complete_chat
 from app.settings import settings
 
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
@@ -82,7 +82,7 @@ def advisor_history(user: dict = Depends(current_user)):
 
 @router.post("")
 async def ask_advisor(payload: ChatRequest, user: dict = Depends(current_user)):
-    if settings.openrouter_api_key is None:
+    if settings.openrouter_api_key is None and settings.anthropic_api_key is None:
         raise HTTPException(status_code=503, detail="Advisor API key is not configured.")
     db = get_firestore()
     if not db:
@@ -114,7 +114,7 @@ async def ask_advisor(payload: ChatRequest, user: dict = Depends(current_user)):
     )
     try:
         answer = await complete_chat(system, messages)
-    except OpenRouterError as exc:
+    except AdvisorProviderError as exc:
         raise HTTPException(
             status_code=502, detail="Could not get a response from the advisor models."
         ) from exc

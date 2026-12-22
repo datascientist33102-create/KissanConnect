@@ -35,6 +35,8 @@ class Settings:
         ).split(",")
         if model.strip()
     )
+    anthropic_api_key: str | None = configured_value("ANTHROPIC_API_KEY")
+    anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
     firebase_project_id: str | None = configured_value("FIREBASE_PROJECT_ID")
     firebase_client_email: str | None = configured_value("FIREBASE_CLIENT_EMAIL")
     firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
