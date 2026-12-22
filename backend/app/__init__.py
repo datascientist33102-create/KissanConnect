@@ -1,1 +1,1 @@
-"""KisanConnect Python API."""
+"""KissanConnect Python API."""

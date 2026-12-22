@@ -123,7 +123,7 @@ async def get_current_rates() -> dict:
             response = await client.get(
                 settings.amis_url,
                 headers={
-                    "User-Agent": "KisanConnect/2.0 public market reader",
+                    "User-Agent": "KissanConnect/2.0 public market reader",
                     "Accept": "text/html",
                 },
             )

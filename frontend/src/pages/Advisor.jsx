@@ -28,7 +28,7 @@ export default function Advisor({ user }) {
       <section className="advisor-panel">
         <header className="advisor-panel-heading">
           <span className="advisor-avatar"><Sprout size={22} /></span>
-          <div><strong>KisanConnect advisor</strong><small>Here to help with your farming questions</small></div>
+          <div><strong>KissanConnect advisor</strong><small>Here to help with your farming questions</small></div>
           <span className="advisor-private"><span /> Private chat</span>
         </header>
         <div className="advisor-conversation" aria-live="polite">
@@ -41,11 +41,11 @@ export default function Advisor({ user }) {
           )}
           {messages.map((message, index) => (
             <article className={`advisor-message ${message.role}`} key={`${index}-${message.role}`}>
-              <span>{message.role === "user" ? "You" : "KisanConnect"}</span>
+              <span>{message.role === "user" ? "You" : "KissanConnect"}</span>
               <p>{message.content}</p>
             </article>
           ))}
-          {loading && <div className="advisor-message assistant advisor-loading"><span>KisanConnect</span><p>Preparing a careful answer…</p></div>}
+          {loading && <div className="advisor-message assistant advisor-loading"><span>KissanConnect</span><p>Preparing a careful answer…</p></div>}
           {error && <Notice kind="error">{error}</Notice>}
         </div>
         <form className="advisor-compose" onSubmit={submit}>

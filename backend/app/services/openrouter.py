@@ -58,7 +58,7 @@ async def _complete_openrouter(system: str, messages: list[dict]) -> str:
                     "Authorization": f"Bearer {settings.openrouter_api_key}",
                     "Content-Type": "application/json",
                     "HTTP-Referer": "http://localhost:5173",
-                    "X-Title": "KisanConnect",
+                    "X-Title": "KissanConnect",
                 },
                 json=chat_payload(system, messages),
             )

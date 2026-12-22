@@ -20,7 +20,7 @@ export default function Layout({ user }) {
       <header className="site-header">
         <Link className="brand" to="/" onClick={() => setOpen(false)}>
           <span className="brand-mark"><Leaf size={22} /></span>
-          <span>Kisan<span className="brand-light">Connect</span><small>Farmer tools for Pakistan</small></span>
+          <span>Kissan<span className="brand-light">Connect</span><small>Farmer tools for Pakistan</small></span>
         </Link>
         <button className="mobile-menu" aria-label={open ? "Close navigation" : "Open navigation"} onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
@@ -32,9 +32,9 @@ export default function Layout({ user }) {
       </header>
       <main id="main"><Outlet /></main>
       <footer className="footer">
-        <Link className="brand footer-brand" to="/"><span className="brand-mark"><Leaf size={20} /></span><span>KisanConnect<small>Tools for farm decisions</small></span></Link>
+        <Link className="brand footer-brand" to="/"><span className="brand-mark"><Leaf size={20} /></span><span>KissanConnect<small>Tools for farm decisions</small></span></Link>
         <p>Market information and forecasts can change. Check the source and date before making a farm decision.</p>
-        <div className="footer-links"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><span>© {new Date().getFullYear()} KisanConnect</span></div>
+        <div className="footer-links"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><span>© {new Date().getFullYear()} KissanConnect</span></div>
       </footer>
       <ChatWidget user={user} />
     </>

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve KisanConnect. Keep changes focused, explain user-visible behavior, and avoid including credentials or personal data.
+Thanks for helping improve KissanConnect. Keep changes focused, explain user-visible behavior, and avoid including credentials or personal data.
 
 ## Development setup
 

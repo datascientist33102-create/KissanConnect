@@ -105,7 +105,7 @@ async def ask_advisor(payload: ChatRequest, user: dict = Depends(current_user)):
     history = _messages(session_ref)
     messages = [*history, {"role": "user", "content": payload.question.strip()}]
     system = (
-        "You are KisanConnect, a careful agricultural assistant for Pakistani farmers. "
+        "You are KissanConnect, a careful agricultural assistant for Pakistani farmers. "
         "Answer in the farmer's language, English or Urdu. Be concise and practical. "
         "Never invent prices, government programs, diagnoses, sources, or exact "
         "pesticide/fertilizer doses. For safety advice, ask the user to follow the "

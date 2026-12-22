@@ -35,7 +35,7 @@ export default function ChatWidget({ user }) {
   return (
     <div className="chat-launcher">
       {open && (
-        <section className="chat-popover" role="dialog" aria-label="KisanConnect farming assistant">
+        <section className="chat-popover" role="dialog" aria-label="KissanConnect farming assistant">
           <header className="chat-popover-header">
             <span className="chat-avatar"><Leaf size={19} /></span>
             <div><strong>Farm assistant</strong><small>Ask in English or Urdu</small></div>

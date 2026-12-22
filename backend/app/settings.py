@@ -17,7 +17,7 @@ def configured_value(name: str) -> str | None:
 
 @dataclass(frozen=True)
 class Settings:
-    app_name: str = os.getenv("APP_NAME", "KisanConnect API")
+    app_name: str = os.getenv("APP_NAME", "KissanConnect API")
     environment: str = os.getenv("APP_ENV", "development")
     allowed_origins: tuple[str, ...] = tuple(
         origin.strip()

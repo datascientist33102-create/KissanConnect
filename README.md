@@ -1,8 +1,8 @@
-# KisanConnect
+# KissanConnect
 
-KisanConnect is a local-first farming workspace with a React website and a Python API. Each tool is a separate page: home, mandi rates, weather, profit calculator, advisor, account, and contact.
+KissanConnect is a local-first farming workspace with a React website and a Python API. Each tool is a separate page: home, mandi rates, weather, profit calculator, advisor, account, and contact.
 
-[![CI](https://github.com/datascientist33102-create/KisanConnect/actions/workflows/ci.yml/badge.svg)](https://github.com/datascientist33102-create/KisanConnect/actions/workflows/ci.yml)
+[![CI](https://github.com/datascientist33102-create/KissanConnect/actions/workflows/ci.yml/badge.svg)](https://github.com/datascientist33102-create/KissanConnect/actions/workflows/ci.yml)
 
 ## Project status
 
