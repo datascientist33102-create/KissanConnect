@@ -39,7 +39,7 @@ settings = Settings()
 
 if not 1 <= settings.advisor_daily_limit <= 500:
     raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
-if any((settings.firebase_client_email, settings.firebase_private_key)) and not all(
+if settings.firebase_private_key and not all(
     (settings.firebase_project_id, settings.firebase_client_email, settings.firebase_private_key)
 ):
     raise ValueError("Set all three Firebase service-account values together, or use ADC.")
