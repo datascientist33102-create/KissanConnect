@@ -1,0 +1,10 @@
+{
+  "Lahore": { "latitude": 31.5204, "longitude": 74.3587 },
+  "Faisalabad": { "latitude": 31.4504, "longitude": 73.135 },
+  "Multan": { "latitude": 30.1575, "longitude": 71.5249 },
+  "Gujranwala": { "latitude": 32.1877, "longitude": 74.1945 },
+  "Karachi": { "latitude": 24.8607, "longitude": 67.0011 },
+  "Peshawar": { "latitude": 34.0151, "longitude": 71.5249 },
+  "Quetta": { "latitude": 30.1798, "longitude": 66.975 },
+  "Islamabad": { "latitude": 33.6844, "longitude": 73.0479 }
+}

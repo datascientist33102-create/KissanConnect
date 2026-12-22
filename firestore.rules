@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+
+    function validUser(data) {
+      return data.keys().hasOnly([
+        'fullName', 'email', 'phone', 'district', 'village', 'primaryCrop',
+        'landSize', 'preferredLanguage', 'consent', 'createdAt', 'updatedAt'
+      ])
+      && (!data.keys().hasAny(['fullName']) || (data.fullName is string && data.fullName.size() <= 100))
+      && (!data.keys().hasAny(['email']) || (data.email is string && data.email.size() <= 254))
+      && (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() <= 30))
+      && (!data.keys().hasAny(['district']) || (data.district is string && data.district.size() <= 80))
+      && (!data.keys().hasAny(['village']) || (data.village is string && data.village.size() <= 100))
+      && (!data.keys().hasAny(['primaryCrop']) || (data.primaryCrop is string && data.primaryCrop.size() <= 80))
+      && (!data.keys().hasAny(['landSize']) || (data.landSize is number && data.landSize >= 0 && data.landSize <= 100000))
+      && (!data.keys().hasAny(['preferredLanguage']) || data.preferredLanguage in ['en', 'ur', 'both'])
+      && (!data.keys().hasAny(['consent']) || data.consent is map)
+      && (!data.keys().hasAny(['createdAt']) || data.createdAt is timestamp)
+      && (!data.keys().hasAny(['updatedAt']) || data.updatedAt is timestamp);
+    }
+
+    function validCrop(data) {
+      return data.keys().hasOnly([
+        'ownerId', 'cropName', 'district', 'areaAcres', 'sowingDate',
+        'expectedHarvestDate', 'status', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.cropName is string && data.cropName.size() > 0 && data.cropName.size() <= 60
+      && (!data.keys().hasAny(['district']) || (data.district is string && data.district.size() <= 80))
+      && (!data.keys().hasAny(['areaAcres']) || (data.areaAcres is number && data.areaAcres >= 0 && data.areaAcres <= 100000))
+      && (!data.keys().hasAny(['status']) || data.status in ['planned', 'growing', 'harvested'])
+      && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 500))
+      && (!data.keys().hasAny(['createdAt']) || data.createdAt is timestamp)
+      && (!data.keys().hasAny(['updatedAt']) || data.updatedAt is timestamp);
+    }
+
+    match /users/{uid} {
+      allow create: if owns(uid) && validUser(request.resource.data);
+      allow read: if owns(uid);
+      allow update: if owns(uid) && validUser(request.resource.data)
+                    && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    match /crops/{cropId} {
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid
+                    && validCrop(request.resource.data);
+      allow read, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn()
+                    && resource.data.ownerId == request.auth.uid
+                    && request.resource.data.ownerId == resource.data.ownerId
+                    && validCrop(request.resource.data);
+    }
+
+    match /posts/{postId} {
+      allow read: if resource.data.status == 'published';
+      allow write: if false;
+    }
+
+    match /mandiRates/{id} { allow read: if true; allow write: if false; }
+    match /marketData/{id} { allow read: if true; allow write: if false; }
+    match /schemes/{id} { allow read: if resource.data.active == true; allow write: if false; }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

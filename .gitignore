@@ -1,0 +1,26 @@
+﻿# Dependencies
+node_modules/
+.venv/
+archive/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+coverage/
+
+# Local environment and secrets
+.env*
+!.env.example
+*.local
+serviceAccountKey.json
+*.pem
+
+# Firebase and tooling
+.firebase/
+.vscode/
+
+# Build and logs
+dist/
+*.log
+firebase-debug.log
+.DS_Store

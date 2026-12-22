@@ -1,0 +1,69 @@
+# KisanConnect
+
+KisanConnect is a local-first farming workspace with a React website and a Python API. Each tool is a separate page: home, mandi rates, weather, profit calculator, advisor, account, and contact.
+
+## Requirements
+
+- Python 3.11 or newer
+- Node.js 24.12 or newer for the current Firebase web SDK
+
+## Start locally
+
+Create the Python environment and install its dependencies from the project root:
+
+```powershell
+py -3 -m venv .venv
+\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+```
+
+Copy `.env.example` to `.env` in the project root with `Copy-Item .env.example .env`. Keep provider and Firebase Admin secrets in `.env`; it is ignored by Git.
+
+Start the Python API in terminal 1:
+
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Start React in terminal 2:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Vite forwards `/api/*` requests to the Python service at port 8000. The API health check is `http://127.0.0.1:8000/api/health`; interactive API docs are at `http://127.0.0.1:8000/docs`.
+
+Stop each server with Ctrl+C in its terminal.
+
+## Local checks
+
+```powershell
+\.venv\Scripts\python.exe -m pytest backend\tests
+\.venv\Scripts\python.exe -m ruff check backend
+\.venv\Scripts\python.exe -m ruff format --check backend
+cd frontend
+npm run lint
+npm run build
+```
+
+## Local configuration
+
+- Weather uses Open-Meteo and needs no API key. The current supported locations are listed in `backend/app/data/weather-locations.json`.
+- Mandi data is read from AMIS when the source is reachable. The parser and AMIS reuse permission still need verification.
+- The advisor requires `ANTHROPIC_API_KEY` plus Firebase Admin credentials so it can verify users and persist chat history. The AI key remains on the Python server.
+- Email/password account sign-in needs the Firebase Web App values with `VITE_` prefixes. These web config values are public browser configuration, not service-account credentials.
+- Contact email links need `VITE_SUPPORT_EMAIL`.
+
+Never send or commit Firebase service-account private keys. Put them in the ignored local `.env` file or configure Google Application Default Credentials locally. Do not put `ANTHROPIC_API_KEY` in any `VITE_` variable.
+
+## Structure
+
+```text
+backend/app/          Python API, routes, integrations, settings
+backend/tests/        Python unit and API tests
+frontend/src/         React routes, pages, components, styles
+```
+
+The app is for local development. Live Firebase, Anthropic, and AMIS behavior depends on project configuration and provider access.

@@ -1,0 +1,45 @@
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(PROJECT_ROOT / ".env")
+
+
+def configured_value(name: str) -> str | None:
+    value = os.getenv(name)
+    if not value or value.lower().startswith(("your_", "replace_with_")):
+        return None
+    return value
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_name: str = os.getenv("APP_NAME", "KisanConnect API")
+    environment: str = os.getenv("APP_ENV", "development")
+    allowed_origins: tuple[str, ...] = tuple(
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173"
+        ).split(",")
+        if origin.strip()
+    )
+    anthropic_api_key: str | None = configured_value("ANTHROPIC_API_KEY")
+    anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
+    firebase_project_id: str | None = configured_value("FIREBASE_PROJECT_ID")
+    firebase_client_email: str | None = configured_value("FIREBASE_CLIENT_EMAIL")
+    firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
+    amis_url: str = os.getenv("AMIS_URL", "https://amis.pk/")
+    advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
+
+
+settings = Settings()
+
+if not 1 <= settings.advisor_daily_limit <= 500:
+    raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
+if any((settings.firebase_client_email, settings.firebase_private_key)) and not all(
+    (settings.firebase_project_id, settings.firebase_client_email, settings.firebase_private_key)
+):
+    raise ValueError("Set all three Firebase service-account values together, or use ADC.")
