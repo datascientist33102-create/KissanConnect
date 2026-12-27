@@ -1,9 +1,18 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, MetaData, Numeric, String, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    MetaData,
+    Numeric,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -93,3 +102,75 @@ class AuditLog(Base):
     actor_id: Mapped[UUID | None]  # no foreign key: the entry outlives a deleted account
     action: Mapped[str] = mapped_column(String(64))
     detail: Mapped[dict[str, Any]] = mapped_column(server_default="{}")
+
+
+class District(Base):
+    """Seeded by a migration. The point is the district headquarters."""
+
+    __tablename__ = "districts"
+    __table_args__ = {"info": {"reference": True}}
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name_en: Mapped[str] = mapped_column(String(80))
+    name_ur: Mapped[str] = mapped_column(String(80))
+    latitude: Mapped[float]
+    longitude: Mapped[float]
+
+
+class WeatherCell(Base):
+    """One 0.1 degree (about 11 km) square, stored as tenths of a degree to stay exact."""
+
+    __tablename__ = "weather_cells"
+    __table_args__ = (UniqueConstraint("lat10", "lon10", name="uq_weather_cells_position"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lat10: Mapped[int]
+    lon10: Mapped[int]
+    provider: Mapped[str | None] = mapped_column(String(40))
+    fetched_at: Mapped[datetime | None]
+
+
+class WeatherDaily(Base):
+    __tablename__ = "weather_grid_daily"
+
+    cell_id: Mapped[int] = mapped_column(
+        ForeignKey("weather_cells.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(primary_key=True)
+    temp_min_c: Mapped[float | None]
+    temp_max_c: Mapped[float | None]
+    rain_mm: Mapped[float | None]
+    rain_probability: Mapped[int | None]
+    wind_max_kmh: Mapped[float | None]
+    et0_mm: Mapped[float | None]
+    weather_code: Mapped[int | None]
+
+
+class WeatherHourly(Base):
+    __tablename__ = "weather_grid_hourly"
+
+    cell_id: Mapped[int] = mapped_column(
+        ForeignKey("weather_cells.id", ondelete="CASCADE"), primary_key=True
+    )
+    at: Mapped[datetime] = mapped_column(primary_key=True)
+    temp_c: Mapped[float | None]
+    humidity_pct: Mapped[float | None]
+    rain_mm: Mapped[float | None]
+
+
+class MandiRate(Base):
+    __tablename__ = "mandi_rates"
+    __table_args__ = (
+        UniqueConstraint("market", "crop", "unit", "reported_on", name="uq_mandi_rates_row"),
+        CheckConstraint("price > 0", name="price"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    market: Mapped[str] = mapped_column(String(100))
+    district: Mapped[str | None] = mapped_column(String(80))
+    crop: Mapped[str] = mapped_column(String(100))
+    unit: Mapped[str] = mapped_column(String(60))
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    reported_on: Mapped[date] = mapped_column(index=True)
+    fetched_at: Mapped[datetime]
+    source_url: Mapped[str] = mapped_column(String(300))

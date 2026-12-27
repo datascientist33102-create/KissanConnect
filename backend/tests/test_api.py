@@ -20,11 +20,6 @@ def test_health_is_available():
     assert response.json()["ok"] is True
 
 
-def test_weather_rejects_unknown_city():
-    response = asyncio.run(request("GET", "/api/weather", params={"district": "Unknown"}))
-    assert response.status_code == 400
-
-
 def test_guest_can_use_advisor_without_authentication(monkeypatch):
     async def fake_complete_chat(system, messages):
         assert messages == [{"role": "user", "content": "How do I care for wheat?"}]

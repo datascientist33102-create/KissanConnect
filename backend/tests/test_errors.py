@@ -28,12 +28,11 @@ def assert_error(response, status, code):
 
 def test_errors_share_one_shape():
     assert_error(get(app, "/api/nope"), 404, "not_found")
-    assert_error(get(app, "/api/weather", params={"district": "Unknown"}), 400, "unknown_location")
     assert_error(get(app, "/api/advisor/history"), 401, "unauthenticated")
 
 
-def test_validation_errors_do_not_echo_input():
-    response = get(app, "/api/weather", params={"district": "<script>" * 20})
+def test_validation_errors_do_not_echo_input(db, call):
+    response = call("GET", "/api/v1/weather", params={"lat": "<script>"})
     assert_error(response, 422, "invalid_request")
     assert "script" not in response.text
 

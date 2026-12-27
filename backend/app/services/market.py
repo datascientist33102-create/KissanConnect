@@ -1,18 +1,28 @@
+"""Mandi (market) prices from AMIS, stored with history in PostgreSQL."""
+
 import logging
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 from bs4 import BeautifulSoup
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
+from app.db.models import MandiRate
 from app.settings import settings
 
 logger = logging.getLogger("app.market")
-
-_snapshot: dict = {"rates": [], "fetchedAt": None, "error": None}
-_cache_time: datetime | None = None
-_cache_for = timedelta(minutes=30)
 STALE_AFTER = timedelta(hours=48)
+PAKISTAN = ZoneInfo("Asia/Karachi")
+_DATE_FORMATS = ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d-%b-%Y", "%d %b %Y", "%d %B %Y")
+
+
+class MarketSourceError(Exception):
+    pass
 
 
 def _clean(value: str) -> str:
@@ -117,42 +127,119 @@ def parse_amis_tables(html: str) -> list[dict]:
     return list(rates.values())
 
 
-def _with_status(snapshot: dict, now: datetime) -> dict:
-    fetched = datetime.fromisoformat(snapshot["fetchedAt"]) if snapshot["fetchedAt"] else None
-    age = now - fetched if fetched else None
-    if not snapshot["rates"]:
-        status = "unavailable"
-    elif snapshot["error"] or age is None or age > STALE_AFTER:
-        status = "stale"
-    else:
-        status = "available"
-    return {**snapshot, "status": status, "ageSeconds": int(age.total_seconds()) if age else None}
+def parse_report_date(value: str) -> date | None:
+    for pattern in _DATE_FORMATS:
+        try:
+            return datetime.strptime(value.strip(), pattern).date()
+        except ValueError:
+            continue
+    return None
 
 
-async def get_current_rates() -> dict:
-    global _cache_time, _snapshot
-    now = datetime.now(UTC)
-    if _cache_time and now - _cache_time < _cache_for:
-        return _with_status(_snapshot, now)
-    _cache_time = now
-    try:
-        async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
-            response = await client.get(
-                settings.amis_url,
-                headers={
-                    "User-Agent": "KissanConnect/2.0 public market reader",
-                    "Accept": "text/html",
+def store_rates(db: Session, rates: list[dict], fetched_at: datetime) -> dict[str, int]:
+    """Keep complete rows only: a price without a unit or a date cannot be compared."""
+    today = fetched_at.astimezone(PAKISTAN).date()
+    rows: dict[tuple, dict[str, Any]] = {}
+    for rate in rates:
+        reported = parse_report_date(rate["reportedDate"])
+        if not rate["unit"] or reported is None or reported > today or rate["priceNumeric"] <= 0:
+            continue
+        key = (rate["market"], rate["crop"], rate["unit"], reported)
+        rows[key] = {
+            "market": rate["market"],
+            "district": rate.get("district"),
+            "crop": rate["crop"],
+            "unit": rate["unit"],
+            "price": rate["priceNumeric"],
+            "reported_on": reported,
+            "fetched_at": fetched_at,
+            "source_url": settings.amis_url,
+        }
+    if rows:
+        statement = insert(MandiRate).values(list(rows.values()))
+        db.execute(
+            statement.on_conflict_do_update(
+                constraint="uq_mandi_rates_row",
+                set_={
+                    "price": statement.excluded.price,
+                    "fetched_at": statement.excluded.fetched_at,
                 },
             )
-            response.raise_for_status()
-        rates = parse_amis_tables(response.text)
-        if rates:
-            _snapshot = {"rates": rates, "fetchedAt": now.isoformat(), "error": None}
-        else:
-            logger.warning("no recognised price table on the AMIS page")
-            _snapshot = {**_snapshot, "error": "source_format_changed"}
+        )
+    return {"stored": len(rows), "skipped": len(rates) - len(rows)}
+
+
+def fetch_page() -> str:
+    try:
+        response = httpx.get(
+            settings.amis_url,
+            timeout=25,
+            follow_redirects=True,
+            headers={
+                "User-Agent": "KissanConnect/2.0 public market reader",
+                "Accept": "text/html",
+            },
+        )
+        response.raise_for_status()
+        return response.text
     except httpx.HTTPError as exc:
-        # Clients get a stable code; the exception text stays in the log.
-        logger.warning("AMIS request failed", extra={"reason": repr(exc)})
-        _snapshot = {**_snapshot, "error": "source_unreachable"}
-    return _with_status(_snapshot, now)
+        raise MarketSourceError(f"AMIS request failed: {exc!r}") from exc
+
+
+def ingest_mandi(db: Session) -> dict[str, int]:
+    """Daily job. A failed run changes nothing; earlier prices stay and become stale."""
+    rates = parse_amis_tables(fetch_page())
+    if not rates:
+        raise MarketSourceError("No recognised price table on the AMIS page")
+    return store_rates(db, rates, datetime.now(UTC))
+
+
+def latest_rates(db: Session) -> dict:
+    newest = select(
+        MandiRate,
+        func.row_number()
+        .over(
+            partition_by=(MandiRate.market, MandiRate.crop, MandiRate.unit),
+            order_by=MandiRate.reported_on.desc(),
+        )
+        .label("position"),
+    ).subquery()
+    rows = db.execute(
+        select(newest).where(newest.c.position == 1).order_by(newest.c.market, newest.c.crop)
+    ).all()
+    last_fetch = db.scalar(select(func.max(MandiRate.fetched_at)))
+    if last_fetch is None:
+        status = "unavailable"
+    else:
+        status = "stale" if datetime.now(UTC) - last_fetch > STALE_AFTER else "available"
+    return {
+        "status": status,
+        "source": settings.amis_url,
+        "fetchedAt": last_fetch.isoformat() if last_fetch else None,
+        "rates": [
+            {
+                "market": row.market,
+                "district": row.district,
+                "crop": row.crop,
+                "unit": row.unit,
+                "price": float(row.price),
+                "reportedOn": row.reported_on.isoformat(),
+            }
+            for row in rows
+        ],
+    }
+
+
+def rate_history(db: Session, market: str, crop: str, unit: str, days: int) -> list[dict]:
+    since = datetime.now(PAKISTAN).date() - timedelta(days=days)
+    rows = db.execute(
+        select(MandiRate.reported_on, MandiRate.price)
+        .where(
+            MandiRate.market == market,
+            MandiRate.crop == crop,
+            MandiRate.unit == unit,
+            MandiRate.reported_on >= since,
+        )
+        .order_by(MandiRate.reported_on)
+    )
+    return [{"date": row.reported_on.isoformat(), "price": float(row.price)} for row in rows]
