@@ -1,1 +1,266 @@
-{}
+{
+  "tabs": {
+    "overview": "Overview",
+    "people": "People and roles",
+    "alerts": "Alerts sent",
+    "schemes": "Schemes",
+    "jobs": "Data and jobs",
+    "log": "Activity log"
+  },
+  "cancel": "Cancel",
+  "roles": {
+    "farmer": "Farmer",
+    "reviewer": "Crop expert",
+    "admin": "Administrator"
+  },
+  "pager": {
+    "label": "Pages of the list",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}"
+  },
+  "overview": {
+    "allGood": "Everything is working.",
+    "notAllRun": "Nothing is late, but some jobs have not run yet.",
+    "oneJob": "Needs attention: {{job}}.",
+    "someJobs": "{{number}} jobs need attention.",
+    "intro": "The main numbers and the state of the system.",
+    "farmers": "farmers",
+    "fields": "fields",
+    "alertsThisWeek": "alerts in the last 7 days",
+    "farmerReports": "farmer reports waiting for an expert",
+    "weeklyRows": "rows of weekly figures waiting for an expert",
+    "byProvince": "Alerts of the last 7 days, by province",
+    "byDistrict": "By district",
+    "noAlerts": "No alert was sent in the last 7 days.",
+    "rules": "Warning rules",
+    "rulesState": "{{confirmed}} of {{total}} values are confirmed, {{change}} need a change, {{waiting}} are waiting for an expert.",
+    "toAlerts": "See alerts",
+    "toJobs": "See data and jobs"
+  },
+  "people": {
+    "intro": "A role decides which panel opens after sign-in. Phone numbers are shortened, and fields are not shown here.",
+    "search": "Search by name or district",
+    "found_one": "{{count}} person",
+    "found_other": "{{count}} people",
+    "nobody": "Nobody matches",
+    "name": "Name",
+    "noName": "No name given",
+    "thisPerson": "this person",
+    "phone": "Phone",
+    "district": "District",
+    "none": "Not given",
+    "access": "Role and account",
+    "you": "This is you. You cannot change your own role.",
+    "roleOf": "Role: {{name}}",
+    "active": "Active",
+    "paused": "Paused",
+    "pause": "Pause",
+    "pauseName": "Pause {{name}}",
+    "allow": "Allow",
+    "allowName": "Allow {{name}}",
+    "saved": "Saved and written to the activity log.",
+    "pauseTitle": "Pause the account of {{name}}?",
+    "pauseText": "This person can then no longer use private pages and gets no notifications. They can still download or delete their data. You can allow the account again at any time.",
+    "roleTitle": "Change the role of {{name}} to {{role}}?",
+    "roleText": {
+      "farmer": "This person then sees only their own fields, alerts and records, and loses the panel they have now.",
+      "reviewer": "This person can then read farmers’ reports without names, and decide which reports, figures and rules are used.",
+      "admin": "This person can then change roles, pause accounts, stop all alerts and hide schemes."
+    },
+    "roleLogged": "The change is written to the activity log.",
+    "changeRole": "Change the role",
+    "can": "What each role can do",
+    "canDo": {
+      "farmer": "Own fields, alerts, surveys, records and chats.",
+      "reviewer": "Checks reports, figures and rules. Never sees names.",
+      "admin": "People, schemes, data and alerts. Never sees private chats or field shapes."
+    }
+  },
+  "alerts": {
+    "intro": "What farmers received and how they answered. An administrator cannot write an alert by hand; it needs an approved rule.",
+    "period": "Period",
+    "days": "Last {{days}} days",
+    "none": "No alert was sent in this period",
+    "alert": "Alert",
+    "sentTo": "Sent to",
+    "places": "Fields: {{fields}}, districts: {{districts}}",
+    "amounts": "Alerts: {{alerts}}, also sent to a phone: {{notified}}",
+    "answers": "Answers",
+    "noAnswers": "No answers yet",
+    "helpful": "Helpful: {{number}}",
+    "notAccurate": "Not accurate: {{number}}",
+    "foundPest": "Found it: {{number}}",
+    "last": "Last sent",
+    "on": "Alerts are being sent.",
+    "off": "All alerts are paused. No farmer gets a new alert.",
+    "onSince": "Started again on {{date}}",
+    "offSince": "Paused on {{date}}",
+    "pauseWhen": "Pause them only if something is wrong with the data.",
+    "resumeWhen": "Start them again once the data is right.",
+    "pause": "Pause all alerts",
+    "resume": "Start alerts again",
+    "pauseTitle": "Pause all alerts?",
+    "pauseText": "No farmer in Pakistan gets a new alert or notification until you start them again, also not when the risk is high. Risk scores are still worked out.",
+    "categories": {
+      "pest_forecast": "Pest risk",
+      "disease_forecast": "Disease risk",
+      "crop_health": "Crop growth is weaker than usual",
+      "water_stress": "The crop may need water",
+      "weather_hazard": "Weather notice",
+      "growth_stage": "Crop stage",
+      "nearby_outbreak": "Confirmed finding nearby",
+      "data_quality": "Data is missing"
+    }
+  },
+  "schemes": {
+    "title": "Government schemes",
+    "intro": "Farmers see a scheme only when it is switched on. Check the official page before you switch one on.",
+    "none": "No schemes are saved",
+    "checked": "Last checked on {{date}}.",
+    "closesOn": "Closes on {{date}}.",
+    "closedOn": "Closed on {{date}}.",
+    "official": "Open official page",
+    "officialOf": "Open official page: {{title}}",
+    "show": "Show to farmers",
+    "showName": "Show to farmers: {{title}}",
+    "shown": "Farmers see it",
+    "hidden": "Hidden",
+    "closed": "Not shown, because it is closed",
+    "hide": "Hide the scheme",
+    "hideTitle": "Hide “{{title}}”?",
+    "hideText": "Farmers no longer find this scheme on the website. You can show it again at any time."
+  },
+  "jobs": {
+    "intro": "When a source is late, the website keeps the last good data and shows its date. It never fills the gap with made-up numbers.",
+    "attention": "Needs attention: {{jobs}}. Try again now; if it fails again, the source may not be answering.",
+    "comma": ", ",
+    "job": "Job",
+    "state": "State",
+    "success": "Last success",
+    "failure": "Last failure",
+    "due": "Next run",
+    "again": "Run again",
+    "run": "Run now",
+    "runName": "Run now: {{job}}",
+    "never": "Never",
+    "noFailure": "None",
+    "unknown": "Not known",
+    "running": "Running now",
+    "requested": "Asked for, starts soon",
+    "states": {
+      "working": "Working",
+      "late": "Late",
+      "failing": "Failed twice in a row",
+      "never_run": "Has not run yet"
+    },
+    "failures": {
+      "WeatherUnavailable": "The weather service did not answer",
+      "CatalogUnavailable": "The satellite service did not answer",
+      "MarketSourceError": "The price source did not answer correctly",
+      "Worker stopped": "The worker was stopped"
+    },
+    "names": {
+      "purge_guest_chats": "Delete old visitor chats",
+      "purge_orphan_pictures": "Delete pictures without a field",
+      "ingest_mandi": "Mandi prices",
+      "ingest_satellite": "Satellite pictures",
+      "ingest_new_fields": "First pictures of a new field",
+      "run_risk": "Pest risk of every field",
+      "run_outlook": "Risk of the coming days",
+      "run_new_risk": "First pest risk of a new field",
+      "make_surveys": "Survey reports",
+      "load_weather_history": "Past weather for cotton",
+      "run_cotton_heat": "Cotton: heat and generations",
+      "deliver_alerts": "Alerts and notifications",
+      "ingest_official_reports": "Official pest reports",
+      "refresh_weather": "Weather"
+    },
+    "when": {
+      "purge_guest_chats": "every hour",
+      "purge_orphan_pictures": "every day at 03:00",
+      "ingest_mandi": "every day at 18:00",
+      "ingest_satellite": "every day at 15:00 and 21:00",
+      "ingest_new_fields": "every 5 minutes",
+      "run_risk": "every day at 05:00",
+      "run_outlook": "every day at 05:30",
+      "run_new_risk": "every 5 minutes",
+      "make_surveys": "every 5 minutes",
+      "load_weather_history": "every 15 minutes",
+      "run_cotton_heat": "every day at 06:00",
+      "deliver_alerts": "every 15 minutes",
+      "ingest_official_reports": "Monday to Wednesday at 10:00",
+      "refresh_weather": "every 3 hours"
+    }
+  },
+  "log": {
+    "intro": "Every important change, with who did it and when. Nobody can edit or delete it.",
+    "none": "Nothing has been written down yet",
+    "by": "by: {{role}}",
+    "noRole": "role not recorded",
+    "details": {
+      "from": "Before: {{value}}",
+      "to": "Now: {{value}}",
+      "pest": "Pest or disease: {{value}}",
+      "district": "District: {{value}}",
+      "crop": "Crop: {{value}}",
+      "scheme": "Scheme: {{value}}",
+      "job": "Job: {{value}}",
+      "rule": "Rule: {{value}}",
+      "ruleVersion": "Rule version: {{value}}"
+    },
+    "actions": {
+      "role": {
+        "changed": "Role changed",
+        "farmer": "Role set to farmer",
+        "reviewer": "Role set to crop expert",
+        "admin": "Role set to administrator"
+      },
+      "account": {
+        "paused": "Account paused",
+        "allowed": "Account allowed again",
+        "export": "Own data downloaded",
+        "delete": "Account deleted by its owner"
+      },
+      "alerts": {
+        "paused": "All alerts paused",
+        "resumed": "Alerts started again"
+      },
+      "scheme": {
+        "shown": "Scheme shown to farmers",
+        "hidden": "Scheme hidden"
+      },
+      "job": {
+        "requested": "Job asked to run again"
+      },
+      "report": {
+        "approved": "Report confirmed",
+        "rejected": "Report not confirmed",
+        "photo_requested": "Better photo requested"
+      },
+      "figures": {
+        "approved": "Weekly figures approved",
+        "rejected": "Weekly figures rejected"
+      },
+      "rule": {
+        "confirmed": "Rule value confirmed",
+        "needs_change": "Change of a rule value requested"
+      }
+    }
+  },
+  "refusals": {
+    "own_account": "You cannot change your own role or pause yourself.",
+    "last_admin": "This is the last administrator. Choose another administrator first.",
+    "job_running": "This job is running now. Wait for its result.",
+    "job_requested": "This job has already been asked for. It starts soon.",
+    "person": {
+      "not_found": "This was not saved. The account no longer exists, or you are no longer an administrator."
+    },
+    "scheme": {
+      "not_found": "This scheme no longer exists."
+    },
+    "job": {
+      "not_found": "This job does not exist any more."
+    }
+  }
+}

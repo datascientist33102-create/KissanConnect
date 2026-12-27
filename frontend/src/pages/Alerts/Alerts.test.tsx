@@ -38,6 +38,7 @@ test("a report is sent for the chosen field", async () => {
     "GET /api/v1/fields": { fields: [FIELD, { ...FIELD, id: "b2", name: "Canal side" }] },
   });
   expect(await screen.findByText("No alerts for your fields")).toBeVisible();
+  expect(screen.getByRole("link", { name: "See risk by district" })).toHaveAttribute("href", "/forecast");
   await userEvent.selectOptions(await screen.findByLabelText("Field"), "Canal side");
   await userEvent.type(screen.getByLabelText("What do you see?"), "Yellow stripes");
   const file = new File(["x"], "leaf.jpg", { type: "image/jpeg" });
@@ -52,31 +53,79 @@ test("a report is sent for the chosen field", async () => {
   expect(screen.queryByText("leaf.jpg")).toBeNull();
 });
 
-test("the expert's note is plain text, and a better photo replaces the report", async () => {
-  const sent = openPage(<Alerts />, {
-    "GET /api/v1/pest/reports": { reports: [report({ status: "needs_photo", reviewNote: "<b>Closer</b>, please" })] },
-  });
-  expect(await screen.findByText("A better photo is needed")).toBeVisible();
-  expect(screen.getByText("<b>Closer</b>, please")).toBeVisible();
-  await userEvent.upload(screen.getByLabelText("A better photo"), new File(["x"], "new.jpg", { type: "image/jpeg" }));
-  await userEvent.click(screen.getByRole("button", { name: "Send the photo" }));
-  await waitFor(() => expect(sent).toHaveLength(2));
-  expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([
-    "POST /api/v1/pest/reports",
-    "DELETE /api/v1/pest/reports/r1",
-  ]);
-  expect((sent[0].body as FormData).get("symptoms")).toBe("Yellow stripes");
-});
-
-test("a refused photo keeps the old report", async () => {
-  const sent = openPage(<Alerts />, {
-    "GET /api/v1/pest/reports": { reports: [report({ status: "needs_photo" })] },
-    "POST /api/v1/pest/reports": refuse(422, "bad_photo"),
-  });
+async function sendNewPhoto() {
   await userEvent.upload(await screen.findByLabelText("A better photo"), new File(["x"], "new.jpg", { type: "image/jpeg" }));
   await userEvent.click(screen.getByRole("button", { name: "Send the photo" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Please choose a JPEG, PNG or WebP photo");
-  expect(sent).toHaveLength(1);
+}
+
+test("a better photo replaces the old one, and the expert's note stays as plain text", async () => {
+  let status = "needs_photo";
+  const sent = openPage(<Alerts />, {
+    "GET /api/v1/pest/reports": () => Response.json({ reports: [report({ status, reviewNote: "<b>Closer</b>, please" })] }),
+    "PUT /api/v1/pest/reports/r1/photo": () => {
+      status = "pending";
+      return Response.json(report({ status }));
+    },
+  });
+  expect(await screen.findByText("A better photo is needed")).toBeVisible();
+  await sendNewPhoto();
+  expect(await screen.findByText("Waiting for review")).toBeVisible();
+  expect(screen.getByText(/The new photo is sent/)).toBeVisible();
+  expect(screen.getByText("<b>Closer</b>, please")).toBeVisible();
+  expect(screen.queryByLabelText("A better photo")).toBeNull();
+  expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual(["PUT /api/v1/pest/reports/r1/photo"]);
+  const form = sent[0].body as FormData;
+  expect([...form.keys()]).toEqual(["photo"]);
+  expect(form.get("photo")).toBeInstanceOf(Blob);
+});
+
+test.each([
+  [422, "bad_photo", "Please choose a JPEG, PNG or WebP photo"],
+  [429, "rate_limited", "You have sent many photos today"],
+])("a photo refused with %s %s keeps the form", async (status, code, text) => {
+  openPage(<Alerts />, {
+    "GET /api/v1/pest/reports": { reports: [report({ status: "needs_photo" })] },
+    "PUT /api/v1/pest/reports/r1/photo": refuse(status, code),
+  });
+  await sendNewPhoto();
+  expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  expect(screen.getByLabelText("A better photo")).toBeInTheDocument();
+});
+
+test("if no photo is needed any more, the reason stays beside the present state", async () => {
+  let status = "needs_photo";
+  openPage(<Alerts />, {
+    "GET /api/v1/pest/reports": () => Response.json({ reports: [report({ status })] }),
+    "PUT /api/v1/pest/reports/r1/photo": () => {
+      status = "approved";
+      return refuse(409, "photo_not_requested")();
+    },
+  });
+  await sendNewPhoto();
+  expect(await screen.findByText("Confirmed")).toBeVisible();
+  expect(screen.getByRole("alert")).toHaveTextContent("No new photo is needed");
+});
+
+test("the own photo is loaded when it is opened, and again after it was replaced", async () => {
+  let status = "needs_photo";
+  const load = vi.fn(() => new Response("x"));
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:photo", revokeObjectURL: () => undefined }));
+  openPage(<Alerts />, {
+    "GET /api/v1/pest/reports": () => Response.json({ reports: [report({ status })] }),
+    "GET /api/v1/pest/reports/r1/photo": load,
+    "PUT /api/v1/pest/reports/r1/photo": () => {
+      status = "pending";
+      return Response.json(report({ status }));
+    },
+  });
+  const summary = await screen.findByText("Show my photo");
+  expect(load).not.toHaveBeenCalled();
+  await userEvent.click(summary);
+  expect(await screen.findByRole("img", { name: "The photo you sent" })).toHaveAttribute("src", "blob:photo");
+  const before = load.mock.calls.length;
+  await sendNewPhoto();
+  await screen.findByText("Waiting for review");
+  await waitFor(() => expect(load.mock.calls.length).toBeGreaterThan(before));
 });
 
 test("without a field the report asks for one first", async () => {

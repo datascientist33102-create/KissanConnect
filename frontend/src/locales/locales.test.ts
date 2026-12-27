@@ -35,5 +35,9 @@ test("translations keep every placeholder and link", () => {
 });
 
 test("Urdu texts are really in Urdu", () => {
-  for (const [key, text] of Object.entries(urdu)) expect([key, /[\u0600-\u06ff]/.test(text)]).toEqual([key, true]);
+  for (const [key, text] of Object.entries(urdu)) {
+    // A line made only of placeholders, such as "{{text}} ({{n}})", has no words to translate.
+    const words = text.replace(/\{\{\w+\}\}/g, "");
+    if (/\p{L}/u.test(words)) expect([key, /[\u0600-\u06ff]/.test(words)]).toEqual([key, true]);
+  }
 });

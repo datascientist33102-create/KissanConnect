@@ -1,15 +1,23 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import type en from "../src/locales/en";
+import type expertWords from "../src/locales/en/later/expert.json";
+import type forecastWords from "../src/locales/en/later/forecast.json";
+import type surveyWords from "../src/locales/en/later/survey.json";
 
 export type Language = "en" | "ur";
-type Texts = typeof en;
+type Texts = typeof en & {
+  forecast: typeof forecastWords;
+  survey: typeof surveyWords;
+  expert: typeof expertWords;
+};
 function readTexts(language: Language): Texts {
   const folder = new URL(`../src/locales/${language}/`, import.meta.url);
-  const files = readdirSync(folder).filter((name) => name.endsWith(".json"));
+  const files = readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".json"));
   return Object.fromEntries(
-    files.map((name) => [name.slice(0, -5), JSON.parse(readFileSync(new URL(name, folder), "utf8"))]),
+    files.map((name) => [basename(name, ".json"), JSON.parse(readFileSync(new URL(name.replace("\\", "/"), folder), "utf8"))]),
   ) as Texts;
 }
 type Fixtures = {
@@ -121,7 +129,9 @@ export async function checkPage(page: Page, language: Language) {
       smallTargets: [...document.querySelectorAll(controls)]
         .filter((e) => visible(e) && !e.closest(".visually-hidden, .maplibregl-ctrl-attrib, .notice"))
         .filter((e) => {
-          const box = e.getBoundingClientRect();
+          // Touching the label chooses a radio button or a tick box too.
+          const label = e.matches("[type=radio], [type=checkbox]") ? e.closest("label") : null;
+          const box = (label ?? e).getBoundingClientRect();
           return box.height < 43.5 || box.width < 43.5;
         })
         .map(name),

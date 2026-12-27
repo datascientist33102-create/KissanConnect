@@ -176,6 +176,9 @@ function EstimateCard({ field }: { field: SavedField }) {
         <a className="button button-soft" href="#report">
           {t("alerts:report.title")}
         </a>
+        <Link className="button button-soft" to={`/survey?field=${field.id}`}>
+          {t("survey")}
+        </Link>
       </div>
       <div className="actions">
         <Link className="button button-soft" to={`/farm/${field.id}/edit`}>

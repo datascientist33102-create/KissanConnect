@@ -1,4 +1,4 @@
-import { useId, useState, type PointerEvent } from "react";
+import { useId, useState, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Table } from "./ui/Table";
 import "./LineChart.css";
@@ -19,6 +19,10 @@ type Props = {
   mark?: { value: number; label: string };
   /** Adds "Show as a table" below the chart, with these words as column heads. */
   table?: { date: string; value: string };
+  /** Touching a day, or Enter on the day under the cursor, chooses it. */
+  onPick?: (date: string) => void;
+  /** The chosen day. It stays marked, and its value stays below the chart. */
+  picked?: string;
 };
 
 const WIDTH = 640;
@@ -26,7 +30,7 @@ const HEIGHT = 240;
 const PAD = { top: 16, right: 16, bottom: 30, left: 64 };
 
 /** One series over time, drawn left to right in both languages, with pointer and key inspection. */
-export default function LineChart({ points, band = [], curve, label, formatValue, formatDate, domain, mark, table }: Props) {
+export default function LineChart({ points, band = [], curve, label, formatValue, formatDate, domain, mark, table, onPick, picked }: Props) {
   const { t, i18n } = useTranslation();
   const [active, setActive] = useState<number | null>(null);
   const clip = useId();
@@ -59,16 +63,18 @@ export default function LineChart({ points, band = [], curve, label, formatValue
         .join("L")}Z`
     : "";
 
-  function inspect(event: PointerEvent<SVGSVGElement>) {
+  function nearest(event: MouseEvent<SVGSVGElement>) {
     const box = event.currentTarget.getBoundingClientRect();
-    const at = ((event.clientX - box.left) / box.width) * WIDTH;
+    const at = ((event.clientX - box.left) / (box.width || 1)) * WIDTH;
     const distance = (index: number) => Math.abs(x(points[index].date) - at);
-    setActive(points.reduce((best, _, index) => (distance(index) < distance(best) ? index : best), 0));
+    return points.reduce((best, _, index) => (distance(index) < distance(best) ? index : best), 0);
   }
+  const inspect = (event: PointerEvent<SVGSVGElement>) => setActive(nearest(event));
 
-  const shown = active === null ? undefined : points[active];
+  const chosen = points.findIndex(({ date }) => date === picked);
+  const shown = points[active ?? chosen];
   return (
-    <figure className="line-chart" dir="ltr">
+    <figure className={onPick ? "line-chart can-pick" : "line-chart"} dir="ltr">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
@@ -76,14 +82,22 @@ export default function LineChart({ points, band = [], curve, label, formatValue
         tabIndex={0}
         onPointerMove={inspect}
         onPointerDown={inspect}
-        onPointerLeave={() => setActive(null)}
+        // A finger that was lifted has read nothing yet, so its value stays.
+        onPointerLeave={(event) => event.pointerType !== "touch" && setActive(null)}
+        onClick={(event) => onPick?.(points[nearest(event)].date)}
         onBlur={() => setActive(null)}
         onKeyDown={(event) => {
+          if (onPick && shown && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            onPick(shown.date);
+          }
           const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
           if (!step) return;
           event.preventDefault();
           setActive((now) =>
-            now === null ? points.length - 1 : Math.max(0, Math.min(points.length - 1, now + step)),
+            now === null && chosen < 0
+              ? points.length - 1
+              : Math.max(0, Math.min(points.length - 1, (now ?? chosen) + step)),
           );
         }}
       >

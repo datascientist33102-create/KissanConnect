@@ -45,7 +45,6 @@
     "fieldEdit": "Edit field",
     "fieldDetail": "Field",
     "alerts": "Pest alerts",
-    "review": "Report review",
     "forecast": "Risk forecast",
     "cotton": "Pink bollworm on cotton",
     "survey": "Survey my field"
@@ -85,7 +84,9 @@
     "season_overlap": "These dates overlap another season of this field.",
     "bad_photo": "Please choose a JPEG, PNG or WebP photo.",
     "too_large": "This is too large to send. Please choose a smaller photo.",
-    "too_many_devices": "Notifications are already on for ten devices. Sign out on one of them first."
+    "too_many_devices": "Notifications are already on for ten devices. Sign out on one of them first.",
+    "account_paused": "Your account is paused.",
+    "last_admin": "This is the last administrator. Choose another administrator first."
   },
   "crops": {
     "wheat": "Wheat",
@@ -110,6 +111,13 @@
   "update": {
     "title": "A new version is ready.",
     "action": "Update now"
+  },
+  "paused": {
+    "title": "Your account is paused",
+    "intro": "An administrator has paused this account. Your fields and other private pages do not open until it is allowed again.",
+    "data": "Your data is still yours. You can download it or delete the account.",
+    "help": "Write to us if you think this is a mistake",
+    "again": "Check again"
   },
   "groups": {
     "farm": "My farm",

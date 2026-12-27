@@ -1,1 +1,103 @@
-{}
+{
+  "tabs": {
+    "today": "Today",
+    "fields": "My fields",
+    "alerts": "Alerts and reports",
+    "surveys": "Surveys",
+    "records": "Farm records",
+    "advisor": "Advisor",
+    "details": "My details"
+  },
+  "title": "Your farm today",
+  "urgent_one": "One field needs you this week",
+  "urgent_other": "{{count}} fields need you this week",
+  "lead": {
+    "quiet": "Nothing urgent this week",
+    "quietText": "The known pest risk is low in all your fields. Keep looking at them as usual.",
+    "unknownOne": "{{name}}: the pest risk is not known",
+    "unknownMany": "The pest risk is not known for {{count}} fields",
+    "incomplete": "We cannot say yet if something is urgent",
+    "failed": "The risk could not be loaded.",
+    "lookAnyway": "Look at your fields as usual, and call your extension officer if you see something new.",
+    "score": "The risk reaches {{score}} of 100.",
+    "fields": "See my fields",
+    "open": "Open the field",
+    "button": {
+      "risk": "Open the field",
+      "alert": "Read the alert",
+      "photo": "Send a photo",
+      "sowing": "Add the date",
+      "field": "Add a field"
+    },
+    "text": {
+      "photo": "An expert looked at your report and needs a clearer picture.",
+      "sowing": "The risk depends on the age of the crop. Without the date we cannot work it out.",
+      "field": "Mark it once on the map. We then check it every morning."
+    }
+  },
+  "step": {
+    "risk": {
+      "watch": "{{name}}: look for {{pest}} on your next visit",
+      "warning": "{{name}}: check for {{pest}} {{day}}",
+      "alert": "{{name}}: check for {{pest}} {{day}} and call your extension officer"
+    },
+    "photo": "{{name}}: send a better photo for your report",
+    "sowing": "{{name}}: add the sowing date",
+    "field": "Add your first field",
+    "answer": "{{name}}: tell us if the last alert was right"
+  },
+  "todo": {
+    "title": "To do",
+    "empty": "Nothing is waiting for you here.",
+    "open": "Open",
+    "hint": "Your ticks stay until you close the website."
+  },
+  "fields": {
+    "title": "Your fields",
+    "all": "All fields"
+  },
+  "weather": {
+    "title": "Weather in {{name}}",
+    "week": "Seven days",
+    "none": "There is no forecast for the coming days."
+  },
+  "survey": {
+    "title": "Your survey",
+    "all": "See my surveys",
+    "ask": "Request a survey",
+    "advisor": "Ask the advisor about a field"
+  },
+  "records": {
+    "intro": "Your estimates and past seasons in one place.",
+    "estimates": "Saved estimates",
+    "noEstimates": "No estimate is saved yet. Work one out in the calculator and save it to a field.",
+    "calculator": "Open the calculator",
+    "past": "Past seasons",
+    "noPast": "No past season is saved yet. You can add one on the page of a field.",
+    "dates": "{{from}} to {{to}}",
+    "file": "Take your records with you",
+    "fileText": "A table with every season, its dates and its estimate. It opens in a spreadsheet such as Excel.",
+    "download": "Download my records",
+    "emptyTitle": "No records yet",
+    "emptyBody": "Records belong to a field. Add your field first.",
+    "column": {
+      "field": "Field",
+      "acres": "Acres",
+      "crop": "Crop",
+      "sown": "Sown on",
+      "ended": "Ended on",
+      "yield": "Yield per acre",
+      "unit": "Unit",
+      "price": "Price per unit (Rs)",
+      "seed": "Seed per acre (Rs)",
+      "fertilizer": "Fertilizer per acre (Rs)",
+      "labor": "Labour per acre (Rs)",
+      "water": "Water per acre (Rs)",
+      "transport": "Transport per acre (Rs)",
+      "other": "Other costs per acre (Rs)",
+      "revenue": "Estimated income (Rs)",
+      "expenses": "Estimated cost (Rs)",
+      "net": "Estimated profit (Rs)"
+    }
+  }
+}

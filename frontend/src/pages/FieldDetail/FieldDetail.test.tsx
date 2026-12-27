@@ -33,16 +33,24 @@ test("the page starts with the highest day and explains each day", async () => {
   expect(screen.getByRole("heading", { name: "Friday, 1 Jan" })).toBeVisible();
   expect(screen.getByText("Go in the morning and check five places.")).toBeVisible();
   expect(screen.getByText("Yellow stripes on the leaves.")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Monday: 34 Watch" }));
+  await userEvent.click(screen.getByRole("button", { name: "Mon 34 Watch" }));
   expect(screen.getByRole("heading", { name: "Monday, 28 Dec" })).toBeVisible();
   expect(screen.getByText("Look at the crop when you are in the field.")).toBeVisible();
   expect(screen.getByRole("img", { name: /Yellow rust: risk for the coming days. Monday 34, Tuesday 41/ })).toBeVisible();
   expect(screen.getByRole("link", { name: "Open-Meteo.com" })).toBeVisible();
 });
 
+test("a touch on the chart chooses the day", async () => {
+  openPage(<FieldDetail />, {}, AT);
+  // Without a layout every touch lands on the left end, the first day.
+  await userEvent.click(await screen.findByRole("img", { name: /risk for the coming days/ }));
+  expect(screen.getByRole("heading", { name: "Monday, 28 Dec" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Mon 34 Watch" })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("a day without weather data is unknown, never low", async () => {
   openPage(<FieldDetail />, { "GET /api/v1/fields/a1/outlook": outlook([5, null, 3]) }, AT);
-  await userEvent.click(await screen.findByRole("button", { name: /Tuesday: Unknown/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /Tue – Unknown/ }));
   expect(screen.getByText("Weather data is missing, so the risk is not known.")).toBeVisible();
   // The whole week is not called low because of the gap.
   expect(screen.queryByText(/nothing special this week/)).toBeNull();

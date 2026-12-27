@@ -1,7 +1,7 @@
 {
   "signIn": {
     "title": "Sign in",
-    "intro": "An account keeps your chats and profile."
+    "intro": "One page for everyone. After signing in, the panel of your account opens."
   },
   "register": {
     "title": "Create an account",
@@ -58,7 +58,8 @@
   "export": "Download my data",
   "delete": "Delete my account",
   "confirmExport": "Enter your password to download your data.",
-  "confirmDelete": "This deletes your details and saved chats. It cannot be undone. Enter your password to continue.",
+  "confirmDelete": "This deletes your details, fields, alerts, reports, surveys and saved chats. It cannot be undone. Enter your password to continue.",
   "cancel": "Cancel",
-  "review": "Review reports"
+  "openPanel": "Open my panel",
+  "privacy": "How we keep your data"
 }

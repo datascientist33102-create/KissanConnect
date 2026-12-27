@@ -37,7 +37,9 @@ function FieldRow({ field }: { field: Field }) {
     <li>
       <FieldOutline corners={cornersOf(field)} />
       <div className="farm-field">
-        <h2 dir="auto">{field.name}</h2>
+        <h2>
+          <bdi>{field.name}</bdi>
+        </h2>
         <p>
           {t(`common:crops.${season.crop}`)}, {t("acres", { value: format.number(field.acres, 1) })}
           {place && `, ${place}`}

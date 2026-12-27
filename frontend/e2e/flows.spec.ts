@@ -109,11 +109,10 @@ test("a field shows its condition with pictures that prove it", async ({ page, t
   await expect(pictures.first()).toHaveJSProperty("naturalWidth", 512);
   await section.getByLabel(health.compare).selectOption({ index: 3 });
   await expect(pictures).toHaveCount(4);
-  await section.getByText(health.table).click();
+  await section.locator("summary").click();
   await expect(section.getByRole("row")).toHaveCount(8);
 
   // An earlier season is what the comparison needs, so it can be added here.
-  await page.getByText(detail.history, { exact: true }).click();
   const past = page.locator("form", { has: page.getByText(detail.addPast) });
   await past.getByLabel(form.sowing).fill("2024-11-10");
   await past.getByLabel(detail.harvested).fill("2025-04-20");
@@ -138,23 +137,28 @@ test("an alert is counted, read and answered", async ({ page, texts, farmer }) =
   await expect(page.getByText(common.levels.watch).first()).toBeVisible();
 });
 
-test("the risk map answers by click, by list and by table", async ({ page, texts }) => {
-  const { alerts } = texts;
-  await page.goto("/alerts");
-  await expect(page.getByText(alerts.signedOut)).toBeVisible();
-  const map = page.locator(".risk-columns svg");
-  await expect(map.locator("path:not(.risk-selected)")).toHaveCount(133);
-  const district = page.getByLabel(alerts.map.district, { exact: true });
+test("the risk map answers by click, by list, by day and by table", async ({ page, texts }) => {
+  const { forecast } = texts;
+  await page.goto("/forecast");
+  const districts = page.locator(".district-map [data-id]");
+  await expect(districts).toHaveCount(163);
+  const district = page.getByLabel(forecast.district, { exact: true });
   await district.selectOption("multan");
-  await expect(page.locator(".district-detail strong")).toHaveText(/Multan|ملتان/);
-  await map.locator("path").nth(3).click();
-  await expect(district).not.toHaveValue("multan");
-  await page.getByText(alerts.map.table).click();
-  await expect(page.locator(".risk-map tbody tr")).toHaveCount(133);
+  await expect(page.locator(".forecast-here strong")).toHaveText(/Multan|ملتان/);
+  await page.locator('.district-map [data-id="lahore"]').click();
+  await expect(district).toHaveValue("lahore");
+  const before = await page.locator(".forecast-here + p").textContent();
+  await page.getByRole("slider").press("ArrowUp");
+  await expect(page.locator(".forecast-here + p")).not.toHaveText(before!);
+  // A district without a crop calendar is never called "low".
+  await district.selectOption("karachi-central");
+  await expect(page.locator(".forecast-here .level-none")).toBeVisible();
+  await page.getByText(forecast.map.table).first().click();
+  await expect(page.locator(".forecast-side tbody tr")).toHaveCount(163);
 });
 
 test("a report with a photo is reviewed by an expert", async ({ page, texts, farmer }) => {
-  const { alerts, review } = texts;
+  const { alerts, expert } = texts;
   const id = await addField(page, farmer);
   await page.goto(`/farm/${id}`);
   await page.getByLabel(alerts.report.symptoms).fill("Yellow stripes on lower leaves");
@@ -167,13 +171,12 @@ test("a report with a photo is reviewed by an expert", async ({ page, texts, far
   await expect(page.getByText(alerts.report.sent)).toBeVisible();
   await expect(page.getByText(alerts.report.status.pending)).toBeVisible();
 
-  await page.goto("/review");
-  await expect(page.getByRole("heading", { name: texts.common.notFound.title })).toBeVisible();
+  await page.goto("/panel/expert/reports");
+  await expect(page.getByRole("heading", { name: texts.common.panel.refused.title })).toBeVisible();
   await page.request.post(`/api/e2e/reviewers/${farmer}`);
   await page.reload();
-  const report = page.locator(".review-farmer").first();
-  await expect(report.getByAltText(review.photo)).toBeVisible();
-  await expect(page.getByRole("heading", { name: review.official })).toBeVisible();
+  const report = page.locator(".staff-report").first();
+  await expect(report.getByAltText(expert.reports.photo)).toBeVisible();
 });
 
 test("saved chats can be reopened and deleted", async ({ page, texts, farmer }) => {
@@ -258,4 +261,24 @@ test("deleting the account needs the password and removes the data", async ({
     headers: { Authorization: `Bearer ${farmer}` },
   });
   expect(await fields.json()).toEqual({ fields: [] });
+});
+
+test("a survey request becomes a report that belongs to its owner", async ({ page, texts, farmer }) => {
+  const { survey } = texts;
+  const id = await addField(page, farmer, "Survey plot");
+  await addImages(page, id);
+  await page.goto("/survey");
+  await page.getByLabel(survey.form.worry).fill("Thin near the canal");
+  await page.getByRole("button", { name: survey.form.send }).click();
+  await expect(page.getByText(survey.form.sent)).toBeVisible();
+  await morningRun(page);
+  await page.reload();
+  await page.getByRole("link", { name: survey.list.open }).click();
+  await expect(page.getByRole("heading", { name: survey.image.title })).toBeVisible();
+  await expect(page.locator("main")).toContainText("Survey plot");
+  const address = page.url();
+  await page.evaluate(() => localStorage.setItem("e2e-user", "somebody-else"));
+  await page.goto(address);
+  await expect(page.getByText(texts.common.errors.not_found)).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("Survey plot");
 });

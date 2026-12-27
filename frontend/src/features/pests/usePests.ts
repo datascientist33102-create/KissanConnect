@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../../app/auth";
 import { useSignedApi } from "../../app/useSignedApi";
-import type { Level } from "../../components/ui";
-import { api } from "../../lib/api";
+import { api, apiPicture } from "../../lib/api";
 
 export type Text = { en: string; ur: string };
 export type Pest = { id: string; crop: string; kind: "pest" | "disease"; name: Text; signs: Text };
@@ -10,25 +10,6 @@ type Ring = [number, number][];
 export type Outline =
   | { type: "Polygon"; coordinates: Ring[] }
   | { type: "MultiPolygon"; coordinates: Ring[][] };
-export type DistrictRisk = {
-  id: string;
-  geometry: Outline | null;
-  properties: {
-    name: Text;
-    score: number;
-    level: Level;
-    favourableDays: number;
-    weatherDays: number;
-    officialReports: number;
-  };
-};
-export type RiskMap = {
-  pest: Pest;
-  day: string | null;
-  preview: boolean;
-  source: { name: string; url: string };
-  features: DistrictRisk[];
-};
 export type PestReport = {
   id: string;
   fieldId: string;
@@ -53,14 +34,6 @@ export function useCatalog() {
   });
 }
 
-export function useRiskMap(pest: string | undefined) {
-  return useQuery({
-    queryKey: ["risk-map", pest],
-    enabled: Boolean(pest),
-    queryFn: () => api<RiskMap>(`/v1/pest/risk-map?pest=${encodeURIComponent(pest!)}`),
-  });
-}
-
 export function usePestReports() {
   const call = useSignedApi();
   return useQuery({
@@ -69,18 +42,30 @@ export function usePestReports() {
   });
 }
 
+type ReportChange = { form: FormData } | { photo: FormData; of: string } | { remove: string };
+
+/** Send a report, replace its photo when an expert asked for that, or delete it. */
 export function useChangeReport() {
   const call = useSignedApi();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (change: { form: FormData; replaces?: string } | { remove: string }) => {
-      const remove = (id: string) => call(`/v1/pest/reports/${id}`, { method: "DELETE" });
-      if ("remove" in change) return remove(change.remove);
-      await call("/v1/pest/reports", { method: "POST", body: change.form });
-      // The new report is safe by now. If this fails, the old one stays and can be deleted by hand.
-      if (change.replaces) await remove(change.replaces).catch(() => undefined);
-      return undefined;
+    mutationFn: (change: ReportChange) => {
+      if ("remove" in change) return call(`/v1/pest/reports/${change.remove}`, { method: "DELETE" });
+      if ("of" in change) return call(`/v1/pest/reports/${change.of}/photo`, { method: "PUT", body: change.photo });
+      return call("/v1/pest/reports", { method: "POST", body: change.form });
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["pest-reports"] }),
+    // Also after a refusal: the report may have changed since the list was loaded.
+    onSettled: () => client.invalidateQueries({ queryKey: ["pest-reports"] }),
+  });
+}
+
+/** The farmer's own photo. A new one has the same address, so it is never taken from memory. */
+export function useReportPhoto(id: string, version: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["pest-reports", "photo", id, version],
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async () => apiPicture(`/api/v1/pest/reports/${id}/photo`, await user?.getIdToken()),
   });
 }

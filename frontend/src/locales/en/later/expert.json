@@ -1,1 +1,162 @@
-{}
+{
+  "tabs": {
+    "overview": "Overview",
+    "reports": "Farmer reports",
+    "figures": "Weekly figures",
+    "rules": "Warning rules",
+    "visits": "Field visits"
+  },
+  "choose": "Choose",
+  "cancel": "Cancel",
+  "decision": "Decision",
+  "decidedAt": "Decided on {{date}}",
+  "pager": {
+    "label": "Pages of the list",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}"
+  },
+  "overview": {
+    "waiting_one": "{{count}} farmer report is waiting for you.",
+    "waiting_other": "{{count}} farmer reports are waiting for you.",
+    "nothing": "No farmer report is waiting.",
+    "intro": "A report or figure is used for alerts only after you approve it.",
+    "start": "Start checking",
+    "figures": "Weekly figures to compare",
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "rules": "Rule values to confirm",
+    "values_one": "{{count}} value",
+    "values_other": "{{count}} values",
+    "visits": "Field visits",
+    "noVisits": "Not possible yet",
+    "open": "Open",
+    "openPage": "Open: {{name}}",
+    "places": "Where reports come from this week",
+    "placesNote": "The last 7 days. Districts only, never a field.",
+    "noPlaces": "No farmer sent a report in the last 7 days."
+  },
+  "reports": {
+    "title": "Farmer reports",
+    "privacy": "You see the district, crop and age. The farmer’s name, phone and exact place stay hidden.",
+    "filter": "Which reports",
+    "all": "All reports",
+    "onlyWaiting": "Only waiting",
+    "list": "Reports",
+    "open": "The open report",
+    "none": "No reports yet",
+    "noneWaiting": "No report is waiting",
+    "noneBody": "A report appears here as soon as a farmer sends one.",
+    "cropDay": "{{crop}}, day {{day}}",
+    "sent": "Sent on {{date}}",
+    "photo": "Photo sent by the farmer",
+    "noPhoto": "No photo was sent.",
+    "newPhoto": "The farmer sent a new photo.",
+    "waitingAgain": "New photo, waiting",
+    "photoFailed": "The photo could not be loaded.",
+    "what": "What does it show?",
+    "noChoices": "Our list has no pest or disease for this crop yet, so this report cannot be confirmed.",
+    "needPest": "Choose what it shows first.",
+    "note": "Note for the farmer (optional)",
+    "noteHint": "The farmer reads these words. No pesticide names and no amounts.",
+    "noteWas": "Note to the farmer:",
+    "found": "It shows: {{pest}}",
+    "confirm": "Confirm",
+    "reject": "Not confirmed",
+    "askPhoto": "Ask for a better photo",
+    "status": {
+      "waiting": "Waiting",
+      "confirmed": "Confirmed",
+      "not_confirmed": "Not confirmed",
+      "photo_requested": "Photo requested"
+    },
+    "done": {
+      "confirmed": "Saved as confirmed. The farmer can see your answer.",
+      "not_confirmed": "Saved as not confirmed. The farmer can see your answer.",
+      "better_photo": "Saved. The farmer is asked for a better photo."
+    }
+  },
+  "figures": {
+    "title": "Weekly pest figures",
+    "intro": "Read automatically from the official report. Compare each row with the original before you approve it.",
+    "none": "No weekly report yet",
+    "noneBody": "New official reports are looked for from Monday to Wednesday.",
+    "week": "{{crop}}: {{from}} to {{to}}",
+    "waiting_one": "{{count}} row waiting",
+    "waiting_other": "{{count}} rows waiting",
+    "finished": "All rows decided",
+    "original": "Open the original report",
+    "fromFile": "This report was read from a file, so there is no link to the original.",
+    "problems": "These points were not clear when the report was read:",
+    "district": "District",
+    "unknown": "Not recognised: {{name}}. Choose the district",
+    "blank": "no name",
+    "missing": "Could not be read",
+    "approve": "Approve",
+    "reject": "Reject",
+    "status": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "measures": {
+      "spots": "Spots visited",
+      "area_acres": "Area surveyed, acres",
+      "yellow_rust_pct": "Yellow rust",
+      "brown_rust_pct": "Brown rust",
+      "aphid_above_etl_pct": "Aphid above limit",
+      "aphid_below_etl_pct": "Aphid below limit",
+      "armyworm_above_etl_pct": "Armyworm above limit",
+      "powdery_mildew_pct": "Powdery mildew",
+      "smut_pct": "Smut"
+    }
+  },
+  "rules": {
+    "title": "Warning rules",
+    "intro": "Every value behind the warnings, with its source. Your decision is saved with the date and the rule version. It changes no number by itself.",
+    "none": "No rule values",
+    "waiting_one": "{{count}} of {{total}} values is waiting.",
+    "waiting_other": "{{count}} of {{total}} values are waiting.",
+    "allDecided": "Every value has a decision.",
+    "cotton": "These values come from the project guide without a source. Farmers get no cotton alerts until an expert has confirmed them.",
+    "value": "Value",
+    "now": "Now",
+    "source": "Source",
+    "noSource": "No source",
+    "settle": "What to settle",
+    "nothingToSettle": "Nothing",
+    "confirm": "Confirm",
+    "change": "Needs change",
+    "comment": "What has to change? {{value}}",
+    "send": "Send",
+    "again": "Decide again",
+    "byYou": "By you, {{date}}",
+    "byOther": "By another expert, {{date}}",
+    "status": {
+      "waiting": "Waiting",
+      "confirmed": "Confirmed",
+      "needs_change": "Needs change"
+    }
+  },
+  "visits": {
+    "title": "Field visits",
+    "intro": "A trained person checks a crop in the field and writes down what is found.",
+    "none": "Field visits are not possible yet",
+    "noneBody": "No partner visits fields for us yet, so farmers cannot ask for a visit. Requests appear here once a partner has agreed. You will see a place and phone number only for a visit that the farmer has agreed to."
+  },
+  "refusals": {
+    "unsafe_note": "The note names a pesticide or an amount. Please remove it.",
+    "district_needed": "Choose the district of this row first.",
+    "rule_changed": "This rule has a new version. Look at the new value and decide again.",
+    "report": {
+      "not_found": "This report is already decided, or the farmer deleted it.",
+      "invalid_request": "This was not saved. Check your choice and the note."
+    },
+    "row": {
+      "not_found": "This row is already decided."
+    },
+    "rule": {
+      "not_found": "This value is no longer in the rules."
+    }
+  }
+}

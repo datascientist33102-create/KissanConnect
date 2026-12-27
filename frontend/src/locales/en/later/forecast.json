@@ -1,1 +1,109 @@
-{}
+{
+  "title": "{{pest}} risk by district",
+  "titleAny": "Pest risk by district",
+  "intro": "Open to everyone. Choose a day to see where the crop needs a closer look. Farmers’ own fields are never shown here.",
+  "crop": "Crop",
+  "district": "District",
+  "choose": "Choose a district",
+  "day": "Day: {{day}}",
+  "dayName": "{{weekday}}, {{day}}",
+  "score": "{{score}} of 100",
+  "mm": "{{value}} mm",
+  "missing": "No value",
+  "addField": "Add a field",
+  "toWeather": "See the weather",
+  "toCotton": "Pink bollworm on cotton",
+  "preview": "Preview",
+  "updated": "Updated {{time}}.",
+  "neverUpdated": "No values yet.",
+  "source": "Source:",
+  "old": "This data is old. It was last updated {{time}}. Things may have changed since then.",
+  "none": {
+    "no_calendar": "Basic: no pest risk for this district yet",
+    "no_weather": "Unknown: weather data is missing",
+    "not_ready": "Unknown: not worked out yet",
+    "not_sown": "Unknown: the crop is not sown yet"
+  },
+  "key": {
+    "label": "What the colours mean",
+    "line": "{{text}} ({{n}})",
+    "low": "Low",
+    "watch": "Watch: keep an eye open",
+    "warning": "Warning: look this week",
+    "alert": "High risk: look today"
+  },
+  "table": {
+    "day": "Day",
+    "province": "Province or area",
+    "risk": "Risk",
+    "score": "Risk out of 100"
+  },
+  "map": {
+    "label": "Map of districts coloured by the risk of {{pest}}. The district list and the table hold the same information.",
+    "table": "All districts as a table",
+    "outlines": "District outlines:",
+    "notYet": "The first map appears after the next morning check.",
+    "nothing": "No district has a value for {{day}}.",
+    "says": "{{day}}: Warning or higher in {{n}} of {{known}} districts with a value. Highest: {{place}}, {{score}} of 100 ({{level}}).",
+    "saysQuiet": "{{day}}: no district with a value reaches Warning ({{known}} have one). Highest: {{place}}, {{score}} of 100 ({{level}})."
+  },
+  "week": {
+    "title": "{{pest}} in the coming days: {{place}}",
+    "titleAny": "Pest risk in the coming days: {{place}}",
+    "help": "Risk for each day, out of 100. Touch a day to choose it.",
+    "says": "Highest on {{day}}: {{score}} of 100 ({{level}}).",
+    "saysLow": "Low on every day shown. Highest on {{day}}: {{score}} of 100 ({{level}}).",
+    "saysPartly": "The days with a value are low, but the whole week is not known. Highest on {{day}}: {{score}} of 100 ({{level}}).",
+    "gaps": "Days without a value: {{n}}.",
+    "unknown": "No day has a value, so the risk is not known.",
+    "sowing": "Worked out for a crop sown around {{date}}. Crop calendar:",
+    "sowingUnchecked": "Worked out for a crop sown around {{date}}. An expert has not checked this calendar yet:",
+    "why": {
+      "no_calendar": "This is a Basic district: the risk is not known here, because no sowing calendar covers it. Weather and satellite pictures still work.",
+      "crop_not_covered": "The pest risk for this crop is not known. Risk estimates cover wheat only for now.",
+      "not_ready": "The risk for this district is not worked out yet. It comes after the next morning check."
+    }
+  },
+  "weather": {
+    "title": "The weather behind the risk: {{place}}",
+    "intro": "The past week and the coming one, at the main town of the district. Touch a day for its values.",
+    "empty": "No weather is stored for this district yet.",
+    "forecast": "Forecast",
+    "degrees": "°C",
+    "millimetres": "mm",
+    "temperature": "Temperature",
+    "temperatureSays": "Between {{min}} and {{max}} in the coming days.",
+    "max": "Highest",
+    "min": "Lowest",
+    "humidity": "Humidity",
+    "humiditySays": "Coming nights are at {{value}} on average. The dampest, at {{high}}, ends on {{day}}.",
+    "wholeDay": "Whole day",
+    "night": "Night",
+    "rain": "Rain",
+    "rainSays": "{{sum}} expected in the coming days, most on {{day}}.",
+    "dry": "No rain is expected in the coming days.",
+    "gaps": "Some days have no value.",
+    "unknown": "The forecast for the coming days is missing."
+  },
+  "nights": {
+    "title": "Where are the nights cool and damp?",
+    "intro": "Each dot is one main place, with its average night for the coming week. Cool, damp nights suit yellow rust better, so the upper left needs more attention.",
+    "says": "{{cool}} has the coolest nights ({{temperature}}) and {{damp}} the dampest ({{humidity}}).",
+    "saysBoth": "{{cool}} has both the coolest nights ({{temperature}}) and the dampest ({{humidity}}).",
+    "missing": "Main places without enough weather data: {{n}} of {{total}}. They have no dot.",
+    "empty": "There is not enough weather data for the coming nights yet.",
+    "value": "{{place}}: {{temperature}}, {{humidity}}",
+    "week": "Average night, {{from}} to {{to}}",
+    "temperature": "Average night temperature, °C",
+    "humidity": "Night humidity, %",
+    "temperatureShort": "Night, °C",
+    "humidityShort": "Humidity, %",
+    "table": "All districts as a table: nights"
+  },
+  "official": {
+    "title": "Official alerts: {{place}}",
+    "empty": "No official alert for {{place}} is stored here. That does not mean there is no danger. Keep checking your field.",
+    "country": "All of Pakistan",
+    "line": "{{date}}, {{place}}"
+  }
+}

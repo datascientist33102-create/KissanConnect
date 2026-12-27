@@ -1,1 +1,160 @@
-{}
+{
+  "title": "Have your field surveyed",
+  "intro": "Choose a field. We compare its satellite pictures and make one short report.",
+  "signedOut": "A survey looks at one of your saved fields. Sign in to ask for one.",
+  "signedOutReport": "A report opens only for the owner of the field. Sign in to read it.",
+  "signIn": "Sign in",
+  "needsField": "Add a field first. A survey needs its outline.",
+  "addField": "Add a field",
+  "photo": "A real satellite picture of farmland near Sahiwal, 15 December 2026. Contains modified Copernicus Sentinel data.",
+  "dayName": "{{weekday}}, {{day}}",
+  "form": {
+    "field": "Field",
+    "kind": "Kind of survey",
+    "worry": "What worries you?",
+    "worryHint": "Optional. For example: the crop is thin near the canal.",
+    "send": "Request the survey",
+    "sent": "We have your request. You can follow it below."
+  },
+  "kind": {
+    "space": {
+      "name": "From space",
+      "text": "No visit. The report is ready soon after a clear picture exists."
+    },
+    "visit": {
+      "name": "Visit by a person",
+      "text": "Not possible yet. Nobody visits fields for us today. We will offer it when a partner agrees."
+    }
+  },
+  "refused": {
+    "survey_open": "A survey of this field is already on its way. You can see it in your list.",
+    "survey_finished": "This survey is already finished, so it cannot be cancelled.",
+    "no_visit_partner": "Nobody visits fields in this district yet. Ask for a survey from space instead.",
+    "rate_limited": "You have asked for many surveys today. Please try again tomorrow.",
+    "not_found": "This field or survey was not found. It may have been removed."
+  },
+  "list": {
+    "title": "Your surveys",
+    "empty": "You have not asked for a survey yet.",
+    "asked": "Asked on {{date}}",
+    "progress": "Progress",
+    "worry": "You wrote:",
+    "open": "Read the report",
+    "cancel": "Cancel the request",
+    "sure": "Cancel it? The request and your words are deleted.",
+    "yes": "Yes, cancel it",
+    "keep": "Keep it"
+  },
+  "statesTitle": "How it goes",
+  "status": {
+    "received": "Received",
+    "planned": "Planned",
+    "done": "Done",
+    "not_possible": "Not possible"
+  },
+  "statusText": {
+    "received": "We have your request.",
+    "planned": "We are waiting for a satellite picture.",
+    "done": "Your report is ready.",
+    "not_possible": "We tell you why."
+  },
+  "reason": {
+    "images_not_loaded": "The first satellite pictures of this field are being fetched.",
+    "waiting_clear_image": "Clouds or fog hide the field. We are waiting for a clear picture, for up to 30 days.",
+    "no_clear_image": "There was no clear picture within 30 days. Please ask again when the sky is clearer.",
+    "not_sown": "The sowing date is in the future. Ask again after sowing."
+  },
+  "contents": {
+    "title": "What is in the report",
+    "image": "The latest clear satellite picture, with its date and how cloudy it was.",
+    "growth": "How green the crop is, and how that has changed.",
+    "weak": "Which parts are less green than the rest, where the picture can tell.",
+    "pest": "The possible pest risk of the coming days, where it is known.",
+    "step": "What to check in the field."
+  },
+  "image": {
+    "title": "Latest clear picture",
+    "taken": "Taken on {{date}}. Cloud in the whole scene: {{cloud}}%. Part of the field that is visible: {{clear}}%.",
+    "none": "The picture itself is no longer stored. The values below come from it.",
+    "rgb": "Natural colour",
+    "ndvi": "Growth: red is bare, dark green is dense"
+  },
+  "growth": {
+    "title": "Growth",
+    "now": "Greenness was {{value}} on {{date}}.",
+    "noComparison": "There is nothing to compare with yet. An earlier season on the page of the field makes that possible.",
+    "below": "That is {{value}}% below normal for it.",
+    "above": "That is {{value}}% above normal for it.",
+    "trend": {
+      "rising": "It rose by {{value}} in ten days.",
+      "steady": "It hardly changed in ten days ({{value}}).",
+      "falling": "It fell by {{value}} in ten days.",
+      "unknown": "The change over ten days is not known."
+    },
+    "chart": "Greenness on clear days",
+    "day": "Day"
+  },
+  "weak": {
+    "title": "Weak areas",
+    "tooSmall": "The field is too small, or too much of it was hidden, to tell its parts apart.",
+    "none": "No part of the field is clearly less green than the rest. That does not mean the crop is healthy.",
+    "area": "{{place}}: about {{share}}% of the visible field. Greenness {{value}}, which is {{below}} below the middle of the field ({{middle}}).",
+    "look": "Look at these parts first. The picture does not show the cause.",
+    "direction": {
+      "north": "North",
+      "north_east": "North-east",
+      "east": "East",
+      "south_east": "South-east",
+      "south": "South",
+      "south_west": "South-west",
+      "west": "West",
+      "north_west": "North-west",
+      "centre": "Centre",
+      "several_sides": "Along several sides"
+    },
+    "noMap": "This report cannot show where a weak corner lies. It only knows how much the field differs inside.",
+    "spread": "The weakest tenth of the field has a greenness of {{low}} or less. The best tenth has {{high}} or more.",
+    "noSpread": "How much the greenness differs inside the field is not known."
+  },
+  "pest": {
+    "title": "Pest risk",
+    "preview": "preview",
+    "highest": "Highest on {{day}}: {{score}} of 100 ({{level}}).",
+    "gaps": "Days without a value: {{n}}.",
+    "unsure": "Days without a value: {{n}}. So the risk of the whole week is not known.",
+    "unknown": "The risk of these days is not known.",
+    "old": "The risk values were already old when this report was made. They are from {{time}}.",
+    "why": {
+      "crop_not_covered": "The pest risk for this crop is not known. Risk estimates cover wheat only for now.",
+      "no_sowing_date": "The pest risk is not known, because the sowing date is missing.",
+      "not_ready": "The pest risk was not worked out yet when this report was made."
+    }
+  },
+  "step": {
+    "title": "Next steps",
+    "aPest": "the pest",
+    "check_pest": "{{pest}} is possible. Check your field in five places by {{day}}.",
+    "look_next_visit": "Look for {{pest}} on your next visit to the field. The risk is highest on {{day}}.",
+    "call_extension_officer": "Call your agriculture extension officer before any treatment.",
+    "walk_field": "Walk through the field and look closely at the plants. The cause may be water, nutrients, pests or disease.",
+    "add_sowing_date": "Add the sowing date of this field, so that its pest risk can be worked out.",
+    "keep_watching": "Nothing special now. Keep looking at the field as usual."
+  },
+  "report": {
+    "title": "Survey report: {{name}}",
+    "madeOn": "made on {{date}}",
+    "back": "All surveys",
+    "toField": "Open the field",
+    "worry": "Your words",
+    "worryNote": "A survey from space cannot answer this. Show it to your extension officer or ask the advisor.",
+    "limits": "One dot of the picture is 10 metres wide. It shows a weak crop, never its cause. This report describes the day it was made."
+  },
+  "share": {
+    "title": "Kissan Connect: survey from space",
+    "print": "Print",
+    "share": "Share as text",
+    "hint": "Sharing sends words only: no picture and no name, outline or place of the field.",
+    "copied": "The text is copied. You can paste it into a message.",
+    "byHand": "Copy this text yourself"
+  }
+}

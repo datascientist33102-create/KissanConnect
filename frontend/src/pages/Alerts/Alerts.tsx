@@ -2,13 +2,12 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
-import { Card, EmptyState, ErrorNotice, PageHeader, Section, Skeleton } from "../../components/ui";
+import { Card, EmptyState, ErrorNotice, PageHeader, Skeleton } from "../../components/ui";
 import AlertCard from "../../features/alerts/AlertCard";
 import PushSwitch from "../../features/alerts/PushSwitch";
 import { useAlerts, useMarkRead } from "../../features/alerts/useAlerts";
 import { useFields } from "../../features/fields/useFields";
 import { ReportForm, ReportList } from "../../features/pests/Reports";
-import RiskMap from "../../features/pests/RiskMap";
 import "./Alerts.css";
 
 function MyAlerts() {
@@ -71,32 +70,27 @@ export default function Alerts() {
   const { t } = useTranslation("alerts");
   const { status, user } = useAuth();
   return (
-    <>
-      <div className="wrap alerts-page">
-        <PageHeader title={t("title")} intro={t("intro")} />
-        <div className="columns">
-          <section className="alerts-mine" aria-labelledby="my-alerts-title">
-            <h2 id="my-alerts-title">{t("mine")}</h2>
-            {status === "loading" && <Skeleton lines={4} />}
-            {status === "ready" && !user && (
-              <p>
-                {t("signedOut")} <Link to="/sign-in?next=/alerts">{t("signIn")}</Link>
-              </p>
-            )}
-            {user && <MyAlerts />}
-            <div>
-              <a className="button button-soft" href="#risk-map-title">
-                {t("toMap")}
-              </a>
-            </div>
-            {user && <PushSwitch />}
-          </section>
-          {user && <MyReports />}
-        </div>
+    <div className="wrap alerts-page">
+      <PageHeader title={t("title")} intro={t("intro")} />
+      <div className="columns">
+        <section className="alerts-mine" aria-labelledby="my-alerts-title">
+          <h2 id="my-alerts-title">{t("mine")}</h2>
+          {status === "loading" && <Skeleton lines={4} />}
+          {status === "ready" && !user && (
+            <p>
+              {t("signedOut")} <Link to="/sign-in?next=/alerts">{t("signIn")}</Link>
+            </p>
+          )}
+          {user && <MyAlerts />}
+          <div>
+            <Link className="button button-soft" to="/forecast">
+              {t("toMap")}
+            </Link>
+          </div>
+          {user && <PushSwitch />}
+        </section>
+        {user && <MyReports />}
       </div>
-      <Section>
-        <RiskMap />
-      </Section>
-    </>
+    </div>
   );
 }

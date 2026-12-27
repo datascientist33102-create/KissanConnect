@@ -44,7 +44,7 @@ test("switching language changes the text, the direction and the title", async (
 
 test("the language switch keeps the page and marks the language in use", async () => {
   open("/forecast");
-  expect(await screen.findByRole("heading", { level: 1, name: "Risk forecast" })).toBeVisible();
+  await waitFor(() => expect(document.title).toBe("Risk forecast | Kissan Connect"));
   expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "اردو" })).toHaveAttribute("aria-pressed", "false");
 });

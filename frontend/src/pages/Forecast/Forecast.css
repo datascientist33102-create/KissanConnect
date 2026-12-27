@@ -1,0 +1,14 @@
+.forecast-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: 1.5rem clamp(1.5rem, 4.5vw, 4rem); }
+.forecast-side { display: grid; gap: 1.125rem; }
+.forecast-side .notice { margin-block: 0; }
+.forecast-here strong { font-size: var(--text-l); font-weight: 600; margin-inline-end: 0.5rem; }
+.forecast-here .level { white-space: normal; }
+.more summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--leaf); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.more[open] .table-scroll { max-height: 26rem; overflow: auto; }
+.outlook-week, .nights { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 1.5rem clamp(1.5rem, 4.5vw, 4rem); }
+.outlook-week { margin-block-start: 1.125rem; }
+.outlook-day { display: grid; justify-items: start; gap: 0.375rem; }
+.week-says, .nights-value { font-weight: 600; }
+.nights-says { margin-block-start: 0.75rem; }
+.weather-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2rem clamp(1.5rem, 3vw, 2.5rem); margin-block-start: 1.25rem; }
+@media (max-width: 860px) { .forecast-top, .outlook-week, .nights { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,20 @@
+.preview-mark { display: inline-block; padding: 0.0625rem 0.625rem; border-radius: 7px; background: var(--sun-pale); color: var(--sun-text); font-weight: 600; }
+.district-map { position: relative; direction: ltr; }
+.district-map svg { display: block; width: 100%; height: auto; }
+.district-map.is-waiting { opacity: 0.5; }
+.district-map path { stroke: var(--edge); stroke-width: 0.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.district-map [data-id] { cursor: pointer; transition: fill 0.5s; }
+.district-map .map-low { fill: var(--level-low); }
+.district-map .map-watch { fill: var(--level-watch); }
+.district-map .map-warning { fill: var(--level-warning); }
+.district-map .map-alert { fill: var(--level-alert); }
+.district-map .map-selected { fill: none; stroke: var(--ink); stroke-width: 3; pointer-events: none; }
+.map-tip { position: absolute; z-index: 1; max-width: 16rem; padding: 0.1875rem 0.75rem; border-radius: 8px; background: var(--ink); color: #fff; font-size: var(--text-s); font-weight: 600; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); }
+.map-key { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.map-key .level { font-weight: 500; white-space: normal; }
+.map-key .level::before, .level-none::before { flex: none; }
+/* Stripes: a district without a value must not look like one with a low risk. */
+.level-none::before { background: repeating-linear-gradient(45deg, #fff 0 2px, #6b7a63 2px 3.5px); }
+.map-stripes rect { fill: #fff; }
+.map-stripes line { stroke: #6b7a63; stroke-width: 2; }
+@media (forced-colors: active) { .district-map svg, .map-key .level::before, .level-none::before { forced-color-adjust: none; } }

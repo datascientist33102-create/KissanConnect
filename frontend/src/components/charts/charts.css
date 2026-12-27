@@ -1,0 +1,26 @@
+.chart { min-width: 0; margin: 0; }
+.chart figcaption { display: grid; gap: 0.25rem; margin-block-end: 0.5rem; }
+.chart figcaption p { color: var(--soft); }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; direction: ltr; touch-action: pan-y; }
+.chart text { unicode-bidi: plaintext; fill: var(--soft); font: 500 14px "Anek Latin Variable", "Noto Nastaliq Urdu Variable", sans-serif; }
+.chart .chart-strong { fill: var(--ink); font-weight: 600; }
+.chart-grid { stroke: var(--line); }
+.chart-now { stroke: var(--soft); }
+.chart-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart-line.is-first { stroke: var(--leaf); }
+.chart-line.is-second { stroke: #2b7bba; }
+.chart-mark { stroke: var(--chart-ground, var(--paper)); stroke-width: 2; }
+.chart-mark.is-first { fill: var(--leaf); }
+.chart-mark.is-second, .chart-bar { fill: #2b7bba; }
+.chart-cursor { stroke: var(--ink); }
+.chart .chart-active { stroke: var(--ink); }
+.chart-dot { fill: var(--leaf); stroke: var(--chart-ground, var(--paper)); stroke-width: 2; }
+.chart-dot.is-active { fill: var(--sun); stroke: var(--ink); }
+.is-mist { --chart-ground: var(--mist); }
+.chart-value { min-height: calc(var(--leading) * 1em); font-weight: 600; }
+.chart-series { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+.chart-series li { display: flex; align-items: center; gap: 0.5rem; }
+.chart-key-mark { width: 12px; height: 12px; border-radius: 50%; background: var(--leaf); }
+.chart-key-mark.is-second { border-radius: 2px; background: #2b7bba; }
+.chart summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--leaf); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+@media (forced-colors: active) { .chart svg { forced-color-adjust: none; } }

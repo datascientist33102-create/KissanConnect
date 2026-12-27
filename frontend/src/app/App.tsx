@@ -1,14 +1,22 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ApiError } from "../lib/api";
 import { AuthProvider } from "./auth";
 import Layout from "./Layout";
+import PausedGate, { isPaused } from "./PausedGate";
 import RequireAuth from "./RequireAuth";
 import { pages } from "./routes";
 
+/** An account can be paused while its pages are open. Reading it again then shows the page that says so. */
+function onError(error: Error, { queryKey }: { queryKey?: readonly unknown[] }) {
+  if (isPaused(error) && queryKey?.[0] !== "me") void queryClient.invalidateQueries({ queryKey: ["me"] });
+}
+
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError: (error) => onError(error, {}) }),
   defaultOptions: {
     queries: {
       // Ask even when offline: the service worker may have a saved copy.
@@ -42,7 +50,8 @@ function OldFarmAddress() {
 
 export default function App() {
   const route = (page: (typeof pages)[number]) => {
-    const element = <Titled title={page.title} component={page.component} />;
+    const content = <Titled title={page.title} component={page.component} />;
+    const element = page.signedIn || page.personal ? <PausedGate>{content}</PausedGate> : content;
     return page.path === "/" ? (
       <Route key="/" index element={element} />
     ) : (
@@ -56,6 +65,7 @@ export default function App() {
           <Route element={<Layout />}>
             {pages.filter((page) => !page.signedIn).map(route)}
             <Route path="my-farm/*" element={<OldFarmAddress />} />
+            <Route path="review" element={<Navigate to="/panel/expert/reports" replace />} />
             <Route element={<RequireAuth />}>
               {pages.filter((page) => page.signedIn).map(route)}
             </Route>

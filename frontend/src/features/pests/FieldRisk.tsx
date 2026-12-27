@@ -50,7 +50,9 @@ function DayCard({ day }: { day: OutlookDay }) {
   );
 }
 
-function WeekChart({ item, outlook }: { item: PestOutlook; outlook: Outlook }) {
+type ChartProps = { item: PestOutlook; outlook: Outlook; picked: string; onPick: (date: string) => void };
+
+function WeekChart({ item, outlook, picked, onPick }: ChartProps) {
   const { t } = useTranslation("alerts");
   const format = useFormat();
   const language = useLanguage();
@@ -70,6 +72,8 @@ function WeekChart({ item, outlook }: { item: PestOutlook; outlook: Outlook }) {
       formatValue={(value) => format.number(value)}
       formatDate={format.day}
       table={{ date: t("risk.dayColumn"), value: t("risk.scoreColumn") }}
+      picked={picked}
+      onPick={onPick}
     />
   );
 }
@@ -149,7 +153,6 @@ function LookFor({ pest, fieldId }: { pest: Pest; fieldId: string }) {
 
 function Week({ outlook, first, fieldId }: { outlook: Outlook; first: Pest; fieldId: string }) {
   const { t } = useTranslation(["alerts", "common"]);
-  const format = useFormat();
   const language = useLanguage();
   const shortDay = useShortDay();
   const [chosen, setChosen] = useState<{ pest: string; date?: string }>({ pest: first.id });
@@ -185,16 +188,21 @@ function Week({ outlook, first, fieldId }: { outlook: Outlook; first: Pest; fiel
                   key={date}
                   type="button"
                   aria-pressed={date === day.date}
-                  aria-label={`${format.weekday(date)}: ${score ?? ""} ${level ? t(`common:levels.${level}`) : t("risk.unknown")}`}
                   onClick={() => setChosen({ pest: item.pest.id, date })}
                 >
-                  <span>{shortDay(date)}</span>
-                  <strong>{score ?? "–"}</strong>
+                  <span>{shortDay(date)}</span>{" "}
+                  <strong>{score ?? "–"}</strong>{" "}
+                  <span className="visually-hidden">{level ? t(`common:levels.${level}`) : t("risk.unknown")}</span>
                   <span className={`risk-bar risk-bar-${level ?? "unknown"}`} />
                 </button>
               ))}
             </div>
-            <WeekChart item={item} outlook={outlook} />
+            <WeekChart
+              item={item}
+              outlook={outlook}
+              picked={day.date}
+              onPick={(date) => setChosen({ pest: item.pest.id, date })}
+            />
           </div>
         </div>
         <Source outlook={outlook} />

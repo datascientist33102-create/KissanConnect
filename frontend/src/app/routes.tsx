@@ -3,7 +3,15 @@ import { matchPath } from "react-router-dom";
 import { loadWords, type LaterWords } from "../lib/i18n";
 
 type Load = () => Promise<{ default: ComponentType }>;
-type Entry = { path: string; title?: string; load: Load; signedIn?: boolean; words?: LaterWords };
+type Entry = {
+  path: string;
+  title?: string;
+  load: Load;
+  signedIn?: boolean;
+  /** Open to everybody, but mostly about the account of somebody who is signed in. */
+  personal?: boolean;
+  words?: LaterWords;
+};
 
 /**
  * One entry per page. `title` is a key in the "common" texts under `titles`.
@@ -18,7 +26,7 @@ const entries: Entry[] = [
     title: "calculator",
     load: () => import("../pages/Calculator/Calculator"),
   },
-  { path: "advisor", title: "advisor", load: () => import("../pages/Advisor/Advisor") },
+  { path: "advisor", title: "advisor", personal: true, load: () => import("../pages/Advisor/Advisor") },
   { path: "sign-in", title: "signIn", load: () => import("../pages/SignIn/SignIn") },
   {
     path: "farm",
@@ -50,16 +58,10 @@ const entries: Entry[] = [
     load: () => import("../pages/Account/Account"),
     signedIn: true,
   },
-  { path: "alerts", title: "alerts", load: () => import("../pages/Alerts/Alerts") },
-  {
-    path: "review",
-    title: "review",
-    load: () => import("../pages/Review/Review"),
-    signedIn: true,
-  },
+  { path: "alerts", title: "alerts", personal: true, load: () => import("../pages/Alerts/Alerts") },
   { path: "forecast", title: "forecast", words: "forecast", load: () => import("../pages/Forecast/Forecast") },
   { path: "cotton", title: "cotton", words: "cotton", load: () => import("../pages/Cotton/Cotton") },
-  { path: "survey", title: "survey", words: "survey", load: () => import("../pages/Survey/Survey") },
+  { path: "survey", title: "survey", personal: true, words: "survey", load: () => import("../pages/Survey/Survey") },
   { path: "panel", load: () => import("../components/panel/PanelHome"), signedIn: true },
   { path: "panel/farmer/:tab?", words: "farmer", load: () => import("../panels/farmer"), signedIn: true },
   { path: "panel/expert/:tab?", words: "expert", load: () => import("../panels/expert"), signedIn: true },

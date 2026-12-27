@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQueries } from "@tanstack/react-query";
 import { useSignedApi } from "../../app/useSignedApi";
 import { useDistricts } from "../../lib/district";
 import type { Pest } from "./usePests";
@@ -52,23 +52,33 @@ export function readRisk(outlook: Outlook, basic: boolean): Risk {
   return { why: outlook.pests.length ? "not_sown" : "not_ready" };
 }
 
-/** The outlook of one field and what it means. `risk` is undefined while loading or after an error. */
-export function useFieldRisk(field: { id: string; districtId: string }) {
+type Place = { id: string; districtId: string };
+
+/** The outlook of each field and what it means. `risk` is undefined while loading or after an error. */
+export function useFieldRisks(fields: Place[]) {
   const call = useSignedApi();
   const { list, error } = useDistricts();
-  // Basic districts have weather and satellite images, but no pest risk yet.
-  const basic = list.find(({ id }) => id === field.districtId)?.supportLevel === "basic";
-  const query = useQuery({
-    queryKey: ["fields", "outlook", field.id],
-    queryFn: () => call<Outlook>(`/v1/fields/${field.id}/outlook`),
-    // The worker makes the first values within minutes.
-    refetchInterval: (now) => (now.state.data?.reason === "not_ready" ? 60_000 : false),
+  const queries = useQueries({
+    queries: fields.map(({ id }) =>
+      queryOptions({
+        queryKey: ["fields", "outlook", id],
+        queryFn: () => call<Outlook>(`/v1/fields/${id}/outlook`),
+        // The worker makes the first values within minutes.
+        refetchInterval: (now) => (now.state.data?.reason === "not_ready" ? 60_000 : false),
+      }),
+    ),
   });
-  const ready = (list.length > 0 || error) && query.data;
-  return {
-    outlook: query.data,
-    risk: ready ? readRisk(ready, basic) : undefined,
-    error: query.error,
-    retry: () => void query.refetch(),
-  };
+  return queries.map((query, index) => {
+    // Basic districts have weather and satellite images, but no pest risk yet.
+    const basic = list.find(({ id }) => id === fields[index].districtId)?.supportLevel === "basic";
+    const ready = (list.length > 0 || error) && query.data;
+    return {
+      outlook: query.data,
+      risk: ready ? readRisk(ready, basic) : undefined,
+      error: query.error,
+      retry: () => void query.refetch(),
+    };
+  });
 }
+
+export const useFieldRisk = (field: Place) => useFieldRisks([field])[0];

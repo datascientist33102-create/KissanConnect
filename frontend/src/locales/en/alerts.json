@@ -17,19 +17,10 @@
     "thanks": "Thank you. Your answer helps improve the alerts."
   },
   "map": {
-    "title": "Risk by district",
     "choose": "Pest or disease",
-    "empty": "The first map appears after the next morning check.",
-    "label": "Map of districts coloured by the risk of {{pest}}. The list and table below hold the same information.",
-    "district": "District",
-    "risk": "Risk",
-    "goodDays": "Suitable days",
-    "weather": "The weather suits it on {{days}} of {{total}} days in the past and coming week.",
     "reports_one": "{{count}} report from the area is included.",
     "reports_other": "{{count}} reports from the area are included.",
-    "noReports": "No recent checked reports from this area.",
-    "table": "All districts as a table",
-    "how": "Worked out on {{date}} for wheat sown in mid-November, with the weather at the district headquarters. Weather data:"
+    "noReports": "No recent checked reports from this area."
   },
   "risk": {
     "title": "Pest and disease risk",
@@ -95,8 +86,16 @@
     "addField": "Add a field",
     "note": "The expert writes:",
     "betterPhoto": "A better photo",
-    "betterPhotoHint": "Your words are sent again with the new photo. The new report replaces this one.",
-    "sendPhoto": "Send the photo"
+    "betterPhotoHint": "Your words stay. The new photo replaces the old one, and the expert looks again.",
+    "sendPhoto": "Send the photo",
+    "photoSent": "The new photo is sent. The expert will look at it.",
+    "showPhoto": "Show my photo",
+    "photoAlt": "The photo you sent",
+    "photoFailed": "The photo could not be loaded.",
+    "refused": {
+      "photo_not_requested": "No new photo is needed for this report any more. Its present state is shown above.",
+      "rate_limited": "You have sent many photos today. Try again tomorrow."
+    }
   },
   "byModel": "Worded by AI from the measured facts.",
   "push": {
