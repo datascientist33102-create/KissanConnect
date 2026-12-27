@@ -17,6 +17,7 @@ from app.db.models import (
     PushSubscription,
     RiskOutlook,
     RuleReview,
+    TrapCount,
     User,
 )
 from app.db.models import Field as FieldRow
@@ -28,6 +29,7 @@ from app.routes.pest import report_json
 from app.services.admin import refuse_losing_last_admin
 from app.services.advisor_store import user_key
 from app.services.audit import record
+from app.services.cotton import count_json
 from app.services.field_health import exported_observations
 from app.services.fields import field_json, own_fields
 from app.services.files import delete_field_files, delete_photos
@@ -167,6 +169,15 @@ def export_account(identity: RecentIdentity, db: Db):
         "pestReports": [
             report_json(report)
             for report in db.scalars(select(FarmerReport).where(FarmerReport.user_id == user.id))
+        ],
+        "trapCounts": [
+            {"fieldId": str(count.field_id), "seasonId": count.season_id, **count_json(count)}
+            for count in db.scalars(
+                select(TrapCount)
+                .join(FieldRow)
+                .where(FieldRow.user_id == user.id)
+                .order_by(TrapCount.counted_on, TrapCount.id)
+            )
         ],
         "surveys": exported_surveys(db, user),
         "riskOutlooks": _outlooks_json(db, user),

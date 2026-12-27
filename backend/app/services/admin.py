@@ -27,6 +27,7 @@ from app.db.models import (
 )
 from app.errors import ApiError
 from app.jobs.schedule import SCHEDULE
+from app.pest.cotton import PEST_ID, load_cotton
 from app.pest.rules import load_rules
 from app.pest.texts import HAZARDS, STAGES
 from app.services import rules_review
@@ -161,6 +162,8 @@ def change_user(
 
 def subject_name(category: str, subject: str) -> dict[str, str] | None:
     """A name for what the alert is about. None: the category says it all."""
+    if subject == PEST_ID:
+        return {"en": load_cotton().file.group_en, "ur": load_cotton().file.group_ur}
     if pest := load_rules().pest(subject):
         return {"en": pest.name_en, "ur": pest.name_ur}
     if category == "weather_hazard" and subject in HAZARDS:

@@ -101,17 +101,24 @@ def add_satellite_route(app) -> None:
 
 def add_pest_routes(app) -> None:
     """Steady weather, the background work on demand, and the roles."""
+    from geoalchemy2.shape import to_shape
+    from sqlalchemy import select
+    from test_cotton import WarmYears
     from test_pest import FIXTURES, Sky
 
+    from app.db.models import District, Field, FieldSeason, User
     from app.db.roles import set_role
     from app.db.session import Db, new_session
+    from app.jobs.cotton import COTTON_FIELDS, run_cotton_heat
     from app.jobs.outlook import run_new_fields, run_outlook
     from app.jobs.reports import store_report
-    from app.jobs.risk import run_risk
+    from app.jobs.risk import run_risk, today_in_pakistan
     from app.jobs.surveys import make_surveys
-    from app.services import push, weather
+    from app.services import push, weather, weather_history
+    from app.services.rules_review import review_rule, rule_values
 
     weather.provider = Sky()
+    weather_history.archive = WarmYears()
     # Any valid key: the page then offers notifications.
     key = push._encode(bytes(range(1, 33)))
     push.settings = SimpleNamespace(vapid_private_key=key, vapid_subject="mailto:a@example.com")
@@ -126,6 +133,28 @@ def add_pest_routes(app) -> None:
     def morning_run(db: Db):
         run_new_fields(db)
         make_surveys(db)
+
+    @app.post("/api/e2e/cotton-run", status_code=204)
+    def cotton_run(db: Db, district: str = "multan"):
+        """Past weather for one district and every cotton field, then the morning run."""
+        place = db.get(District, district)
+        assert place is not None
+        centres = [(place.latitude, place.longitude)]
+        for boundary in db.scalars(select(Field.boundary).join(FieldSeason).where(*COTTON_FIELDS)):
+            centre = to_shape(boundary).centroid
+            centres.append((centre.y, centre.x))
+        cells = {cell.id: cell for cell in (weather.cell_for(db, *centre) for centre in centres)}
+        weather.refresh_cells(db, list(cells.values()))
+        weather_history.load_history(db, list(cells.values()), today_in_pakistan())
+        run_cotton_heat(db)
+
+    @app.post("/api/e2e/cotton-values/{uid}/confirm", status_code=204)
+    def confirm_cotton(uid: str, db: Db):
+        """The expert says yes to every cotton value, so that alerts can be tried."""
+        expert = db.scalars(select(User).where(User.firebase_uid == uid)).one()
+        for rule in rule_values().values():
+            if rule.crop == "cotton":
+                review_rule(db, expert, rule.id, rule.version, "confirmed", None)
 
     @app.post("/api/e2e/reviewers/{uid}", status_code=204)
     def make_reviewer(uid: str):

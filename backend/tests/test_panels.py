@@ -662,8 +662,10 @@ def test_every_rule_value_is_listed_in_plain_words(db, call, people):
     curve = rules["pests.wheat_yellow_rust.stage_curve"]["value"]
     assert curve["en"].startswith("day 15: 0%, day 35: 60%")
     cotton = [item for item in rules.values() if item["crop"] == "cotton"]
-    assert len(cotton) == 6
+    assert len(cotton) == 8
     assert rules[COTTON_RULE]["value"]["en"] == "12.8 to 13 °C"
+    # Whoever confirms accepts the value in use, so the panel names it.
+    assert rules[COTTON_RULE]["toSettle"]["en"] == "One value. Used now: 12.8 °C"
     for item in rules.values():
         assert item["status"] == "waiting" and item["source"] is None
         for words in (item["group"], item["label"], item["value"]):
@@ -697,7 +699,7 @@ def test_a_rule_decision_is_kept_until_the_rule_changes(db, call, people, monkey
     assert unknown.status_code == 404
 
     changed = dict(rules_review.rule_values())
-    changed[COTTON_RULE] = replace(changed[COTTON_RULE], version="pink-bollworm-guide-2")
+    changed[COTTON_RULE] = replace(changed[COTTON_RULE], version="a-newer-guide")
     monkeypatch.setattr(rules_review, "rule_values", lambda: changed)
     assert (shown()["status"], shown()["review"]) == ("waiting", None)
     assert decide(decision="confirmed").json()["code"] == "rule_changed"

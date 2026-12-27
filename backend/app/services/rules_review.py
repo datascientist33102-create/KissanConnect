@@ -13,11 +13,11 @@ from sqlalchemy.orm import Session
 
 from app.db.models import RuleReview, User
 from app.errors import ApiError
+from app.pest.cotton import PEST_ID, load_cotton
 from app.pest.rules import RULES_FILE, load_rules
 from app.services.audit import record
 
 LABELS_FILE = RULES_FILE.with_name("rule-labels.json")
-COTTON_FILE = RULES_FILE.with_name("pink-bollworm-values.json")
 NOT_VALUES = {"id", "crop", "kind", "name_en", "name_ur"}
 Words = dict[str, str]
 
@@ -97,18 +97,22 @@ def rule_values() -> dict[str, RuleValue]:
                 to_settle=None,
             )
         )
-    cotton = json.loads(COTTON_FILE.read_text(encoding="utf-8"))
-    for entry in cotton["values"]:
+    cotton = load_cotton()
+    for item in cotton.file.values:
         found.append(
             RuleValue(
-                id=f"pink_bollworm.{entry['id']}",
-                version=cotton["version"],
+                id=f"{PEST_ID}.{item.id}",
+                version=cotton.version,
                 crop="cotton",
-                group=_both(cotton, "group"),
-                label=_both(entry, "label"),
-                value=_both(entry, "value"),
-                source=entry.get("source"),
-                to_settle=_both(entry, "settle"),
+                group={"en": cotton.file.group_en, "ur": cotton.file.group_ur},
+                label={"en": item.label_en, "ur": item.label_ur},
+                value={"en": item.value_en, "ur": item.value_ur},
+                source=None,
+                # An expert who confirms accepts the value in use, so it must be on the screen.
+                to_settle={
+                    "en": f"{item.settle_en}. Used now: {item.used_en}",
+                    "ur": f"{item.settle_ur}۔ ابھی استعمال میں: {item.used_ur}",
+                },
             )
         )
     return {rule.id: rule for rule in found}
@@ -127,6 +131,22 @@ def _latest_reviews(db: Session) -> dict[str, RuleReview]:
         for review in newest
         if review.rule_id in rules and rules[review.rule_id].version == review.rule_version
     }
+
+
+def confirmed_cotton_values(db: Session) -> set[str]:
+    """The short names of the cotton values whose newest decision, for this version, is "yes"."""
+    prefix = f"{PEST_ID}."
+    return {
+        rule_id.removeprefix(prefix)
+        for rule_id, review in _latest_reviews(db).items()
+        if rule_id.startswith(prefix) and review.decision == "confirmed"
+    }
+
+
+def cotton_confirmed(db: Session) -> bool:
+    """The gate for every cotton alert: all values of the present version, without exception."""
+    needed = {value.id for value in load_cotton().file.values}
+    return confirmed_cotton_values(db) == needed
 
 
 def _rule_json(rule: RuleValue, review: RuleReview | None, user: User) -> dict[str, Any]:

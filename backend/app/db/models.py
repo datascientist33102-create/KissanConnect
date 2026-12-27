@@ -213,6 +213,10 @@ class WeatherCell(Base):
     lon10: Mapped[int]
     provider: Mapped[str | None] = mapped_column(String(40))
     fetched_at: Mapped[datetime | None]
+    # Measured days for the cotton heat, only for squares that need them.
+    history_loaded_at: Mapped[datetime | None]  # when the first years were fetched
+    history_checked_at: Mapped[datetime | None]  # when the archive was last asked
+    history_until: Mapped[date | None]
 
 
 class WeatherDaily(Base):
@@ -229,6 +233,19 @@ class WeatherDaily(Base):
     wind_max_kmh: Mapped[float | None]
     et0_mm: Mapped[float | None]
     weather_code: Mapped[int | None]
+
+
+class WeatherHistory(Base):
+    """Measured high and low of past days, from the weather archive. Never a forecast."""
+
+    __tablename__ = "weather_history"
+
+    cell_id: Mapped[int] = mapped_column(
+        ForeignKey("weather_cells.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(primary_key=True)
+    temp_min_c: Mapped[float]
+    temp_max_c: Mapped[float]
 
 
 class WeatherHourly(Base):
@@ -361,9 +378,16 @@ class Field(Base):
         return next(season for season in self.seasons if season.ended_on is None)
 
 
+IRRIGATION = ("canal", "tubewell", "canal_and_tubewell", "rainfed", "drip", "other")
+
+
 class FieldSeason(Base):
     __tablename__ = "field_seasons"
     __table_args__ = (
+        CheckConstraint(
+            "irrigation IN (" + ",".join(f"'{name}'" for name in IRRIGATION) + ")",
+            name="irrigation",
+        ),
         Index(
             "uq_field_seasons_current",
             "field_id",
@@ -377,12 +401,45 @@ class FieldSeason(Base):
     crop: Mapped[str] = mapped_column(String(20))
     sowing_date: Mapped[date | None]
     ended_on: Mapped[date | None]
+    variety: Mapped[str | None] = mapped_column(String(60))
+    irrigation: Mapped[str | None] = mapped_column(String(20))
     # Satellite images up to this day are stored. Empty means none have been looked for yet.
     images_checked_until: Mapped[date | None]
     estimate: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     field: Mapped[Field] = relationship(back_populates="seasons")
+
+
+class TrapCount(Base):
+    """What a farmer counted in a cotton field: moths, damaged flowers or bolls, or both."""
+
+    __tablename__ = "trap_counts"
+    __table_args__ = (
+        CheckConstraint(
+            "num_nulls(traps, moths, nights) IN (0, 3) AND "
+            "num_nulls(part, checked, damaged) IN (0, 3) AND "
+            "(traps IS NOT NULL OR checked IS NOT NULL)",
+            name="complete",
+        ),
+        CheckConstraint("traps > 0 AND moths >= 0 AND nights > 0", name="traps"),
+        CheckConstraint("checked > 0 AND damaged BETWEEN 0 AND checked", name="damage"),
+        CheckConstraint("part IN ('flowers','bolls')", name="part"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"), index=True)
+    season_id: Mapped[int] = mapped_column(
+        ForeignKey("field_seasons.id", ondelete="CASCADE"), index=True
+    )
+    counted_on: Mapped[date]
+    traps: Mapped[int | None]
+    moths: Mapped[int | None]
+    nights: Mapped[int | None]
+    part: Mapped[str | None] = mapped_column(String(8))
+    checked: Mapped[int | None]
+    damaged: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class SatelliteScene(Base):
@@ -617,6 +674,16 @@ class Alert(Base):
         CheckConstraint("level IN ('info','watch','warning','alert')", name="level"),
         Index("ix_alerts_user_created", "user_id", "created_at"),
         Index("ix_alerts_field_subject", "field_id", "category", "subject"),
+        # The last guard: no level of a generation is ever announced twice.
+        Index(
+            "uq_alerts_generation",
+            "season_id",
+            "subject",
+            "generation",
+            "level",
+            unique=True,
+            postgresql_where=text("generation IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -630,7 +697,9 @@ class Alert(Base):
     score: Mapped[int | None]
     confidence: Mapped[float | None]
     evidence: Mapped[dict[str, Any]]
-    rule_version: Mapped[str] = mapped_column(String(20))
+    rule_version: Mapped[str] = mapped_column(String(40))
+    # Only for cotton: the insect generation, 0 before the first or while it is not known.
+    generation: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     read_at: Mapped[datetime | None]
     # Wording by the model, per language. Empty: tried and refused. NULL: not tried.

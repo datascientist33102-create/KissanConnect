@@ -1,7 +1,12 @@
 {
-  "version": "pink-bollworm-guide-1",
+  "version": "pink-bollworm-guide-2",
+  "status": "unconfirmed",
+  "about": "Values of the project's Pink Bollworm guide. The guide gives no sources. `value` is what the guide says, `used` is what the preview counts with until a cotton expert settles it. A change of any value here asks the experts again.",
   "group_en": "Pink bollworm",
   "group_ur": "گلابی سنڈی",
+  "signs_en": "Look for flowers that stay closed like a small rose, and for small holes in green bolls. Open some bolls from plants across the field.",
+  "signs_ur": "ایسے پھول دیکھیں جو کھلتے نہیں اور چھوٹے گلاب کی طرح لپٹے رہتے ہیں، اور سبز ٹینڈوں میں چھوٹے سوراخ۔ پورے کھیت سے کچھ ٹینڈے کھول کر دیکھیں۔",
+  "season_ends": "11-30",
   "values": [
     {
       "id": "base_temperature",
@@ -10,7 +15,12 @@
       "value_en": "12.8 to 13 °C",
       "value_ur": "12.8 تا 13 °C",
       "settle_en": "One value",
-      "settle_ur": "ایک قدر"
+      "settle_ur": "ایک قدر",
+      "used": 12.8,
+      "used_en": "12.8 °C",
+      "used_ur": "12.8 °C",
+      "why_en": "The lower end counts slightly more heat, so a date is rather too early than too late.",
+      "why_ur": "نچلی حد سے گرمی ذرا زیادہ گنی جاتی ہے، اس لیے تاریخ دیر کے بجائے ذرا پہلے آتی ہے۔"
     },
     {
       "id": "upper_limit",
@@ -19,7 +29,12 @@
       "value_en": "30 to 34 °C",
       "value_ur": "30 تا 34 °C",
       "settle_en": "One value, and how it is applied",
-      "settle_ur": "ایک قدر، اور اس کے استعمال کا طریقہ"
+      "settle_ur": "ایک قدر، اور اس کے استعمال کا طریقہ",
+      "used": 34,
+      "used_en": "34 °C, for both the high and the low of the day",
+      "used_ur": "34 °C، دن کے زیادہ اور کم دونوں درجہ حرارت پر",
+      "why_en": "With 34 the project’s own example for Multan comes out; with 30 it comes two days later.",
+      "why_ur": "34 سے منصوبے کی ملتان والی مثال درست نکلتی ہے؛ 30 سے تاریخ دو دن بعد آتی ہے۔"
     },
     {
       "id": "first_generation",
@@ -28,7 +43,12 @@
       "value_en": "About 278 degree days",
       "value_ur": "تقریباً 278 ڈگری دن",
       "settle_en": "A source",
-      "settle_ur": "ماخذ"
+      "settle_ur": "ماخذ",
+      "used": 278,
+      "used_en": "278 degree days",
+      "used_ur": "278 ڈگری دن",
+      "why_en": "It is the only value in the guide.",
+      "why_ur": "گائیڈ میں یہی ایک قدر ہے۔"
     },
     {
       "id": "later_generation",
@@ -37,7 +57,12 @@
       "value_en": "450 to 500 degree days",
       "value_ur": "450 تا 500 ڈگری دن",
       "settle_en": "The guide’s own end point, 3,556, needs about 546",
-      "settle_ur": "گائیڈ کی اپنی آخری حد 3,556 کے لیے تقریباً 546 چاہیے"
+      "settle_ur": "گائیڈ کی اپنی آخری حد 3,556 کے لیے تقریباً 546 چاہیے",
+      "used": [278, 824.3, 1370.7, 1917, 2463.3, 3009.7, 3556],
+      "used_en": "About 546 degree days, so that the seventh generation is at 3,556",
+      "used_ur": "تقریباً 546 ڈگری دن، تاکہ ساتویں نسل 3,556 پر ہو",
+      "why_en": "Only this step reaches the guide’s own end point. It is outside the guide’s range of 450 to 500, which gives earlier dates.",
+      "why_ur": "صرف اسی قدم سے گائیڈ کی اپنی آخری حد آتی ہے۔ یہ گائیڈ کی 450 تا 500 کی حد سے باہر ہے، جس سے تاریخیں پہلے آتی ہیں۔"
     },
     {
       "id": "start_of_counting",
@@ -46,7 +71,12 @@
       "value_en": "Sowing date or 1 January",
       "value_ur": "بوائی کی تاریخ یا یکم جنوری",
       "settle_en": "One rule; the two give very different totals",
-      "settle_ur": "ایک قاعدہ؛ دونوں کے نتیجے بہت مختلف ہیں"
+      "settle_ur": "ایک قاعدہ؛ دونوں کے نتیجے بہت مختلف ہیں",
+      "used": "sowing",
+      "used_en": "The sowing date",
+      "used_ur": "بوائی کی تاریخ",
+      "why_en": "The sowing date is known for each field. 1 January can be chosen to compare.",
+      "why_ur": "بوائی کی تاریخ ہر کھیت کے لیے معلوم ہے۔ موازنے کے لیے یکم جنوری چنی جا سکتی ہے۔"
     },
     {
       "id": "warning_limits",
@@ -54,8 +84,41 @@
       "label_ur": "خبردار کرنے کی حد",
       "value_en": "8 moths per trap or 10% damage",
       "value_ur": "فی پھندا 8 پروانے یا 10% نقصان",
-      "settle_en": "Number of nights and plants counted",
-      "settle_ur": "کتنی راتیں اور کتنے پودے گنے جائیں"
+      "settle_en": "Whether these two limits are right for Pakistan",
+      "settle_ur": "کیا یہ دونوں حدیں پاکستان کے لیے درست ہیں",
+      "used": {"moths_per_trap": 8, "damage_percent": 10},
+      "used_en": "8 moths per trap, or 10% damaged flowers or bolls",
+      "used_ur": "فی پھندا 8 پروانے، یا 10% خراب پھول یا ٹینڈے",
+      "why_en": "These are the only limits in the guide.",
+      "why_ur": "گائیڈ میں یہی حدیں ہیں۔"
+    },
+    {
+      "id": "count_basis",
+      "label_en": "Nights and plants for a count",
+      "label_ur": "گنتی کے لیے راتیں اور پودے",
+      "value_en": "Not given in the guide",
+      "value_ur": "گائیڈ میں نہیں دیا گیا",
+      "settle_en": "How many nights a trap hangs, and how many flowers or bolls are checked",
+      "settle_ur": "پھندا کتنی راتیں لگا رہے، اور کتنے پھول یا ٹینڈے دیکھے جائیں",
+      "used": null,
+      "used_en": "Any number of nights, flowers and bolls",
+      "used_ur": "راتوں، پھولوں اور ٹینڈوں کی کوئی بھی تعداد",
+      "why_en": "The guide gives no number, so the nights are saved with each count but change nothing yet.",
+      "why_ur": "گائیڈ میں کوئی تعداد نہیں، اس لیے راتیں ہر گنتی کے ساتھ محفوظ ہوتی ہیں مگر ابھی کچھ نہیں بدلتیں۔"
+    },
+    {
+      "id": "crop_age",
+      "label_en": "Crop age at which it does harm",
+      "label_ur": "فصل کی عمر جس میں نقصان ہوتا ہے",
+      "value_en": "Not given in the guide",
+      "value_ur": "گائیڈ میں نہیں دی گئی",
+      "settle_en": "From which day after sowing a warning makes sense",
+      "settle_ur": "بوائی کے کتنے دن بعد خبردار کرنا درست ہے",
+      "used": null,
+      "used_en": "Every age from sowing",
+      "used_ur": "بوائی سے ہر عمر",
+      "why_en": "The guide gives no age. The page shows the age of the crop beside each generation.",
+      "why_ur": "گائیڈ میں عمر نہیں دی گئی۔ صفحے پر ہر نسل کے ساتھ فصل کی عمر دکھائی جاتی ہے۔"
     }
   ]
 }

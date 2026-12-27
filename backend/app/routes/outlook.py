@@ -43,14 +43,14 @@ Province = Literal[
 ]
 
 
-def _district(db: Db, district_id: str) -> District:
+def find_district(db: Db, district_id: str) -> District:
     row = db.get(District, district_id, options=[defer(District.boundary)])
     if row is None:
         raise ApiError(404, "unknown_location", "Choose a district from the list.")
     return row
 
 
-def _place(district: District) -> dict:
+def place_json(district: District) -> dict:
     return {
         "id": district.id,
         "name": {"en": district.name_en, "ur": district.name_ur},
@@ -73,10 +73,10 @@ def read_outlook(
     """Risk for each coming day in one district."""
     if crop not in CROPS:
         raise ApiError(422, "invalid_request", "This crop is not known.")
-    place = _district(db, district)
+    place = find_district(db, district)
     response.headers.update(CACHE)
     return {
-        "district": _place(place),
+        "district": place_json(place),
         **district_outlook(db, place.id, crop, today_in_pakistan()),
     }
 
@@ -141,13 +141,13 @@ def read_map(
 @router.get("/outlook/weather")
 def read_weather(db: Db, response: Response, district: DistrictId):
     """The stored weather behind the risk: the week before today and the coming week."""
-    place, today = _district(db, district), today_in_pakistan()
+    place, today = find_district(db, district), today_in_pakistan()
     lat10, lon10 = _square(place)
     cell = db.scalar(select(WeatherCell).filter_by(lat10=lat10, lon10=lon10))
     days = cell_weather(db, cell.id, today) if cell else []
     response.headers.update(CACHE)
     return {
-        "district": _place(place),
+        "district": place_json(place),
         **about(load_rules(), cell.fetched_at if cell else None, WEATHER_OLD),
         "days": [
             {
@@ -220,7 +220,7 @@ def read_nights(db: Db, response: Response):
             updated.append(fetched)
         places.append(
             {
-                **_place(district),
+                **place_json(district),
                 "main": district.id in MAIN_PLACES,
                 "nights": count,
                 "nightC": _rounded(temp),

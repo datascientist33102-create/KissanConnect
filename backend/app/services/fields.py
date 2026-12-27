@@ -99,6 +99,8 @@ def field_json(field: Field) -> dict:
                 "id": season.id,
                 "crop": season.crop,
                 "sowingDate": season.sowing_date.isoformat() if season.sowing_date else None,
+                "variety": season.variety,
+                "irrigation": season.irrigation,
                 "endedOn": season.ended_on.isoformat() if season.ended_on else None,
                 "estimate": season.estimate,
                 "imagesCheckedUntil": (

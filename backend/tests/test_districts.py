@@ -182,7 +182,7 @@ def old_database(test_engine):
             engine,
             lambda: command.upgrade(config, "0010"),
             lambda: command.downgrade(config, "0008"),
-            lambda to: (command.downgrade if to == "0011" else command.upgrade)(config, to),
+            lambda to, back=False: (command.downgrade if back else command.upgrade)(config, to),
         )
     finally:
         engine.dispose()
@@ -206,9 +206,40 @@ def test_the_growth_grid_can_be_added_removed_and_added_again(old_database):
         "WHERE table_name = 'field_observations' AND column_name = 'grid'"
     )
     for revision, expected in (("0012", 1), ("0011", 0), ("0012", 1)):
-        move(revision)
+        move(revision, back=revision == "0011")
         with engine.connect() as db:
             assert db.scalar(columns) == expected
+
+
+def test_the_cotton_tables_can_be_added_removed_and_added_again(old_database):
+    engine, *_, move = old_database
+    tables = text(
+        "SELECT count(*) FROM information_schema.tables "
+        "WHERE table_name IN ('trap_counts', 'weather_history')"
+    )
+    width = text(
+        "SELECT character_maximum_length FROM information_schema.columns "
+        "WHERE table_name = 'alerts' AND column_name = 'rule_version'"
+    )
+    alert = text(
+        "INSERT INTO alerts (id, user_id, field_id, season_id, category, subject, level, "
+        "evidence, rule_version, generation) SELECT gen_random_uuid(), user_id, fields.id, "
+        "field_seasons.id, 'pest_forecast', 'pink_bollworm', 'watch', '{}', "
+        "'pink-bollworm-guide-2.abcdef', 1 FROM fields JOIN field_seasons ON true"
+    )
+    move("0013")
+    with engine.begin() as db:
+        db.execute(text("INSERT INTO users (id, firebase_uid) VALUES (gen_random_uuid(), 'a')"))
+        place = {"name": "a", "lon": 71.5, "lat": 30.15, "district": "multan"}
+        db.execute(text(ADD_FIELD), place)
+        season = "INSERT INTO field_seasons (field_id, crop) SELECT id, 'cotton' FROM fields"
+        db.execute(text(season))
+        db.execute(alert)
+    for revision, expected in (("0012", (0, 20)), ("0013", (2, 40))):
+        move(revision, back=revision == "0012")
+        with engine.connect() as db:
+            assert (db.scalar(tables), db.scalar(width)) == expected
+            assert db.scalar(text("SELECT count(*) FROM fields")) == 1
 
 
 def test_migration_keeps_old_ids_and_can_be_undone(old_database):

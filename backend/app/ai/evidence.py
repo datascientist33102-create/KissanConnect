@@ -8,6 +8,7 @@ from datetime import timedelta
 from typing import Any
 
 from app.db.models import Alert
+from app.pest.cotton import PEST_ID, load_cotton
 from app.pest.rules import load_rules
 from app.pest.texts import (
     ACTIONS,
@@ -35,6 +36,11 @@ def _span(values: list | None) -> list | None:
 
 def _subject(alert: Alert, language: str) -> tuple[str, str | None]:
     """What the alert is about, and which signs to look for, in the farmer's language."""
+    if alert.subject == PEST_ID:
+        cotton = load_cotton().file
+        if language == "ur":
+            return cotton.group_ur, cotton.signs_ur
+        return cotton.group_en, cotton.signs_en
     pest = load_rules().pest(alert.subject)
     if pest:
         if language == "ur":
@@ -47,8 +53,30 @@ def _subject(alert: Alert, language: str) -> tuple[str, str | None]:
     return alert.subject.replace("_", " "), None
 
 
+def _cotton_facts(found: dict[str, Any], language: str) -> dict[str, Any]:
+    day = format_date(found["date"], language)
+    if found["kind"] == "heat":
+        return {
+            "generation_number": found["generation"],
+            "generation_expected_around": day,
+            "days_since_sowing_then": found["cropAge"],
+            "note": "calculated from heat only; nobody has seen the insect in this field",
+        }
+    moths, damage = "moths" in found["limitsReached"], "damage" in found["limitsReached"]
+    return {
+        "counted_by_the_farmer_on": day,
+        "moths_per_trap": found["mothsPerTrap"] if moths else None,
+        "warning_limit_moths_per_trap": found["mothLimit"] if moths else None,
+        "damaged_part": found["part"] if damage else None,
+        "damaged_percent": found["damagePercent"] if damage else None,
+        "warning_limit_percent": found["damageLimit"] if damage else None,
+    }
+
+
 def _facts(alert: Alert, language: str) -> dict[str, Any]:
     found = alert.evidence
+    if alert.subject == PEST_ID:
+        return _cotton_facts(found, language)
     match alert.category:
         case "pest_forecast" | "disease_forecast":
             return {

@@ -46,6 +46,11 @@ Ring = Annotated[list[tuple[Longitude, Latitude]], Field(min_length=3, max_lengt
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 Crop = Literal["wheat", "cotton", "rice", "maize", "sugarcane", "potato", "other"]
+# Letters of any language and digits: a name such as "CIM-602" or "ایف ایچ 142", never a sentence.
+Variety = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=60, pattern=r"^[\w .()/-]*$")
+]
+Irrigation = Literal["canal", "tubewell", "canal_and_tubewell", "rainfed", "drip", "other"]
 Money = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
 
 
@@ -63,6 +68,8 @@ class Boundary(Strict):
 class SeasonInput(Strict):
     crop: Crop
     sowingDate: date | None = None
+    variety: Variety | None = None
+    irrigation: Irrigation | None = None
 
     @field_validator("sowingDate")
     @classmethod
@@ -113,6 +120,15 @@ class Estimate(Strict):
     costsPerAcre: dict[Literal["seed", "fertilizer", "labor", "water", "transport", "other"], Money]
 
 
+def new_season(payload: SeasonInput) -> FieldSeason:
+    return FieldSeason(
+        crop=payload.crop,
+        sowing_date=payload.sowingDate,
+        variety=payload.variety or None,
+        irrigation=payload.irrigation,
+    )
+
+
 @router.get("")
 def list_fields(user: CurrentUser, db: Db):
     return {"fields": [field_json(field) for field in own_fields(db, user)]}
@@ -132,7 +148,7 @@ def create_field(payload: FieldInput, user: CurrentUser, db: Db):
         boundary=shape,
         area_ha=hectares,
         district_id=district,
-        seasons=[FieldSeason(crop=payload.crop, sowing_date=payload.sowingDate)],
+        seasons=[new_season(payload)],
     )
     db.add(field)
     db.commit()
@@ -153,8 +169,13 @@ def update_field(field_id: UUID, changes: FieldChanges, user: CurrentUser, db: D
         field.name = changes.name
     if "notes" in sent:
         field.notes = changes.notes or None
-    if "crop" in sent:
+    if "crop" in sent and field.season.crop != changes.crop:
         field.season.crop = changes.crop
+        field.season.variety = None  # it named a variety of the other crop
+    if "variety" in sent:
+        field.season.variety = changes.variety or None
+    if "irrigation" in sent:
+        field.season.irrigation = changes.irrigation
     if "sowingDate" in sent and field.season.sowing_date != changes.sowingDate:
         field.season.images_checked_until = None
         field.season.sowing_date = changes.sowingDate
@@ -188,7 +209,9 @@ def start_season(field_id: UUID, payload: SeasonInput, user: CurrentUser, db: Db
     field = get_own_field(db, user, field_id)
     field.season.ended_on = datetime.now(UTC).date()
     db.flush()
-    db.add(FieldSeason(field_id=field.id, crop=payload.crop, sowing_date=payload.sowingDate))
+    season = new_season(payload)
+    season.field_id = field.id
+    db.add(season)
     db.commit()
     db.expire(field)
     return field_json(field)

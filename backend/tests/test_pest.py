@@ -233,7 +233,26 @@ def every_alert():
     base = {"lastClearDate": "2027-01-18"}
     risk = {"favourableDays": 9, "weatherDays": 14, "districts": [{"district": "sahiwal"}]}
     evidence = {
-        "pest_forecast": [("wheat_aphid", {**base, **risk})],
+        "pest_forecast": [
+            ("wheat_aphid", {**base, **risk}),
+            (
+                "pink_bollworm",
+                {"kind": "heat", "generation": 3, "date": "2027-07-05", "cropAge": 65},
+            ),
+            (
+                "pink_bollworm",
+                {
+                    "kind": "count",
+                    "date": "2027-07-05",
+                    "limitsReached": ["moths", "damage"],
+                    "mothsPerTrap": 9.5,
+                    "mothLimit": 8,
+                    "part": "bolls",
+                    "damagePercent": 12.5,
+                    "damageLimit": 10,
+                },
+            ),
+        ],
         "disease_forecast": [("wheat_yellow_rust", {**base, **risk})],
         "crop_health": [
             ("greenness", {**base, "percentVsNormal": -18, "reasons": ["falling"]}),

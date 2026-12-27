@@ -6,6 +6,7 @@ It speaks of risk and never of a diagnosis, and never names a pesticide.
 from datetime import date
 from typing import Any
 
+from app.pest.cotton import PEST_ID, load_cotton
 from app.pest.rules import load_rules
 
 Text = dict[str, Any]
@@ -150,9 +151,52 @@ def _forecast(subject: str, level: str, evidence: dict, language: str) -> tuple[
     return title, f"{body} {WHEN[level][language]} {signs}"
 
 
+PARTS = {"flowers": {"en": "flowers", "ur": "پھول"}, "bolls": {"en": "bolls", "ur": "ٹینڈے"}}
+
+
+def _cotton(level: str, found: dict, language: str) -> tuple[str, str]:
+    """Either heat, which proves nothing, or what the farmer counted."""
+    file, english = load_cotton().file, language == "en"
+    name, signs = (file.group_en, file.signs_en) if english else (file.group_ur, file.signs_ur)
+    day = format_date(found["date"], language)
+    if found["kind"] == "heat":
+        number = found["generation"]
+        if english:
+            title = f"{name}: generation {number} is possible"
+            body = f"By the heat so far, generation {number} is expected around {day}. "
+            body += "This is a calculation; it does not show that the insect is in your field."
+        else:
+            title = f"{name}: نسل {number} کا امکان"
+            body = f"اب تک کی گرمی کے حساب سے نسل {number} تقریباً {day} کو متوقع ہے۔ "
+            body += "یہ صرف حساب ہے؛ اس سے ثابت نہیں ہوتا کہ کیڑا آپ کے کھیت میں ہے۔"
+        return title, f"{body} {WHEN[level][language]} {signs}"
+    lines = []
+    if "moths" in found["limitsReached"]:
+        amount, limit = found["mothsPerTrap"], found["mothLimit"]
+        lines.append(
+            f"On {day} you counted {amount:g} moths per trap. The warning limit is {limit:g}."
+            if english
+            else f"{day} کو آپ نے فی پھندا {amount:g} پروانے گنے۔ خبردار کرنے کی حد {limit:g} ہے۔"
+        )
+    if "damage" in found["limitsReached"]:
+        amount, limit = found["damagePercent"], found["damageLimit"]
+        part = PARTS[found["part"]][language]
+        lines.append(
+            f"On {day} {amount:g}% of the {part} you checked were damaged. "
+            f"The warning limit is {limit:g}%."
+            if english
+            else f"{day} کو دیکھے گئے {part} میں سے {amount:g}% خراب تھے۔ "
+            f"خبردار کرنے کی حد {limit:g}% ہے۔"
+        )
+    title = f"{name}: {LEVEL_TEXT[level][language].lower()}"
+    return title, " ".join([*lines, WHEN[level][language], signs])
+
+
 def _body(alert: Any, language: str) -> tuple[str, str]:
     evidence, english = alert.evidence, language == "en"
     category, subject = alert.category, alert.subject
+    if subject == PEST_ID:
+        return _cotton(alert.level, evidence, language)
     if category in ("pest_forecast", "disease_forecast"):
         return _forecast(subject, alert.level, evidence, language)
     if category == "crop_health":

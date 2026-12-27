@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app.db.models import JobRequest
 from app.db.session import new_session
+from app.jobs.cotton import load_weather_history, run_cotton_heat
 from app.jobs.deliver import deliver_alerts
 from app.jobs.maintenance import purge_guest_chats, purge_orphan_pictures, refresh_weather
 from app.jobs.outlook import run_new_fields, run_outlook
@@ -35,6 +36,8 @@ FUNCTIONS: dict[str, Job] = {
     "ingest_new_fields": ingest_new_fields,
     "run_risk": run_risk,
     "run_outlook": run_outlook,
+    "load_weather_history": load_weather_history,
+    "run_cotton_heat": run_cotton_heat,
     "run_new_risk": run_new_fields,
     "make_surveys": make_surveys,
     "deliver_alerts": deliver_alerts,

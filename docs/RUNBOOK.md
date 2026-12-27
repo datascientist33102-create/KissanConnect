@@ -41,6 +41,8 @@ Without the worker there are no new images, risks, alerts or notifications. Time
 | `purge_orphan_pictures` | 03:00 | Deletes satellite pictures of deleted fields |
 | `run_risk` | 05:00 | Risk and alerts for every field, and the district map |
 | `run_outlook` | 05:30 | The seven-day outlook for every district and field |
+| `run_cotton_heat` | 06:00 | Fresh weather for the cotton fields and pink bollworm alerts, once an expert has confirmed every value |
+| `load_weather_history` | every 15 minutes | Measured temperatures since 1 January three years ago for cotton fields and cotton districts: at most 10 new squares in a run and 60 in a day, then one request a day for the newest days |
 | `make_surveys` | every 5 minutes | Turns survey requests into reports |
 | `run_new_risk` | every 5 minutes | First risk score and outlook of new or changed fields |
 | `ingest_official_reports` | Mon–Wed 10:00 | Reads the PDFs in `PEST_REPORT_URLS` into the review list |
@@ -195,6 +197,11 @@ Crop experts confirm each value in their panel. The words they read are in `rule
 value needs its words there. The cotton values that still need an expert are in
 `pink-bollworm-values.json`. A decision counts for one `version` only, so raising it asks the experts
 again. Their comments are in the table `rule_reviews`.
+
+In the cotton file, `value` is what the guide says and `used` is what the program counts with. An
+expert who confirms accepts `used`. If they ask for another number, change `used`, `used_en`,
+`used_ur` and the reason, then raise `version` and restart the API and the worker. Any change of a
+value stops all cotton alerts until every value is confirmed again, even if `version` was forgotten.
 
 ## Satellite images
 

@@ -17,6 +17,9 @@ SCHEDULE: dict[str, BaseTrigger] = {
     "ingest_new_fields": IntervalTrigger(minutes=5, timezone=TIMEZONE),
     "run_risk": CronTrigger(hour=5, timezone=TIMEZONE),
     "run_outlook": CronTrigger(hour=5, minute=30, timezone=TIMEZONE),
+    "load_weather_history": IntervalTrigger(minutes=15, timezone=TIMEZONE),
+    # After run_risk, which refreshes the weather of every field.
+    "run_cotton_heat": CronTrigger(hour=6, timezone=TIMEZONE),
     "run_new_risk": IntervalTrigger(minutes=5, timezone=TIMEZONE),
     "make_surveys": IntervalTrigger(minutes=5, timezone=TIMEZONE),
     "deliver_alerts": IntervalTrigger(minutes=15, timezone=TIMEZONE),
