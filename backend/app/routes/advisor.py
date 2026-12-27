@@ -139,7 +139,11 @@ async def ask_advisor(
         answer = await complete_chat(system, messages)
     except AdvisorProviderError as exc:
         raise HTTPException(
-            status_code=502, detail="Could not get a response from the advisor models."
+            status_code=502,
+            detail=(
+                f"{exc} Check the provider API keys, credits, model access, and network "
+                "settings in the root .env, then restart the backend."
+            ),
         ) from exc
 
     if session_ref is not None:

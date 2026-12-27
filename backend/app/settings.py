@@ -31,7 +31,7 @@ class Settings:
         model.strip()
         for model in os.getenv(
             "OPENROUTER_MODELS",
-            "google/gemini-3.8-flash,openai/gpt-5.4-mini,deepseek/deepseek-v4-flash,openrouter/free",
+            "openrouter/free,google/gemini-3.8-flash,deepseek/deepseek-v4-flash",
         ).split(",")
         if model.strip()
     )
@@ -52,6 +52,8 @@ if not 1 <= settings.advisor_daily_limit <= 500:
     raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
 if not settings.openrouter_models:
     raise ValueError("OPENROUTER_MODELS must contain at least one model ID.")
+if len(settings.openrouter_models) > 3:
+    raise ValueError("OPENROUTER_MODELS supports at most three model IDs.")
 if settings.rate_limit_max < 1 or settings.rate_limit_window_ms < 1:
     raise ValueError("RATE_LIMIT_MAX and RATE_LIMIT_WINDOW_MS must be positive integers.")
 if settings.firebase_private_key and not all(

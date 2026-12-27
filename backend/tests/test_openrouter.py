@@ -1,8 +1,15 @@
 import asyncio
 from types import SimpleNamespace
 
+import httpx
+
 from app.services import openrouter
-from app.services.openrouter import AdvisorProviderError, _answer_from_openrouter, chat_payload
+from app.services.openrouter import (
+    AdvisorProviderError,
+    _answer_from_openrouter,
+    _http_error_detail,
+    chat_payload,
+)
 
 
 def test_openrouter_request_uses_ordered_model_fallbacks():
@@ -12,6 +19,23 @@ def test_openrouter_request_uses_ordered_model_fallbacks():
     assert len(payload["models"]) > 1
     assert payload["provider"] == {"allow_fallbacks": True}
     assert payload["messages"][0] == {"role": "system", "content": "system rules"}
+
+
+def test_model_fallback_request_has_at_most_three_models():
+    assert len(chat_payload("system", [])["models"]) <= 3
+
+
+def test_provider_http_error_detail_redacts_credentials():
+    response = httpx.Response(
+        401,
+        json={"error": {"message": "Invalid key sk-or-v1-secret-value"}},
+    )
+
+    detail = _http_error_detail(response)
+
+    assert "HTTP 401" in detail
+    assert "[redacted]" in detail
+    assert "secret-value" not in detail
 
 
 def test_openrouter_completion_extracts_answer():
@@ -48,3 +72,37 @@ def test_anthropic_is_used_if_openrouter_chain_fails(monkeypatch):
 
     assert answer == "Backup answer"
     assert attempts == ["openrouter", "anthropic"]
+
+
+def test_provider_error_lists_failures_without_exposing_credentials(monkeypatch):
+    monkeypatch.setattr(
+        openrouter,
+        "settings",
+        SimpleNamespace(
+            openrouter_api_key="secret-openrouter-test",
+            openrouter_models=("model/one", "model/two"),
+            anthropic_api_key="secret-anthropic-test",
+            anthropic_model="claude-haiku-test",
+        ),
+    )
+
+    async def fail_openrouter(_system, _messages):
+        raise AdvisorProviderError("returned HTTP 402")
+
+    async def fail_anthropic(_system, _messages):
+        raise AdvisorProviderError("returned HTTP 401")
+
+    monkeypatch.setattr(openrouter, "_complete_openrouter", fail_openrouter)
+    monkeypatch.setattr(openrouter, "_complete_anthropic", fail_anthropic)
+
+    try:
+        asyncio.run(openrouter.complete_chat("system", [{"role": "user", "content": "Hi"}]))
+    except AdvisorProviderError as exc:
+        message = str(exc)
+    else:
+        raise AssertionError("Expected all configured providers to fail.")
+
+    assert "OpenRouter: returned HTTP 402" in message
+    assert "Anthropic: returned HTTP 401" in message
+    assert "secret-openrouter-test" not in message
+    assert "secret-anthropic-test" not in message

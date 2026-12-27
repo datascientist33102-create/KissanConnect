@@ -1,3 +1,5 @@
+import re
+
 import httpx
 
 from app.settings import settings
@@ -7,6 +9,20 @@ OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 class AdvisorProviderError(Exception):
     pass
+
+
+def _http_error_detail(response: httpx.Response) -> str:
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+    error = payload.get("error", {}) if isinstance(payload, dict) else {}
+    message = error.get("message", "") if isinstance(error, dict) else ""
+    if not isinstance(message, str) or not message.strip():
+        return f"HTTP {response.status_code}"
+    message = " ".join(message.split())
+    message = re.sub(r"\bsk-(?:or-v1|ant-api\d*)-[A-Za-z0-9_-]+", "[redacted]", message)
+    return f"HTTP {response.status_code}: {message[:220]}"
 
 
 def chat_payload(system: str, messages: list[dict]) -> dict:
@@ -64,8 +80,14 @@ async def _complete_openrouter(system: str, messages: list[dict]) -> str:
             )
             response.raise_for_status()
             body = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise AdvisorProviderError("OpenRouter request failed.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise AdvisorProviderError(
+            f"OpenRouter returned {_http_error_detail(exc.response)}."
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise AdvisorProviderError(f"OpenRouter connection failed ({type(exc).__name__}).") from exc
+    except ValueError as exc:
+        raise AdvisorProviderError("OpenRouter returned invalid JSON.") from exc
     return _answer_from_openrouter(body)
 
 
@@ -87,8 +109,14 @@ async def _complete_anthropic(system: str, messages: list[dict]) -> str:
             )
             response.raise_for_status()
             body = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise AdvisorProviderError("Anthropic request failed.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise AdvisorProviderError(
+            f"Anthropic returned {_http_error_detail(exc.response)}."
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise AdvisorProviderError(f"Anthropic connection failed ({type(exc).__name__}).") from exc
+    except ValueError as exc:
+        raise AdvisorProviderError("Anthropic returned invalid JSON.") from exc
     return _answer_from_anthropic(body)
 
 
@@ -98,12 +126,14 @@ async def complete_chat(system: str, messages: list[dict]) -> str:
         try:
             return await _complete_openrouter(system, messages)
         except AdvisorProviderError as exc:
-            failures.append(exc)
+            failures.append(f"OpenRouter: {exc}")
     if settings.anthropic_api_key:
         try:
             return await _complete_anthropic(system, messages)
         except AdvisorProviderError as exc:
-            failures.append(exc)
+            failures.append(f"Anthropic: {exc}")
     if failures:
-        raise AdvisorProviderError("All configured advisor providers failed.") from failures[-1]
+        raise AdvisorProviderError(
+            "All configured advisor providers failed (" + "; ".join(failures) + ")."
+        )
     raise AdvisorProviderError("No advisor provider API key is configured.")
