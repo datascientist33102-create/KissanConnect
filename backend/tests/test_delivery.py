@@ -1,10 +1,12 @@
 """The words of alerts written by a model, and notifications on phones."""
 
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import anthropic
+import httpx
 import httpx2
 import pytest
 from sqlalchemy import func, select, update
@@ -199,7 +201,7 @@ def fake_provider(monkeypatch, status, body):
     real = anthropic.Anthropic
     http = httpx2.Client(transport=httpx2.MockTransport(answer))
     monkeypatch.setattr(
-        explainer.anthropic,
+        anthropic,
         "Anthropic",
         lambda **options: real(**{**options, "api_key": "test", "http_client": http}),
     )
@@ -233,6 +235,75 @@ def test_provider_details_do_not_reach_the_log(monkeypatch):
     with pytest.raises(ModelUnavailable) as caught:
         explainer.ask_claude("{}", explainer._schema(packet()))
     assert str(caught.value) == "BadRequestError 400"
+
+
+FREE = "z-ai/glm-5.3:free"
+
+
+@pytest.fixture
+def openrouter(monkeypatch):
+    """Words alerts with OpenRouter. `use` sets its answer; the list holds what was sent."""
+    config = replace(
+        explainer.settings,
+        alert_text_provider="openrouter",
+        alert_text_openrouter_model=FREE,
+        openrouter_api_key="test",
+    )
+    monkeypatch.setattr(explainer, "settings", config)
+    sent = []
+
+    def use(body, status=200):
+        def post(url, *, json, headers, timeout):
+            sent.append(json)
+            return httpx.Response(status, json=body, request=httpx.Request("POST", url))
+
+        monkeypatch.setattr(explainer.httpx, "post", post)
+        return sent
+
+    return use
+
+
+def completion(text, finish="stop"):
+    return {
+        "choices": [{"finish_reason": finish, "message": {"content": text}}],
+        "usage": {"prompt_tokens": 700, "completion_tokens": 90},
+    }
+
+
+def test_openrouter_gets_one_pinned_model_and_the_schema(openrouter):
+    sent = openrouter(completion(draft()))
+    schema = explainer._schema(packet())
+    assert explainer.ask_openrouter("{}", schema) == Reply(draft(), 700, 90)
+    assert sent[0]["model"] == FREE and "models" not in sent[0] and "tools" not in sent[0]
+    assert sent[0]["response_format"]["json_schema"]["schema"] == schema
+    assert [message["role"] for message in sent[0]["messages"]] == ["system", "user"]
+    openrouter(completion(draft(), finish="length"))
+    assert explainer.ask_openrouter("{}", schema).text == "", "a cut answer is not used"
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "reason"),
+    [
+        (429, {"error": {"message": "limit of account 123"}}, "HTTPStatusError 429"),
+        (200, {"error": {"message": "host of account 123"}}, "invalid answer"),
+        (200, ["account 123"], "invalid answer"),
+    ],
+)
+def test_openrouter_details_do_not_reach_the_log(openrouter, status, body, reason):
+    openrouter(body, status)
+    with pytest.raises(ModelUnavailable) as caught:
+        explainer.ask_openrouter("{}", explainer._schema(packet()))
+    assert str(caught.value) == reason
+
+
+def test_the_checks_apply_to_openrouter_too(db, call, alerts, openrouter):
+    sent = openrouter(completion(draft(body="Spray Confidor 250 ml per acre.")))
+    counts = explain_alerts(db)
+    assert counts["rejected"] == 2 * len(alerts) and counts["explained"] == 0
+    assert "product_name" in sent[1]["messages"][1]["content"], "the second try names the rule"
+    row = db.scalars(select(AiText)).first()
+    assert row.model == FREE and row.text is None and row.input_tokens == 1400
+    assert shown(call)[0]["text"]["byModel"] is False
 
 
 # --- Notifications -------------------------------------------------------------------------

@@ -1,5 +1,3 @@
-import re
-
 import httpx
 
 from app.settings import settings
@@ -8,8 +6,8 @@ OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 # Many OpenRouter models write hidden reasoning first, and it counts towards this cap.
-# At 700 some of them used the whole allowance and returned no answer text at all.
-OPENROUTER_MAX_TOKENS = 2000
+# At 700 some of them returned no answer text at all, and one good Urdu answer needed 1,837.
+OPENROUTER_MAX_TOKENS = 3000
 
 
 class AdvisorProviderError(Exception):
@@ -18,20 +16,6 @@ class AdvisorProviderError(Exception):
 
 class EmptyCompletionError(AdvisorProviderError):
     pass
-
-
-def _http_error_detail(response: httpx.Response) -> str:
-    try:
-        payload = response.json()
-    except ValueError:
-        payload = {}
-    error = payload.get("error", {}) if isinstance(payload, dict) else {}
-    message = error.get("message", "") if isinstance(error, dict) else ""
-    if not isinstance(message, str) or not message.strip():
-        return f"HTTP {response.status_code}"
-    message = " ".join(message.split())
-    message = re.sub(r"\bsk-(?:or-v1|ant-api\d*)-[A-Za-z0-9_-]+", "[redacted]", message)
-    return f"HTTP {response.status_code}: {message[:220]}"
 
 
 def chat_payload(system: str, messages: list[dict]) -> dict:
@@ -79,20 +63,14 @@ async def _complete_openrouter(system: str, messages: list[dict]) -> str:
         async with httpx.AsyncClient(timeout=45) as client:
             response = await client.post(
                 OPENROUTER_CHAT_URL,
-                headers={
-                    "Authorization": f"Bearer {settings.openrouter_api_key}",
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": "http://localhost:5173",
-                    "X-Title": "KissanConnect",
-                },
+                headers={"Authorization": f"Bearer {settings.openrouter_api_key}"},
                 json=chat_payload(system, messages),
             )
             response.raise_for_status()
             body = response.json()
     except httpx.HTTPStatusError as exc:
-        raise AdvisorProviderError(
-            f"OpenRouter returned {_http_error_detail(exc.response)}."
-        ) from exc
+        # The message of the provider can hold account details, so only the status is kept.
+        raise AdvisorProviderError(f"OpenRouter returned HTTP {exc.response.status_code}.") from exc
     except httpx.HTTPError as exc:
         raise AdvisorProviderError(f"OpenRouter connection failed ({type(exc).__name__}).") from exc
     except ValueError as exc:
@@ -119,9 +97,7 @@ async def _complete_anthropic(system: str, messages: list[dict]) -> str:
             response.raise_for_status()
             body = response.json()
     except httpx.HTTPStatusError as exc:
-        raise AdvisorProviderError(
-            f"Anthropic returned {_http_error_detail(exc.response)}."
-        ) from exc
+        raise AdvisorProviderError(f"Anthropic returned HTTP {exc.response.status_code}.") from exc
     except httpx.HTTPError as exc:
         raise AdvisorProviderError(f"Anthropic connection failed ({type(exc).__name__}).") from exc
     except ValueError as exc:

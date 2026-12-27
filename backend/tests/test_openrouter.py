@@ -2,13 +2,13 @@ import asyncio
 from types import SimpleNamespace
 
 import httpx
+import pytest
 
 from app.services import openrouter
 from app.services.openrouter import (
     AdvisorProviderError,
     EmptyCompletionError,
     _answer_from_openrouter,
-    _http_error_detail,
     chat_payload,
 )
 
@@ -26,17 +26,39 @@ def test_model_fallback_request_has_at_most_three_models():
     assert len(chat_payload("system", [])["models"]) <= 3
 
 
-def test_provider_http_error_detail_redacts_credentials():
-    response = httpx.Response(
-        401,
-        json={"error": {"message": "Invalid key sk-or-v1-secret-value"}},
-    )
+@pytest.fixture
+def provider(monkeypatch):
+    """Answers every request with one response and keeps the requests."""
+    sent = []
+    real_client = httpx.AsyncClient
 
-    detail = _http_error_detail(response)
+    def use(response):
+        def answer(request):
+            sent.append(request)
+            return response
 
-    assert "HTTP 401" in detail
-    assert "[redacted]" in detail
-    assert "secret-value" not in detail
+        transport = httpx.MockTransport(answer)
+        monkeypatch.setattr(
+            openrouter.httpx, "AsyncClient", lambda **_: real_client(transport=transport)
+        )
+        return sent
+
+    return use
+
+
+@pytest.mark.parametrize(
+    "complete", [openrouter._complete_openrouter, openrouter._complete_anthropic]
+)
+def test_error_text_of_a_provider_is_dropped(provider, complete):
+    provider(httpx.Response(401, json={"error": {"message": "Key secret-value of account 7"}}))
+    with pytest.raises(AdvisorProviderError, match=r"returned HTTP 401\.$"):
+        asyncio.run(complete("system", []))
+
+
+def test_the_request_does_not_name_this_project(provider):
+    sent = provider(httpx.Response(200, json={"choices": [{"message": {"content": "Hi"}}]}))
+    assert asyncio.run(openrouter._complete_openrouter("system", [])) == "Hi"
+    assert "x-title" not in sent[0].headers and "http-referer" not in sent[0].headers
 
 
 def test_openrouter_completion_extracts_answer():

@@ -19,8 +19,18 @@ def configured_value(name: str) -> str | None:
 ALLOWED_OPENROUTER_MODELS = frozenset(
     {"google/gemini-3.8-flash", "openai/gpt-5.4-mini", "deepseek/deepseek-v4-flash"}
 )
-# Routes to an unpredictable model, so it is accepted for local development only.
-DEVELOPMENT_ONLY_MODELS = frozenset({"openrouter/free"})
+# Free models are for local development only: their hosts are often busy, may keep what is
+# sent, and can withdraw a model at any time. FREE_ROUTER even picks a different model each time.
+FREE_ROUTER = "openrouter/free"
+DEVELOPMENT_ONLY_MODELS = frozenset(
+    {
+        FREE_ROUTER,
+        "z-ai/glm-5.3:free",
+        "prime-intellect/intellect-4:free",
+        "google/gemma-4-31b-it:free",
+    }
+)
+ALERT_TEXT_PROVIDERS = ("anthropic", "openrouter")
 
 
 @dataclass(frozen=True)
@@ -46,6 +56,11 @@ class Settings:
     )
     anthropic_api_key: str | None = configured_value("ANTHROPIC_API_KEY")
     anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
+    # Who words the pest alerts: always one pinned model, never a chain.
+    alert_text_provider: str = os.getenv("ALERT_TEXT_PROVIDER") or "anthropic"
+    alert_text_openrouter_model: str = (
+        os.getenv("ALERT_TEXT_OPENROUTER_MODEL") or "google/gemini-3.8-flash"
+    )
     firebase_project_id: str | None = configured_value("FIREBASE_PROJECT_ID")
     firebase_client_email: str | None = configured_value("FIREBASE_CLIENT_EMAIL")
     firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
@@ -66,6 +81,8 @@ class Settings:
     advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))
     advisor_guest_total_daily_limit: int = int(os.getenv("ADVISOR_GUEST_TOTAL_DAILY_LIMIT", "300"))
     turnstile_secret_key: str | None = configured_value("TURNSTILE_SECRET_KEY")
+    # All requests of one network in five minutes.
+    api_rate_limit: int = int(os.getenv("API_RATE_LIMIT", "1200"))
     rate_limit_max: int = int(os.getenv("RATE_LIMIT_MAX", "20"))
     rate_limit_window_ms: int = int(os.getenv("RATE_LIMIT_WINDOW_MS", "900000"))
 
@@ -77,6 +94,25 @@ class Settings:
     def guest_advisor_enabled(self) -> bool:
         """Guests cost money, so outside development they need a CAPTCHA."""
         return self.turnstile_secret_key is not None or not self.is_production
+
+
+def _allowed_models(config: Settings) -> frozenset[str]:
+    if config.is_production:
+        return ALLOWED_OPENROUTER_MODELS
+    return ALLOWED_OPENROUTER_MODELS | DEVELOPMENT_ONLY_MODELS
+
+
+def _validate_alert_text(config: Settings) -> None:
+    if config.alert_text_provider not in ALERT_TEXT_PROVIDERS:
+        raise ValueError("ALERT_TEXT_PROVIDER must be 'anthropic' or 'openrouter'.")
+    model = config.alert_text_openrouter_model
+    if config.alert_text_provider == "openrouter" and (
+        model == FREE_ROUTER or model not in _allowed_models(config)
+    ):
+        raise ValueError(
+            "ALERT_TEXT_OPENROUTER_MODEL must be one pinned model that is allowed when "
+            f"APP_ENV={config.environment}, not {model}"
+        )
 
 
 def validate_settings(config: Settings) -> None:
@@ -98,15 +134,14 @@ def validate_settings(config: Settings) -> None:
         raise ValueError("OPENROUTER_MODELS must contain at least one model ID.")
     if len(config.openrouter_models) > 3:
         raise ValueError("OPENROUTER_MODELS supports at most three model IDs.")
-    allowed = ALLOWED_OPENROUTER_MODELS
-    if not config.is_production:
-        allowed = allowed | DEVELOPMENT_ONLY_MODELS
+    allowed = _allowed_models(config)
     rejected = [model for model in config.openrouter_models if model not in allowed]
     if rejected:
         raise ValueError(
             f"OPENROUTER_MODELS has models that are not allowed when APP_ENV={config.environment}: "
             + ", ".join(rejected)
         )
+    _validate_alert_text(config)
     if config.rate_limit_max < 1 or config.rate_limit_window_ms < 1:
         raise ValueError("RATE_LIMIT_MAX and RATE_LIMIT_WINDOW_MS must be positive integers.")
     if config.firebase_private_key and not all(

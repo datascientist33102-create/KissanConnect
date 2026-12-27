@@ -27,5 +27,28 @@
   "untitled": "Chat",
   "about": "Ask about",
   "general": "No particular field",
-  "aboutHint": "Sends the crop, size, district and crop age. The field's name and exact place are not sent."
+  "aboutHint": "Sends the crop, size, district and crop age. The field's name and exact place are not sent.",
+  "voice": {
+    "speak": "Speak your question",
+    "finish": "Stop and send",
+    "cancel": "Cancel",
+    "listening": "Listening. Speak now.",
+    "sending": "Sending your question soon. Press Cancel to stop it.",
+    "waiting": "First finish the check above. Then your question is sent.",
+    "listen": "Listen",
+    "stopReading": "Stop",
+    "privacy": "Your browser may send your voice to its maker (Google, Microsoft or Apple) to turn it into text. We do not keep your voice.",
+    "noVoice": {
+      "en": "This phone or computer has no English voice, so it cannot read this answer aloud.",
+      "ur": "This phone or computer has no Urdu voice, so it cannot read this answer aloud."
+    },
+    "errors": {
+      "denied": "The microphone is blocked. Allow it for this website in your browser settings, then try again.",
+      "silent": "No voice was heard. Press the button and speak close to the phone.",
+      "microphone": "No microphone was found. Connect one, or type your question.",
+      "network": "Your voice could not be turned into text. Check the internet, or type your question.",
+      "language": "This browser cannot understand speech in this language. Try Chrome, or type your question.",
+      "failed": "Listening stopped. Press the button to try again."
+    }
+  }
 }

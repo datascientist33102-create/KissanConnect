@@ -4,7 +4,15 @@ from pathlib import Path
 import pytest
 from dotenv import dotenv_values
 
-from app.settings import configured_value, settings, validate_settings
+from app.settings import (
+    DEVELOPMENT_ONLY_MODELS,
+    FREE_ROUTER,
+    configured_value,
+    settings,
+    validate_settings,
+)
+
+PRODUCTION = {"environment": "production", "database_url": "postgresql+psycopg://x"}
 
 
 def test_example_placeholders_are_not_treated_as_credentials(monkeypatch):
@@ -24,13 +32,35 @@ def test_only_vetted_models_are_accepted():
         validate_settings(replace(settings, openrouter_models=("unknown/model",)))
 
 
-def test_free_router_is_development_only():
-    free = replace(settings, openrouter_models=("openrouter/free",))
+@pytest.mark.parametrize("model", sorted(DEVELOPMENT_ONLY_MODELS))
+def test_free_models_are_development_only(model):
+    free = replace(settings, openrouter_models=(model,))
     validate_settings(replace(free, environment="development"))
-    with pytest.raises(ValueError, match="openrouter/free"):
+    with pytest.raises(ValueError, match=model):
+        validate_settings(replace(free, **PRODUCTION))
+
+
+def test_alert_words_come_from_one_pinned_model():
+    def check(provider, model, **changes):
         validate_settings(
-            replace(free, environment="production", database_url="postgresql+psycopg://x")
+            replace(
+                settings,
+                alert_text_provider=provider,
+                alert_text_openrouter_model=model,
+                **changes,
+            )
         )
+
+    pinned = "z-ai/glm-5.3:free"
+    check("openrouter", pinned)
+    check("openrouter", "google/gemini-3.8-flash", **PRODUCTION)
+    for model in (FREE_ROUTER, "unknown/model", "", f"{pinned},google/gemini-3.8-flash"):
+        with pytest.raises(ValueError, match="ALERT_TEXT_OPENROUTER_MODEL"):
+            check("openrouter", model)
+    with pytest.raises(ValueError, match="ALERT_TEXT_OPENROUTER_MODEL"):
+        check("openrouter", pinned, **PRODUCTION)
+    with pytest.raises(ValueError, match="ALERT_TEXT_PROVIDER"):
+        check("someone", pinned)
 
 
 def test_unknown_environment_is_rejected():
@@ -46,9 +76,10 @@ def test_example_file_is_valid_for_production():
     validate_settings(
         replace(
             settings,
-            environment="production",
+            **PRODUCTION,
             openrouter_models=models,
-            database_url="postgresql+psycopg://x",
+            alert_text_provider=values["ALERT_TEXT_PROVIDER"],
+            alert_text_openrouter_model=values["ALERT_TEXT_OPENROUTER_MODEL"],
         )
     )
 
