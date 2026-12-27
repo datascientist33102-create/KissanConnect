@@ -50,6 +50,15 @@ test("bars leave out missing days but keep them in the table", () => {
   expect(screen.getByText("0 mm")).toBeInTheDocument();
 });
 
+test("a series may be called day, like the column of the dates", () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  render(
+    <DayChart {...days} {...words} title="Humidity" sentence="Damp." unit="%" series={[{ key: "day", label: "Whole day", values: [70, 71, 72] }]} formatValue={(value) => `${value}%`} />,
+  );
+  expect(errors).not.toHaveBeenCalled(); // React would report two columns with one key
+  errors.mockRestore();
+});
+
 test("the arrow keys walk through a scatter plot from left to right", () => {
   function Example() {
     const [active, setActive] = useState("b");

@@ -159,7 +159,7 @@ export default function DayChart({ title, sentence, unit, dates, series, bars, n
           caption={`${title}, ${unit}`}
           hideCaption
           columns={[
-            { key: "day", label: words.day, cell: (index: number) => formatDate(dates[index]) },
+            { key: "date-of-row", label: words.day, cell: (index: number) => formatDate(dates[index]) },
             ...series.map(({ key, label, values }) => ({ key, label, numeric: true, cell: (index: number) => say(values[index]) })),
           ]}
           rows={dates.map((_, index) => index)}
