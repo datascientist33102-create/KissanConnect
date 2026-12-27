@@ -1,0 +1,57 @@
+{
+  "version": "wheat-0.1",
+  "status": "preview",
+  "about": "Starting values from the project's design document and published Punjab field studies. They are hypotheses until an entomologist or plant pathologist in Punjab has checked them.",
+  "fusion": { "bias": -5.2, "weather": 3.8, "stage": 1.2, "pressure": 2.6, "satellite": 0.8 },
+  "levels": { "watch": 25, "warning": 50, "alert": 75 },
+  "stages": {
+    "wheat": [
+      { "id": "emergence", "from_day": 0 },
+      { "id": "crown_root", "from_day": 20 },
+      { "id": "tillering", "from_day": 30 },
+      { "id": "jointing", "from_day": 60 },
+      { "id": "booting", "from_day": 80 },
+      { "id": "heading", "from_day": 95 },
+      { "id": "grain_filling", "from_day": 110 },
+      { "id": "ripening", "from_day": 130 },
+      { "id": "harvest", "from_day": 150 }
+    ]
+  },
+  "hazards": {
+    "frost_c": 2,
+    "heat_c": 45,
+    "wheat_grain_heat_c": 32,
+    "wheat_grain_days": [95, 130],
+    "heavy_rain_mm": 50,
+    "wind_kmh": 60,
+    "days_ahead": 3
+  },
+  "pests": [
+    {
+      "id": "wheat_yellow_rust",
+      "crop": "wheat",
+      "kind": "disease",
+      "name_en": "Yellow rust",
+      "name_ur": "زرد کنگی",
+      "signs_en": "Look for yellow powdery stripes along the leaves, first in shaded or dense patches.",
+      "signs_ur": "پتوں پر لمبائی میں زرد سفوف جیسی دھاریاں دیکھیں، پہلے سایہ دار یا گھنے حصوں میں۔",
+      "stage_curve": [[15, 0], [35, 0.6], [60, 1], [115, 1], [135, 0]],
+      "weather": { "type": "cool_humid_nights", "min_temp_c": [3, 8, 13, 18], "humidity_pct": [75, 85] },
+      "report_measure": "yellow_rust_pct",
+      "report_scale": 2
+    },
+    {
+      "id": "wheat_aphid",
+      "crop": "wheat",
+      "kind": "pest",
+      "name_en": "Wheat aphid",
+      "name_ur": "گندم کا سست تیلا",
+      "signs_en": "Look for small green or black insects on the ears and the upper leaves, and for sticky leaves.",
+      "signs_ur": "سٹوں اور اوپر کے پتوں پر چھوٹے سبز یا کالے کیڑے اور چپچپے پتے دیکھیں۔",
+      "stage_curve": [[25, 0], [50, 0.4], [85, 1], [120, 1], [140, 0]],
+      "weather": { "type": "mild_dry_days", "mean_temp_c": [8, 16, 24, 30], "humidity_pct": [65, 90], "washing_rain_mm": 15 },
+      "report_measure": "aphid_above_etl_pct",
+      "report_scale": 10
+    }
+  ]
+}

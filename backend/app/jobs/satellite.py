@@ -22,8 +22,8 @@ from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason, S
 from app.satellite.catalog import Scene, best_per_day, find_scenes
 from app.satellite.chips import KINDS, draw_chip
 from app.satellite.reader import FieldPixels, read_fields
-from app.satellite.storage import save_chip
 from app.services.field_health import season_start
+from app.services.files import save_chip
 
 logger = logging.getLogger("app.satellite")
 RECHECK_DAYS = 10  # some scenes are published late

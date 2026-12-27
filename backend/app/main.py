@@ -6,12 +6,15 @@ from fastapi.responses import JSONResponse
 from app.db.session import database_ok
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging
-from app.middleware import RequestContextMiddleware
+from app.middleware import BodyLimitMiddleware, RequestContextMiddleware
 from app.routes.advisor import router as advisor_router
+from app.routes.alerts import router as alerts_router
 from app.routes.contact import router as contact_router
 from app.routes.fields import router as fields_router
 from app.routes.mandi import router as mandi_router
 from app.routes.me import router as me_router
+from app.routes.pest import router as pest_router
+from app.routes.review import router as review_router
 from app.routes.schemes import router as schemes_router
 from app.routes.weather import router as weather_router
 from app.settings import Settings, settings
@@ -28,12 +31,13 @@ def create_app(config: Settings = settings) -> FastAPI:
         openapi_url="/openapi.json" if docs else None,
     )
     # Middleware added last runs first, so CORS wraps everything, including 500s.
+    app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(config.allowed_origins),
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["X-Request-ID", "Retry-After"],
     )
@@ -65,6 +69,9 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(contact_router)
     app.include_router(schemes_router)
     app.include_router(fields_router)
+    app.include_router(alerts_router)
+    app.include_router(pest_router)
+    app.include_router(review_router)
     return app
 
 

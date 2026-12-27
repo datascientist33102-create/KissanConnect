@@ -54,6 +54,10 @@ class Settings:
     # Optional free keys for the fallback satellite source (dataspace.copernicus.eu).
     cdse_s3_access_key: str | None = configured_value("CDSE_S3_ACCESS_KEY")
     cdse_s3_secret_key: str | None = configured_value("CDSE_S3_SECRET_KEY")
+    # Official weekly pest reports to look at. Only agripunjab.punjab.gov.pk is accepted.
+    pest_report_urls: tuple[str, ...] = tuple(
+        url.strip() for url in os.getenv("PEST_REPORT_URLS", "").split(",") if url.strip()
+    )
     amis_url: str = os.getenv("AMIS_URL", "https://amis.pk/")
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
     advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))

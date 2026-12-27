@@ -11,6 +11,8 @@ from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from app.jobs.maintenance import purge_guest_chats, purge_orphan_pictures, refresh_weather
+from app.jobs.reports import ingest_official_reports
+from app.jobs.risk import run_new_risk, run_risk
 from app.jobs.runner import Job, close_interrupted_runs, run_job
 from app.jobs.satellite import ingest_new_fields, ingest_satellite
 from app.logging_config import configure_logging
@@ -24,6 +26,12 @@ JOBS: dict[str, tuple[Job, BaseTrigger]] = {
     # Each day's images are published in the afternoon, Pakistan time.
     "ingest_satellite": (ingest_satellite, CronTrigger(hour="15,21", timezone=TIMEZONE)),
     "ingest_new_fields": (ingest_new_fields, IntervalTrigger(minutes=5, timezone=TIMEZONE)),
+    "run_risk": (run_risk, CronTrigger(hour=5, timezone=TIMEZONE)),
+    "run_new_risk": (run_new_risk, IntervalTrigger(minutes=5, timezone=TIMEZONE)),
+    "ingest_official_reports": (
+        ingest_official_reports,
+        CronTrigger(day_of_week="mon-wed", hour=10, timezone=TIMEZONE),
+    ),
     "refresh_weather": (refresh_weather, IntervalTrigger(hours=3, timezone=TIMEZONE)),
 }
 

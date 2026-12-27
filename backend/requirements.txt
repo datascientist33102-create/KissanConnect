@@ -12,3 +12,5 @@ apscheduler==3.11.4
 shapely==2.2.0
 tzdata>=2025.2
 numpy==2.5.5
+pillow==13.0.0
+python-multipart>=0.0.20,<1

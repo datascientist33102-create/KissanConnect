@@ -5,8 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import District, Field, WeatherCell
-from app.satellite.storage import chips_folder, delete_field_files
 from app.services.advisor_store import purge
+from app.services.files import chips_folder, delete_field_files
 from app.services.weather import WeatherUnavailable, cell_for, refresh_cell
 
 

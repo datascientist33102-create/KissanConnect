@@ -31,8 +31,8 @@ from app.satellite import catalog
 from app.satellite.catalog import Band, Scene, best_per_day
 from app.satellite.chips import MAX_BYTES, SIZE, draw_chip
 from app.satellite.reader import read_fields
-from app.satellite.storage import chips_folder, field_folder
 from app.services.fields import locate
+from app.services.files import chips_folder, field_folder
 
 FIELDS = "/api/v1/fields"
 UTM = "EPSG:32643"

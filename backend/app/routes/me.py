@@ -8,15 +8,17 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
-from app.db.models import AdvisorChat, AdvisorUsage, AuditLog, User
+from app.db.models import AdvisorChat, AdvisorUsage, Alert, AuditLog, FarmerReport, User
 from app.db.models import Field as FieldRow
 from app.db.session import Db
 from app.dependencies import Auth, CurrentUser, RecentIdentity, load_user
 from app.errors import ApiError
-from app.satellite.storage import delete_field_files
+from app.routes.alerts import alert_json
+from app.routes.pest import report_json
 from app.services.advisor_store import user_key
 from app.services.field_health import observations_json
 from app.services.fields import field_json, own_fields
+from app.services.files import delete_field_files, delete_photos
 from app.services.legacy_firestore import delete_legacy_chats
 
 logger = logging.getLogger("app.account")
@@ -122,6 +124,14 @@ def export_account(identity: RecentIdentity, db: Db):
             {**field_json(field), "satellite": observations_json(db, field)}
             for field in own_fields(db, user)
         ],
+        "alerts": [
+            alert_json(alert, user.language)
+            for alert in db.scalars(select(Alert).where(Alert.user_id == user.id))
+        ],
+        "pestReports": [
+            report_json(report)
+            for report in db.scalars(select(FarmerReport).where(FarmerReport.user_id == user.id))
+        ],
         "advisorChats": _chats_json(db, user),
     }
     db.add(AuditLog(actor_id=user.id, action="account.export"))
@@ -133,6 +143,7 @@ def export_account(identity: RecentIdentity, db: Db):
 def delete_account(identity: RecentIdentity, provider: Auth, db: Db):
     """Delete stored data first and the sign-in last, so a failure can simply be retried."""
     user = load_user(db, identity)
+    photos = db.scalars(select(FarmerReport.id).where(FarmerReport.user_id == user.id)).all()
     field_ids = db.scalars(select(FieldRow.id).where(FieldRow.user_id == user.id)).all()
     try:
         delete_legacy_chats(identity.uid)
@@ -149,3 +160,4 @@ def delete_account(identity: RecentIdentity, provider: Auth, db: Db):
     db.commit()
     for field_id in field_ids:
         delete_field_files(field_id)
+    delete_photos(photos)

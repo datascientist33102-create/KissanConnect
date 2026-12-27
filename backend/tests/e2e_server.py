@@ -30,7 +30,7 @@ def add_satellite_route(app) -> None:
     from app.db.session import Db
     from app.satellite.chips import KINDS, draw_chip
     from app.satellite.reader import FieldPixels, view_of
-    from app.satellite.storage import save_chip
+    from app.services.files import save_chip
 
     @app.post("/api/e2e/fields/{field_id}/images", status_code=204)
     def add_images(field_id: UUID, db: Db):

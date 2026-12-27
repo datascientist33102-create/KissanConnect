@@ -358,3 +358,158 @@ class EvidenceAsset(Base):
     @property
     def filename(self) -> str:
         return f"{self.day.isoformat()}_{self.kind}.png"
+
+
+class RiskScore(Base):
+    """One pest, one field, one day. The parts and the rule version make it explainable."""
+
+    __tablename__ = "risk_scores"
+    __table_args__ = (
+        UniqueConstraint("field_id", "pest", "day", name="uq_risk_scores_field_pest_day"),
+        CheckConstraint("score BETWEEN 0 AND 100", name="score"),
+        CheckConstraint("level IN ('low','watch','warning','alert')", name="level"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    pest: Mapped[str] = mapped_column(String(40))
+    day: Mapped[date]
+    score: Mapped[int]
+    level: Mapped[str] = mapped_column(String(10))
+    confidence: Mapped[float]
+    components: Mapped[dict[str, Any]]
+    rule_version: Mapped[str] = mapped_column(String(20))
+
+
+class DistrictRisk(Base):
+    """The public map: weather at the district headquarters and a typical sowing date."""
+
+    __tablename__ = "district_risks"
+    __table_args__ = (CheckConstraint("level IN ('low','watch','warning','alert')", name="level"),)
+
+    district_id: Mapped[str] = mapped_column(ForeignKey("districts.id"), primary_key=True)
+    pest: Mapped[str] = mapped_column(String(40), primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True)
+    score: Mapped[int]
+    level: Mapped[str] = mapped_column(String(10))
+    confidence: Mapped[float]
+    components: Mapped[dict[str, Any]]
+    rule_version: Mapped[str] = mapped_column(String(20))
+
+
+ALERT_CATEGORIES = (
+    "pest_forecast",
+    "disease_forecast",
+    "crop_health",
+    "water_stress",
+    "weather_hazard",
+    "growth_stage",
+    "nearby_outbreak",
+    "data_quality",
+)
+
+
+class Alert(Base):
+    __tablename__ = "alerts"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN (" + ",".join(f"'{name}'" for name in ALERT_CATEGORIES) + ")",
+            name="category",
+        ),
+        CheckConstraint("level IN ('info','watch','warning','alert')", name="level"),
+        Index("ix_alerts_user_created", "user_id", "created_at"),
+        Index("ix_alerts_field_subject", "field_id", "category", "subject"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    season_id: Mapped[int] = mapped_column(ForeignKey("field_seasons.id", ondelete="CASCADE"))
+    category: Mapped[str] = mapped_column(String(20))
+    # What exactly: a pest, a hazard or a growth stage.
+    subject: Mapped[str] = mapped_column(String(40))
+    level: Mapped[str] = mapped_column(String(10))
+    score: Mapped[int | None]
+    confidence: Mapped[float | None]
+    evidence: Mapped[dict[str, Any]]
+    rule_version: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    read_at: Mapped[datetime | None]
+
+    field: Mapped[Field] = relationship()
+    feedback: Mapped["AlertFeedback | None"] = relationship(passive_deletes=True)
+
+
+class AlertFeedback(Base):
+    """What the farmer found. These answers are the labels for improving the rules."""
+
+    __tablename__ = "alert_feedback"
+    __table_args__ = (
+        CheckConstraint("answer IN ('helpful','not_accurate','found_pest')", name="answer"),
+    )
+
+    alert_id: Mapped[UUID] = mapped_column(
+        ForeignKey("alerts.id", ondelete="CASCADE"), primary_key=True
+    )
+    answer: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+REVIEW_STATES = "status IN ('pending','approved','rejected')"
+
+
+class OfficialReport(Base):
+    """A weekly report of the Punjab Pest Warning wing. Unused until a person approves it."""
+
+    __tablename__ = "official_pest_reports"
+    __table_args__ = (CheckConstraint(REVIEW_STATES, name="status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_url: Mapped[str] = mapped_column(String(500))
+    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    crop: Mapped[str] = mapped_column(String(20))
+    week_start: Mapped[date]
+    week_end: Mapped[date] = mapped_column(index=True)
+    parsed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    problems: Mapped[list[str]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(10), server_default="pending")
+    reviewed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reviewed_at: Mapped[datetime | None]
+
+    rows: Mapped[list["OfficialReportRow"]] = relationship(
+        order_by="OfficialReportRow.id", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class OfficialReportRow(Base):
+    __tablename__ = "official_pest_report_rows"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[int] = mapped_column(
+        ForeignKey("official_pest_reports.id", ondelete="CASCADE"), index=True
+    )
+    district_name: Mapped[str] = mapped_column(String(60))
+    district_id: Mapped[str | None] = mapped_column(ForeignKey("districts.id"))
+    values: Mapped[dict[str, Any]]
+
+
+class FarmerReport(Base):
+    """What a farmer saw in a field. The place and the photo are personal data."""
+
+    __tablename__ = "farmer_reports"
+    __table_args__ = (CheckConstraint(REVIEW_STATES, name="status"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    place: Mapped[WKBElement] = mapped_column(Geometry("POINT", srid=4326))
+    crop: Mapped[str] = mapped_column(String(20))
+    symptoms: Mapped[str] = mapped_column(String(1000))
+    has_photo: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    status: Mapped[str] = mapped_column(String(10), server_default="pending")
+    # Set by the reviewer, never taken from the farmer's guess.
+    confirmed_pest: Mapped[str | None] = mapped_column(String(40))
+    reviewed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reviewed_at: Mapped[datetime | None]

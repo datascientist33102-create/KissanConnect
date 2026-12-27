@@ -65,6 +65,7 @@ class Health:
     reasons: list[str]
     last_clear: date | None = None
     change_10d: float | None = None
+    moisture_change_10d: float | None = None
     z_history: float | None = None
     z_peers: float | None = None
     percent_vs_normal: int | None = None
@@ -227,6 +228,7 @@ def assess(season: Season, past: Sequence[Season], peers: Sequence[Season], toda
         reasons=reasons,
         last_clear=last.day,
         change_10d=change(observations, "ndvi"),
+        moisture_change_10d=change(observations, "ndmi"),
         z_history=z_history,
         z_peers=z_peers,
         percent_vs_normal=percent,

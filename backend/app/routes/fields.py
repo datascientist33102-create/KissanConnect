@@ -15,12 +15,13 @@ from pydantic import (
 )
 from sqlalchemy import func, select
 
-from app.db.models import EvidenceAsset, FieldSeason
+from app.db.models import EvidenceAsset, FarmerReport, FieldSeason, RiskScore
 from app.db.models import Field as FieldRow
 from app.db.session import Db
 from app.dependencies import CurrentUser
 from app.errors import ApiError
-from app.satellite.storage import delete_field_files, field_folder
+from app.pest.rules import load_rules
+from app.routes.pest import pest_json
 from app.services.field_health import evidence_json, forget_images, health_json
 from app.services.fields import (
     MAX_CORNERS,
@@ -35,6 +36,7 @@ from app.services.fields import (
     own_fields,
     parse_boundary,
 )
+from app.services.files import delete_field_files, delete_photos, field_folder
 
 router = APIRouter(prefix="/api/v1/fields", tags=["fields"])
 
@@ -171,9 +173,12 @@ def update_field(field_id: UUID, changes: FieldChanges, user: CurrentUser, db: D
 
 @router.delete("/{field_id}", status_code=204)
 def delete_field(field_id: UUID, user: CurrentUser, db: Db):
-    db.delete(get_own_field(db, user, field_id))
+    field = get_own_field(db, user, field_id)
+    photos = db.scalars(select(FarmerReport.id).where(FarmerReport.field_id == field_id)).all()
+    db.delete(field)
     db.commit()
     delete_field_files(field_id)
+    delete_photos(photos)
 
 
 @router.post("/{field_id}/seasons", status_code=201)
@@ -216,6 +221,37 @@ def add_past_season(field_id: UUID, payload: PastSeason, user: CurrentUser, db: 
 @router.get("/{field_id}/health")
 def read_health(field_id: UUID, user: CurrentUser, db: Db):
     return health_json(db, get_own_field(db, user, field_id))
+
+
+@router.get("/{field_id}/risks")
+def read_risks(field_id: UUID, user: CurrentUser, db: Db):
+    """The newest score of each pest. Scores older than two days are not shown as current."""
+    field = get_own_field(db, user, field_id)
+    rules = load_rules()
+    since = datetime.now(UTC).date() - timedelta(days=2)
+    rows = db.scalars(
+        select(RiskScore)
+        .where(RiskScore.field_id == field_id, RiskScore.day >= since)
+        .order_by(RiskScore.pest, RiskScore.day.desc())
+        .distinct(RiskScore.pest)
+    ).all()
+    return {
+        "covered": bool(rules.for_crop(field.season.crop)),
+        "preview": rules.status == "preview",
+        "risks": [
+            {
+                "pest": pest_json(pest),
+                "day": row.day.isoformat(),
+                "score": row.score,
+                "level": row.level,
+                "confidence": row.confidence,
+                "components": row.components,
+                "ruleVersion": row.rule_version,
+            }
+            for row in rows
+            if (pest := rules.pest(row.pest)) is not None
+        ],
+    }
 
 
 @router.get("/{field_id}/evidence")
