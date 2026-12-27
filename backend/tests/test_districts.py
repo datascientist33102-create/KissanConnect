@@ -50,6 +50,7 @@ def test_outlines_are_small_and_fit_the_list(db, call):
     assert response.headers["cache-control"] == "public, max-age=600"
     assert response.headers["content-type"] == "application/geo+json"
     assert len(response.content) < 200_000
+    assert response.headers["content-encoding"] == "gzip"  # for slow phones
     body = response.json()
     assert body["source"]["licence"] == "CC BY 3.0 IGO"
     assert {item["id"] for item in body["features"]} == set(db.scalars(select(District.id)))

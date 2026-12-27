@@ -1,80 +1,55 @@
 # Progress
 
-**Next:** package 1.1 of [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md), the design base. The status below is the first version.
+**Status on 2026-12-28:** step 1 of [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md) is built and ready for the
+owner's review. Of steps 2 and 3, everything is built that needs no outside expert or partner, except
+radar images. The work is on the branch `rebuild/step-1`; it is not on GitHub yet.
 
-Status on 2026-12-27. All milestones, M0–M10, are built.
-Some points still need a person, a key or a real phone: see the lists below.
-The work was merged into `main` on GitHub on 2026-12-27.
-
-| Milestone | Status |
+| Package | Status |
 | --- | --- |
-| M0 Hardening and tools | Done |
-| M1 Database, accounts · M2 New website in Urdu and English | Done |
-| M3 Mandi rates · M4 Weather | Done; mandi never tried with the live source |
-| M5 Advisor and schemes | Done |
-| M6 Fields on a map | Done |
-| M7 Crop condition from satellite images | Done |
-| M8 Pest risk and alerts | Done; the rules are a preview |
-| M9 Alert wording and notifications | Done; not tried on a real phone |
-| M10 Installable app and final hardening | Done; two speed targets missed, see Checks |
-| Extra: speaking to the advisor | Done; not tried with a real microphone |
-| Extra: free OpenRouter models everywhere in development | Done, for development only |
-
-## Done
-
-- **Accounts:** sign-in with Firebase, profile, export of all data, full deletion.
-- **Website:** every page in both languages and both directions, built for phones first.
-- **Weather and mandi:** seven-day forecast for 36 districts or the farmer's place; price history.
-- **Advisor:** remembers the conversation, saved chats, daily limits, a check that blocks pesticide
-  names and doses, optional facts about a field. Six official schemes.
-- **Fields:** draw, walk around with GPS, or edit; seasons and past seasons.
-- **Crop condition:** greenness against own past seasons and nearby fields, dated pictures.
-- **Pests:** daily risk for yellow rust and aphid in wheat, eight kinds of alert, district map,
-  farmers' reports with photo, a review page for experts, a reader for official PDFs, a backtest.
-- **Alert wording:** a model may rephrase alerts from checked facts; a fixed text always exists.
-- **Notifications:** web push, with a switch on the alerts page. They stop at sign-out.
-- **Speaking to the advisor:** one large button to ask by voice in Urdu or English, a moment to
-  cancel before the question is sent, and answers read aloud.
-- **Free models:** the advisor and the alert wording use free OpenRouter models in development.
-- **Installable app:** opens without a connection and shows saved public information with its date.
-  Private pages are never saved on the phone.
-- **Protection:** request size and rate limits, strict browser security headers.
+| 1.1 Design base · 1.2 Districts · 1.3 Crop calendars · 1.4 Daily outlook | Done |
+| 1.5 Public pages · 1.6 Field pages · 1.7 Forecast · 1.8 Survey from space | Done |
+| 1.9 Farmer panel · 1.10 Expert panel · 1.11 Administrator panel | Done |
+| 1.12 Release check | Done; speed and code size slightly miss two targets, see Checks |
+| 2.1 Bollworm values confirmed | **Waits for a cotton expert.** No cotton alert is sent before |
+| 2.2 Heat · 2.3 Trap counts · 2.4 Pink bollworm page and alerts | Built |
+| 2.5 Rice pests | **Waits for an expert** |
+| 2.6 Radar images | Not started |
+| 2.7 Crop growth by district | Built; empty until 10 owners have fields in one district |
+| 3 "Found / not found", accuracy page | Built. Visits need a partner, older reports need permission |
+| 4 Trained model · 5 Photos and crop detection | Not started; they need recorded seasons |
 
 ### Checks
 
 | Check | Last result |
 | --- | --- |
-| Backend tests | 339 passed |
-| Website unit tests | 51 passed |
-| Browser tests, both languages, phone and desktop | 90 passed |
-| Load | 50 people at once, 94 requests per second, no errors, 95% answered within 56 ms. The live forecast was left out. |
-| Known vulnerabilities | None in the website's production packages; 4 moderate ones in build tools. Python: one in Pillow, in functions we do not use, with no fix yet. |
-| Lighthouse, phone, median of 3 | Accessibility, best practices and SEO 100. Speed: alerts 85, **home 80 (target 85)**. Measured on a slow PC. |
-| JavaScript per page | **About 188 KB compressed (target 150 KB)**. 31 KB of it is sign-in code. |
-| Advisor with a free model, live | One Urdu and one English question answered well in 12–15 seconds |
-| Alert wording with a free model, live | One Urdu and one English text passed our checks |
-| Python types and linters, TypeScript, ESLint, brand | Pass |
-| Satellite images, live | 37 real scenes near Sahiwal: 27 clear, 10 cloudy |
-| Official reports | 3 real PDFs read, 36 districts each, totals match |
-| Backup and restore | A restored copy had the same rows in all 22 tables |
-| `scripts/dev.ps1` | Starts all parts and stops them with Ctrl+C |
+| Server tests | 618 passed |
+| Website unit tests | 410 passed |
+| Browser tests: both languages, phone and desktop | 122 passed |
+| Types, linters, brand spelling | Pass |
+| Database | The development database was backed up and brought from version 0007 to 0014 |
+| Jobs with live services | Weather for 162 places; outlook for 133 districts; past weather for the first 10 of 54 cotton places. No failures |
+| Weak areas on real images | 12 test shapes near Sahiwal: cloudy days left out, the clear day of 15 December read |
+| Lighthouse, phone | Accessibility, best practices and SEO 100 on every page measured |
+| Lighthouse speed (target 85) | With the processor setting for a PC of this speed (2x): alerts 89, weather 87, forecast 86, cotton 86, **home 83**, one run each. With the standard setting (4x), median of 3: home 79, cotton 75, forecast 63 |
+| Code per page, compressed (target 150 KB) | Home 142–144 KB, accuracy 148–150 KB, **forecast 152–154 KB, cotton 152–155 KB**. The sign-in code, 31 KB, comes after the page and is not counted |
 
 ## NOT VERIFIED
 
-- **Pest rules.** On three real weeks they were no better than the average rate. See
-  [BACKTEST.md](BACKTEST.md).
+- **Pest rules.** On two real weeks they were no better than the average rate. See
+  [BACKTEST.md](BACKTEST.md). They stay a preview.
+- **Bollworm values.** They match the worked example in the guide, but the guide names no sources.
+- **Crop calendars.** Each has a source; no expert has checked them.
+- **Accuracy page and crop growth with real answers.** Nothing has been recorded yet.
+- **A field from start to end with live satellite images** in this version. Reading was tested alone.
+- **Official reports** are not fetched: no address is set until Punjab gives permission.
 - **Live mandi prices:** AMIS could not be reached.
-- **Free models at busy times:** in a trial, 17 of 24 requests were refused because the free service
-  was busy. The advisor then tries the next model, and alerts use the fixed text.
-- **Voice:** real microphones, how well Urdu speech is understood, and Urdu reading voices. Tests use
-  stand-ins. Many computers have no Urdu voice; the page then says so.
-- **iPhone, and screen readers** together with answers read aloud.
-- **A notification on a real phone.**
-- **The daily risk run with live weather.** Tests use fixed weather.
-- **Copernicus fallback:** the catalogue answered; reading images needs keys.
-- **Real Turnstile keys**, and paid advisor models.
-- **Continuous integration:** the workflow is new; it runs for the first time with the merge into `main`.
-- **Urdu texts** have not been read by a native speaker with farm knowledge.
+- **Free models at busy times:** in a trial, 17 of 24 requests were refused.
+- **Voice** with a real microphone, and how well Urdu speech is understood.
+- **iPhone, screen readers, and a notification on a real phone.**
+- **Copernicus as a second image source**, real Turnstile keys, and paid advisor models: keys needed.
+- **Continuous integration** for this branch: it runs after the first push.
+- **Urdu texts**, among them 127 district names, have not been read by a native speaker with farm
+  knowledge.
 
 ## Bugs found and root causes
 
@@ -93,6 +68,10 @@ The work was merged into `main` on GitHub on 2026-12-27.
 | Strange characters in a request gave a server error | The database refused them. They now get a clear "not valid" answer. |
 | Browser tests did not start on Windows from a clean state | `cmd` does not accept `../` in front of a program. |
 | A cloud looked like a lost crop | The cloud map called thick white cloud "bare soil". Pixels too bright for soil now count as cloud. |
+| White words on a pale button after a tap | The colour for "pointer above" was stronger than the colour for "chosen". |
+| A warning without any finding nearby | The limit "Watch" was missing for good weather plus a weak field. It is now in `assess_risk`. |
+| The forecast page jumped and was slow | No room was kept for the map, answers were not compressed, and hidden tables were built at once. |
+| A tab was too narrow for a finger | The shortest Urdu word was 43 px wide. |
 
 Picture brightness, the menu, the download limit and the production build were checked by eye or by
 measuring; they have no regression test.
@@ -103,22 +82,22 @@ See [DECISIONS.md](DECISIONS.md).
 
 ## Blocked: needs Osama
 
-1. **Replace the Firebase private key.** It was shown in an assistant session on 2026-12-27.
-   Osama chose to do this later. It must happen before real farmers sign in.
-   [Steps](FIREBASE_SETUP.md#replacing-the-private-key)
-2. **Pest rules:** an entomologist or plant pathologist from Punjab has to check them.
-3. **AMIS:** a saved copy of the real page, and permission to reuse the prices.
-4. **Pest Warning wing:** permission to reuse the weekly reports, and older reports for a fair test.
-5. **Provider credit**, or a choice of models for production. Free models are for development only.
-6. **Weather:** a paid plan or another provider if the site becomes commercial.
-7. **Urdu:** a native speaker to read the texts and the list of blocked pesticide names.
-8. **Legal review** of the privacy and terms pages.
-9. **Keys:** Turnstile for guests in production; Copernicus as an optional second image source.
-10. **Node 24** on the development PC (22.15 is installed).
+1. **Replace the Firebase private key.** It was shown in an assistant session on 2026-12-27. It must
+   happen before real farmers sign in. [Steps](FIREBASE_SETUP.md#replacing-the-private-key)
+2. **A cotton expert** for the eight bollworm values, before the April sowing.
+3. **A crop expert for each province**, for the rules, the calendars and the reports.
+4. **The map:** follow the official map of the Survey of Pakistan? Today it uses the UN file, which
+   marks Azad Kashmir and Gilgit-Baltistan differently.
+5. **A native Urdu reader** with farm knowledge.
+6. **Permission** to reuse the reports of Punjab's Pest Warning wing, and prices from AMIS.
+7. **A partner** who can visit fields.
+8. **Production:** hosting, a model for the advisor, a weather plan if the site becomes commercial.
+9. **Keys:** Turnstile, notifications (VAPID), Copernicus.
+10. **Legal review** of the privacy and terms pages, and a licence for the code.
+11. **Phone tests** on Android and iPhone, the first test district, and Node 24 on this PC.
 
 ## Next
 
-1. Look at the first run of the checks on GitHub and fix what differs there.
-2. Try voice and notifications on a real Android phone and an iPhone.
-3. Make the start page lighter to reach the speed targets.
-4. Later: a model that runs on our own server instead of the free ones.
+1. The owner's review of the website, then the push to GitHub.
+2. Radar images (2.6).
+3. The rest of steps 2 and 3, as experts and partners are found.

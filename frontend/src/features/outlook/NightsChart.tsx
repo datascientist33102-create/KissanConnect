@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ScatterChart from "../../components/charts/ScatterChart";
-import { ErrorNotice, Notice, Skeleton, Table } from "../../components/ui";
+import { ErrorNotice, More, Notice, Skeleton, Table } from "../../components/ui";
 import { useFormat } from "../../lib/format";
 import { useLanguage } from "../pests/usePests";
 import { OldData, Origin } from "./Origin";
@@ -53,8 +53,7 @@ export default function NightsChart({ district }: { district: string }) {
         {nights && nights.places.length > 0 && (
           <>
             <Origin about={{ ...nights, preview: false }} />
-            <details className="more">
-              <summary>{t("nights.table")}</summary>
+            <More className="more" summary={t("nights.table")}>
               <Table
                 caption={t("nights.table")}
                 hideCaption
@@ -77,7 +76,7 @@ export default function NightsChart({ district }: { district: string }) {
                 rows={nights.places}
                 rowKey={(place) => place.id}
               />
-            </details>
+            </More>
           </>
         )}
       </div>

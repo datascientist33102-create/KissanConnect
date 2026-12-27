@@ -1,12 +1,9 @@
-import { useMemo, useState } from "react";
+import { lazy, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import DistrictOptions from "../../components/DistrictOptions";
-import { Button, ErrorNotice, Field, Notice, PageHeader, Section, Skeleton, Table } from "../../components/ui";
-import DistrictGrowth from "../../features/accuracy/DistrictGrowth";
+import { Button, ErrorNotice, Field, Later, More, Notice, PageHeader, Section, Skeleton, Table } from "../../components/ui";
 import DistrictMap, { MapKey } from "../../features/outlook/DistrictMap";
-import NightsChart from "../../features/outlook/NightsChart";
-import OfficialAlerts from "../../features/outlook/OfficialAlerts";
 import { OldData, Origin } from "../../features/outlook/Origin";
 import RiskWeek from "../../features/outlook/RiskWeek";
 import {
@@ -15,13 +12,18 @@ import {
   type DistrictValue,
   type RiskByDistrict,
 } from "../../features/outlook/usePublicOutlook";
-import WeatherCharts from "../../features/outlook/WeatherCharts";
 import { useWords } from "../../features/outlook/words";
 import { CROPS } from "../../features/fields/useFields";
 import { useCatalog, useLanguage } from "../../features/pests/usePests";
 import { saveDistrict, savedDistrict, useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
 import "./Forecast.css";
+
+// Below the first screen: fetched when the reader comes near.
+const WeatherCharts = lazy(() => import("../../features/outlook/WeatherCharts"));
+const NightsChart = lazy(() => import("../../features/outlook/NightsChart"));
+const DistrictGrowth = lazy(() => import("../../features/accuracy/DistrictGrowth"));
+const OfficialAlerts = lazy(() => import("../../features/outlook/OfficialAlerts"));
 
 const SERIOUS = ["warning", "alert"];
 
@@ -49,8 +51,7 @@ function AllDistricts({ list, values }: { list: ReturnType<typeof useDistricts>[
   const { t } = useTranslation(["forecast", "common"]);
   const words = useWords();
   return (
-    <details className="more">
-      <summary>{t("map.table")}</summary>
+    <More className="more" summary={t("map.table")}>
       <Table
         caption={t("map.table")}
         hideCaption
@@ -63,7 +64,7 @@ function AllDistricts({ list, values }: { list: ReturnType<typeof useDistricts>[
         rows={list}
         rowKey={(item) => item.id}
       />
-    </details>
+    </More>
   );
 }
 
@@ -112,7 +113,9 @@ export default function Forecast() {
             )}
             {outlines.isError && <ErrorNotice error={outlines.error} onRetry={() => outlines.refetch()} />}
             {!mapError && !outlines.isError && (catalog.isPending || (pest && !(map.data && outlines.data))) && (
-              <Skeleton lines={8} />
+              <div className="map-space">
+                <Skeleton lines={8} />
+              </div>
             )}
             {map.data && <OldData about={map.data} />}
             {map.data && outlines.data && (
@@ -139,7 +142,7 @@ export default function Forecast() {
           </div>
 
           <div className="forecast-side">
-            {map.data?.preview && <Notice kind="warning">{t("alerts:preview")}</Notice>}
+            {(map.data ? map.data.preview : !mapError) && <Notice kind="warning">{t("alerts:preview")}</Notice>}
             <div className="form-grid">
               <Field label={t("crop")}>
                 {(id) => (
@@ -230,19 +233,27 @@ export default function Forecast() {
       <Section aria-labelledby="behind-title">
         <h2 id="behind-title">{t("weather.title", { place: nameOf(district) })}</h2>
         <p className="lead-text">{t("weather.intro")}</p>
-        <WeatherCharts district={district} />
+        <Later height="36rem">
+          <WeatherCharts district={district} />
+        </Later>
       </Section>
 
       <Section quiet aria-labelledby="nights-title">
-        <NightsChart district={district} />
+        <Later height="30rem">
+          <NightsChart district={district} />
+        </Later>
       </Section>
 
       <Section aria-labelledby="growth-title">
-        <DistrictGrowth district={district} place={nameOf(district)} crop={crop} />
+        <Later height="12rem">
+          <DistrictGrowth district={district} place={nameOf(district)} crop={crop} />
+        </Later>
       </Section>
 
       <Section quiet aria-labelledby="official-title">
-        <OfficialAlerts province={list.find(({ id }) => id === district)?.province} />
+        <Later height="8rem">
+          <OfficialAlerts province={list.find(({ id }) => id === district)?.province} />
+        </Later>
       </Section>
     </div>
   );

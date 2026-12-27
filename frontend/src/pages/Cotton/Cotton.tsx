@@ -1,13 +1,11 @@
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import DistrictOptions from "../../components/DistrictOptions";
-import { Button, ErrorNotice, Field, Notice, PageHeader, PhotoFigure, Section, Skeleton, TextField } from "../../components/ui";
+import { Button, ErrorNotice, Field, Later, Notice, PageHeader, PhotoFigure, Section, Skeleton, TextField } from "../../components/ui";
 import HeatView from "../../features/cotton/HeatView";
 import OpenValues from "../../features/cotton/OpenValues";
-import SavedCounts from "../../features/cotton/SavedCounts";
-import TrapCheck from "../../features/cotton/TrapCheck";
 import {
   useDistrictHeat,
   useFieldHeat,
@@ -23,6 +21,10 @@ import { useLanguage } from "../../features/pests/usePests";
 import { saveDistrict, savedDistrict, useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
 import "./Cotton.css";
+
+// Below the first screen: fetched when the reader comes near.
+const SavedCounts = lazy(() => import("../../features/cotton/SavedCounts"));
+const TrapCheck = lazy(() => import("../../features/cotton/TrapCheck"));
 
 const SIGNS = ["rose", "holes", "across"];
 const DISTRICT = "district";
@@ -226,7 +228,7 @@ export default function Cotton() {
     <div className="cotton-page">
       <Section>
         <PageHeader title={t("title")} intro={t("intro")} />
-        {heat && <OpenValues heat={heat} />}
+        {heat ? <OpenValues heat={heat} /> : answer.isPending && <div className="values-space" />}
         <HeatView
           heat={heat}
           title={heat ? titleOf(heat) : ""}
@@ -240,13 +242,15 @@ export default function Cotton() {
         <div className="columns">
           <div>
             {user && fields.isError && <ErrorNotice error={fields.error} onRetry={() => void fields.refetch()} />}
-            <TrapCheck
-              fields={user && fields.data ? cotton : undefined}
-              field={countField}
-              onField={setCountIn}
-              limits={limits}
-              inWords={inWords}
-            />
+            <Later height="42rem">
+              <TrapCheck
+                fields={user && fields.data ? cotton : undefined}
+                field={countField}
+                onField={setCountIn}
+                limits={limits}
+                inWords={inWords}
+              />
+            </Later>
           </div>
           <div>
             <PhotoFigure name="cotton" alt="" ratio={1.6} />
@@ -262,7 +266,9 @@ export default function Cotton() {
 
       {countField && (
         <Section aria-labelledby="saved-title">
-          <SavedCounts key={countField.id} field={countField} />
+          <Later height="14rem">
+            <SavedCounts key={countField.id} field={countField} />
+          </Later>
         </Section>
       )}
     </div>

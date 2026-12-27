@@ -5,6 +5,7 @@ import { ApiError } from "../../lib/api";
 import "./ui.css";
 
 export { Compare, type ComparePicture } from "./Compare";
+export { Later, More } from "./Later";
 export { PhotoFigure } from "./PhotoFigure";
 export { photo, type PhotoName } from "./photos";
 export { Table, type Column } from "./Table";

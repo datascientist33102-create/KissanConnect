@@ -97,7 +97,8 @@ test("the map shows levels, and a district without a value never looks or reads 
   expect(within(key).getByText(/^Basic: .*\(1\)$/)).toBeVisible();
   expect(screen.getByText(/Warning or higher in 1 of 2 districts with a value. Highest: Lahore, 66 of 100/)).toBeVisible();
   expect(screen.getAllByText("Preview").length).toBeGreaterThan(0);
-  const table = screen.getByRole("table", { name: "All districts as a table", hidden: true });
+  fireEvent.click(screen.getByText("All districts as a table"));
+  const table = await screen.findByRole("table", { name: "All districts as a table", hidden: true });
   expect(within(table).getByRole("row", { name: /Hunza.*Basic/, hidden: true })).not.toHaveTextContent("Low");
 });
 

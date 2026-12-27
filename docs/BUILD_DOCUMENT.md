@@ -127,6 +127,7 @@ Each page has its own address and its own code folder. Pages share only the menu
 | Alerts | `/alerts` | Own alerts, answers, report with photo, notification switch | Yes |
 | Survey | `/survey` | Request, progress and report | Yes |
 | Risk forecast | `/forecast` | District map with a day slider, weather behind the risk, city comparison, official alerts | No |
+| Accuracy | `/accuracy` | Forecast against reality, with the number of cases; “too few cases” below 30 | No |
 | Pink bollworm | `/cotton` | Heat chart with seven generations, sowing date, trap count check, what to look for | No; saving a count needs sign-in |
 | Weather | `/weather` | Seven days and what they mean for field work | No |
 | Mandi | `/mandi` | Prices with unit, date and source; search, order and trend | No |
@@ -404,15 +405,15 @@ A page or panel tab can be changed or removed without touching the others.
 | Satellite images | 15:00 and 21:00 | Working |
 | First data and risk for a new field | Every 5 minutes | Working |
 | Risk for every field | 05:00 | Working |
-| Daily outlook | 05:30 | New, step 1 |
-| Public charts | 06:00 | New, step 1 |
-| Survey reports | Every 5 minutes | New, step 1 |
+| Daily outlook; the public charts read it | 05:30 | Built |
+| Survey reports | Every 5 minutes | Built |
 | Warnings and notifications | Every 15 minutes | Working |
 | Mandi prices | 18:00 | Built; source not answering |
 | Official pest reports | Monday to Wednesday, 10:00 | Working |
-| Bollworm heat for cotton fields | Daily, after the weather | New, step 2 |
+| Past weather for cotton places | Every 15 minutes, until all are loaded | Built |
+| Bollworm heat for cotton fields | 06:00 | Built; alerts wait for the expert |
 | Radar images | Daily | New, step 2 |
-| Compare forecasts with findings | Weekly | New, step 3 |
+| Compare forecasts with findings | Thursday, 11:00 | Built |
 
 New: if a job fails twice in a row, the administrator is told.
 
@@ -437,6 +438,7 @@ The current tables for accounts, fields, seasons, weather, images, risk, alerts,
 | `trap_counts` | Moths, traps, nights and date | 2 |
 | `field_seasons` (changed) | Crop variety and irrigation type | 2 |
 | `field_checks` | “Found” or “not found” for a warning or an ordinary visit | 3 |
+| `forecast_comparisons` | Each week: the forecast of a district against what was found | 3 |
 | `model_versions`, `model_predictions` | Trained models and their silent predictions | 4 |
 
 ### New and changed API addresses
@@ -451,6 +453,8 @@ All start with `/api/v1`. Current addresses stay until no page uses them.
 | `GET /outlook/weather?district=` | Weather behind the risk | Everyone |
 | `GET /official-alerts?province=` | Official alerts with links | Everyone |
 | `GET /accuracy?pest=&season=` | Forecast against findings | Everyone |
+| `GET /growth?district=&crop=` | Mean greenness of a crop, from 10 fields of 10 owners on | Everyone |
+| `POST /fields/{id}/checks` | Save “found” or “not found” | Owner |
 | `POST /fields` (changed) | Accepts any place in Pakistan and typed coordinates | Farmer |
 | `GET /fields/{id}/outlook` | Risk for one field | Owner |
 | `POST /fields/{id}/surveys` | Ask for a survey | Owner |

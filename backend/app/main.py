@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app.db.session import database_ok
@@ -48,6 +49,8 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(RequestLimitMiddleware, limit=config.api_rate_limit)
     app.add_middleware(RequestContextMiddleware)
+    # The outlines of the districts are 160 KB of text, too much for a slow phone.
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(config.allowed_origins),

@@ -1,3 +1,6 @@
+/* The room of the notice about open values and of the chart, so that nothing jumps when they arrive. */
+.values-space { min-height: 5.75rem; }
+.heat-top > :last-child { min-height: 30rem; }
 .heat { transition: opacity 0.2s; }
 .heat.is-waiting { opacity: 0.5; }
 .heat-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 1.5rem clamp(1.5rem, 4.5vw, 4rem); margin-block-start: 1.5rem; }
@@ -36,4 +39,4 @@
 .saved-counts { display: grid; gap: 1rem; justify-items: start; }
 .saved-counts .table-scroll { width: 100%; }
 .saved-counts .count-result { padding: 0; }
-@media (max-width: 860px) { .heat-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .values-space { min-height: 15rem; } .heat-top { grid-template-columns: minmax(0, 1fr); } }
