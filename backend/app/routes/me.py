@@ -8,7 +8,15 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
-from app.db.models import AdvisorChat, AdvisorUsage, Alert, AuditLog, FarmerReport, User
+from app.db.models import (
+    AdvisorChat,
+    AdvisorUsage,
+    Alert,
+    AuditLog,
+    FarmerReport,
+    PushSubscription,
+    User,
+)
 from app.db.models import Field as FieldRow
 from app.db.session import Db
 from app.dependencies import Auth, CurrentUser, RecentIdentity, load_user
@@ -131,6 +139,10 @@ def export_account(identity: RecentIdentity, db: Db):
         "pestReports": [
             report_json(report)
             for report in db.scalars(select(FarmerReport).where(FarmerReport.user_id == user.id))
+        ],
+        "notificationDevices": [
+            {"language": device.language, "since": device.created_at.isoformat()}
+            for device in db.scalars(select(PushSubscription).filter_by(user_id=user.id))
         ],
         "advisorChats": _chats_json(db, user),
     }

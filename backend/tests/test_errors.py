@@ -71,6 +71,7 @@ def test_ready_reports_checks_and_fails_when_storage_is_down(monkeypatch):
         "database": True,
         "advisorProvider": False,
         "firebase": False,
+        "push": False,
     }
 
     monkeypatch.setattr("app.main.database_ok", lambda: False)

@@ -20,7 +20,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = ["firebase_admin.*", "google.cloud.*", "apscheduler.*", "geoalchemy2.*", "shapely.*", "rasterio.*"]
+module = ["firebase_admin.*", "google.cloud.*", "apscheduler.*", "geoalchemy2.*", "shapely.*", "rasterio.*", "py_vapid.*", "pywebpush.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

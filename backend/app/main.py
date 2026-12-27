@@ -14,6 +14,7 @@ from app.routes.fields import router as fields_router
 from app.routes.mandi import router as mandi_router
 from app.routes.me import router as me_router
 from app.routes.pest import router as pest_router
+from app.routes.push import router as push_router
 from app.routes.review import router as review_router
 from app.routes.schemes import router as schemes_router
 from app.routes.weather import router as weather_router
@@ -56,6 +57,7 @@ def create_app(config: Settings = settings) -> FastAPI:
             "database": ok,
             "advisorProvider": bool(config.openrouter_api_key or config.anthropic_api_key),
             "firebase": bool(config.firebase_project_id),
+            "push": bool(config.vapid_private_key and config.vapid_subject),
         }
         return JSONResponse(
             status_code=200 if ok else 503,
@@ -72,6 +74,7 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(alerts_router)
     app.include_router(pest_router)
     app.include_router(review_router)
+    app.include_router(push_router)
     return app
 
 

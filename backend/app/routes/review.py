@@ -6,10 +6,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
-from app.db.models import AuditLog, District, FarmerReport, OfficialReport, User
+from app.db.models import (
+    Alert,
+    AlertFeedback,
+    AuditLog,
+    District,
+    FarmerReport,
+    OfficialReport,
+    User,
+)
 from app.db.models import Field as FieldRow
 from app.db.session import Db
 from app.dependencies import CurrentUser
@@ -78,7 +86,19 @@ def read_queue(_: Reviewer, db: Db):
         .order_by(FarmerReport.created_at)
         .limit(50)
     )
+    answers = db.execute(
+        select(
+            Alert.category, Alert.subject, Alert.rule_version, AlertFeedback.answer, func.count()
+        )
+        .join(AlertFeedback)
+        .group_by(Alert.category, Alert.subject, Alert.rule_version, AlertFeedback.answer)
+        .order_by(Alert.category, Alert.subject, Alert.rule_version, AlertFeedback.answer)
+    )
     return {
+        "feedback": [
+            {"category": c, "subject": s, "ruleVersion": v, "answer": a, "count": n}
+            for c, s, v, a, n in answers
+        ],
         "official": [_official_json(report) for report in official],
         "farmers": [_farmer_json(report, district) for report, district in farmers],
         "pests": [pest_json(pest) for pest in load_rules().pests],

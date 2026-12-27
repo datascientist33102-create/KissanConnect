@@ -435,9 +435,46 @@ class Alert(Base):
     rule_version: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     read_at: Mapped[datetime | None]
+    # Wording by the model, per language. Empty: tried and refused. NULL: not tried.
+    texts: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    pushed_at: Mapped[datetime | None]
 
     field: Mapped[Field] = relationship()
+    season: Mapped["FieldSeason"] = relationship()
     feedback: Mapped["AlertFeedback | None"] = relationship(passive_deletes=True)
+
+
+class AiText(Base):
+    """Checked wording by packet hash, so that the same facts are paid for once."""
+
+    __tablename__ = "ai_texts"
+
+    packet_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    language: Mapped[str] = mapped_column(String(2))
+    model: Mapped[str] = mapped_column(String(80))
+    prompt_version: Mapped[str] = mapped_column(String(40))
+    # NULL when every draft broke a rule. `problems` says which.
+    text: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    problems: Mapped[list[str]] = mapped_column(JSONB)
+    attempts: Mapped[int]
+    input_tokens: Mapped[int]
+    output_tokens: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PushSubscription(Base):
+    """One browser that asked for notifications."""
+
+    __tablename__ = "push_subscriptions"
+    __table_args__ = (CheckConstraint("language IN ('en','ur')", name="language"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(104))
+    auth: Mapped[str] = mapped_column(String(44))
+    language: Mapped[str] = mapped_column(String(2))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class AlertFeedback(Base):

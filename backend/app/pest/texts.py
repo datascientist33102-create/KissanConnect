@@ -220,11 +220,18 @@ def _body(alert: Any, language: str) -> tuple[str, str]:
 
 
 def alert_text(alert: Any, language: str) -> Text:
-    title, body = _body(alert, language)
+    """The model's checked wording if there is one, otherwise ours. The rest is always ours."""
+    written = (alert.texts or {}).get(language)
+    if written:
+        title, body, actions = written["title"], written["body"], written["next_steps"]
+    else:
+        title, body = _body(alert, language)
+        actions = ACTIONS[alert.category]
     return {
         "title": title,
         "body": body.strip(),
-        "steps": [STEPS[step][language] for step in ACTIONS[alert.category]],
+        "steps": [STEPS[step][language] for step in actions],
         "confidence": confidence_words(alert.confidence, language),
         "disclaimer": DISCLAIMER[language],
+        "byModel": bool(written),
     }

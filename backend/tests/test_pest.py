@@ -231,7 +231,12 @@ def every_alert():
         for subject, facts in cases:
             level = "warning" if category.endswith("forecast") else "info"
             yield SimpleNamespace(
-                category=category, subject=subject, level=level, confidence=0.5, evidence=facts
+                category=category,
+                subject=subject,
+                level=level,
+                confidence=0.5,
+                evidence=facts,
+                texts=None,
             )
 
 

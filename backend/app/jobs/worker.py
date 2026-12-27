@@ -10,6 +10,7 @@ from apscheduler.triggers.base import BaseTrigger
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
+from app.jobs.deliver import deliver_alerts
 from app.jobs.maintenance import purge_guest_chats, purge_orphan_pictures, refresh_weather
 from app.jobs.reports import ingest_official_reports
 from app.jobs.risk import run_new_risk, run_risk
@@ -28,6 +29,7 @@ JOBS: dict[str, tuple[Job, BaseTrigger]] = {
     "ingest_new_fields": (ingest_new_fields, IntervalTrigger(minutes=5, timezone=TIMEZONE)),
     "run_risk": (run_risk, CronTrigger(hour=5, timezone=TIMEZONE)),
     "run_new_risk": (run_new_risk, IntervalTrigger(minutes=5, timezone=TIMEZONE)),
+    "deliver_alerts": (deliver_alerts, IntervalTrigger(minutes=15, timezone=TIMEZONE)),
     "ingest_official_reports": (
         ingest_official_reports,
         CronTrigger(day_of_week="mon-wed", hour=10, timezone=TIMEZONE),

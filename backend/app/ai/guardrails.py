@@ -84,6 +84,15 @@ def _has_dose(sentence: str) -> bool:
     return False
 
 
+def plain_digits(text: str) -> str:
+    """Urdu and Arabic digits as 0-9."""
+    return text.translate(_DIGITS)
+
+
+def mentions_chemicals(text: str) -> bool:
+    return bool(_CHEMICAL_CONTEXT.search(_normalise(text)))
+
+
 def find_violations(text: str) -> list[str]:
     """Return the rule codes the text breaks; an empty list means it is safe to show."""
     clean = _normalise(text)
