@@ -1,0 +1,45 @@
+"""Background worker. Run it in its own terminal: python -m app.jobs.worker
+
+To run one job now: python -m app.jobs.worker purge_guest_chats
+"""
+
+import sys
+
+from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.triggers.base import BaseTrigger
+from apscheduler.triggers.interval import IntervalTrigger
+
+from app.jobs.maintenance import purge_guest_chats
+from app.jobs.runner import Job, close_interrupted_runs, run_job
+from app.logging_config import configure_logging
+
+TIMEZONE = "Asia/Karachi"
+JOBS: dict[str, tuple[Job, BaseTrigger]] = {
+    "purge_guest_chats": (purge_guest_chats, IntervalTrigger(hours=1, timezone=TIMEZONE)),
+}
+
+
+def main(arguments: list[str]) -> int:
+    configure_logging()
+    if arguments:
+        unknown = [name for name in arguments if name not in JOBS]
+        if unknown:
+            print(f"Unknown job: {', '.join(unknown)}. Available: {', '.join(JOBS)}")
+            return 2
+        return 0 if all([run_job(name, JOBS[name][0]) for name in arguments]) else 1
+    close_interrupted_runs()
+    scheduler = BlockingScheduler(timezone=TIMEZONE)
+    for name, (job, trigger) in JOBS.items():
+        # One run at a time; runs missed while the PC slept collapse into one.
+        scheduler.add_job(
+            run_job, trigger, args=[name, job], id=name, max_instances=1, coalesce=True
+        )
+    try:
+        scheduler.start()
+    except (KeyboardInterrupt, SystemExit):
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

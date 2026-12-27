@@ -65,9 +65,15 @@ def test_docs_are_hidden_in_production():
 
 
 def test_ready_reports_checks_and_fails_when_storage_is_down(monkeypatch):
+    monkeypatch.setattr("app.main.database_ok", lambda: True)
     body = get(app, "/api/ready").json()
     assert body["ok"] is True
-    assert body["checks"] == {"guestStorage": True, "advisorProvider": False, "firebase": False}
+    assert body["checks"] == {
+        "database": True,
+        "guestStorage": True,
+        "advisorProvider": False,
+        "firebase": False,
+    }
 
     def broken():
         raise OSError("C:/secret/path")

@@ -34,6 +34,7 @@ class Settings:
         ).split(",")
         if origin.strip()
     )
+    database_url: str | None = configured_value("DATABASE_URL")
     openrouter_api_key: str | None = configured_value("OPENROUTER_API_KEY")
     openrouter_models: tuple[str, ...] = tuple(
         model.strip()
@@ -73,6 +74,10 @@ def validate_settings(config: Settings) -> None:
     """Stop at start-up with a clear message instead of failing on a farmer's request."""
     if config.environment not in ("development", "production"):
         raise ValueError("APP_ENV must be 'development' or 'production'.")
+    if config.is_production and config.database_url is None:
+        raise ValueError("DATABASE_URL is required in production.")
+    if config.database_url and not config.database_url.startswith("postgresql+psycopg://"):
+        raise ValueError("DATABASE_URL must start with postgresql+psycopg://")
     if not 1 <= config.advisor_daily_limit <= 500:
         raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
     if not 1 <= config.advisor_guest_daily_limit <= config.advisor_guest_total_daily_limit:

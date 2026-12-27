@@ -13,10 +13,14 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
 
 from firebase_admin import firestore
+from google.cloud.firestore_v1.base_query import FieldFilter
+
+from app.settings import settings
 
 HISTORY_LIMIT = 8
 GUEST_RETENTION = timedelta(hours=24)
@@ -98,9 +102,19 @@ class GuestDatabase:
         """Store a salted hash, not the address itself."""
         return hashlib.sha256(f"{self._salt}|{client_network(host)}".encode()).hexdigest()
 
+    def purge_sessions(self) -> int:
+        cutoff = (datetime.now(UTC) - GUEST_RETENTION).isoformat()
+        with self.connect() as db:
+            return db.execute("DELETE FROM sessions WHERE updated_at<=?", (cutoff,)).rowcount
+
     def ping(self) -> bool:
         with self.connect() as db:
             return bool(db.execute("SELECT 1").fetchone())
+
+
+@lru_cache(maxsize=1)
+def guest_database() -> GuestDatabase:
+    return GuestDatabase(settings.advisor_store_path)
 
 
 class GuestAdvisorStore:
@@ -193,6 +207,14 @@ class FirestoreAdvisorStore:
             },
             merge=True,
         )
+
+    def delete_all(self) -> None:
+        for item in self._sessions().list_documents():
+            item.delete()
+        self._db.collection("advisorChats").document(self._uid).delete()
+        usage = self._db.collection("advisorUsage")
+        for item in usage.where(filter=FieldFilter("uid", "==", self._uid)).stream():
+            item.reference.delete()
 
     def _add(self, day: str, amount: int) -> bool:
         reference = self._usage(day)

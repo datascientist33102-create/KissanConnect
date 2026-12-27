@@ -8,6 +8,10 @@ select = ["E", "F", "I", "B"]
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends"]
 
+[tool.ruff.lint.isort]
+# backend/alembic holds our migrations but shares its name with the library.
+known-third-party = ["alembic"]
+
 [tool.mypy]
 python_version = "3.13"
 files = ["app"]
@@ -16,7 +20,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = ["firebase_admin.*"]
+module = ["firebase_admin.*", "google.cloud.*", "apscheduler.*", "geoalchemy2.*", "shapely.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

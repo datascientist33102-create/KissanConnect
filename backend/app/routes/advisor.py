@@ -1,21 +1,21 @@
 import logging
-from functools import lru_cache
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.guardrails import RETRY_RULE, find_violations, safe_fallback
+from app.dependencies import OptionalIdentity
 from app.errors import ApiError
 from app.services.advisor_store import (
     AdvisorStore,
     FirestoreAdvisorStore,
     GuestAdvisorStore,
-    GuestDatabase,
+    guest_database,
 )
-from app.services.firebase import get_firestore, verify_id_token
+from app.services.auth_provider import Identity
+from app.services.firebase import get_firestore
 from app.services.openrouter import AdvisorProviderError, complete_chat
 from app.services.rate_limit import SlidingWindowRateLimiter
 from app.services.turnstile import TurnstileUnavailable, verify_turnstile
@@ -45,31 +45,11 @@ class ChatRequest(BaseModel):
     turnstileToken: str | None = Field(default=None, max_length=2048)
 
 
-@lru_cache(maxsize=1)
-def guest_database() -> GuestDatabase:
-    return GuestDatabase(settings.advisor_store_path)
-
-
-def current_user(authorization: Annotated[str | None, Header()] = None) -> dict | None:
-    if authorization is None:
-        return None
-    if not authorization.startswith("Bearer "):
-        raise ApiError(401, "unauthenticated", "Please sign in again.")
-    try:
-        return verify_id_token(authorization[7:])
-    except RuntimeError as exc:
-        raise ApiError(503, "auth_unavailable", "Sign-in is not available right now.") from exc
-    except Exception as exc:
-        raise ApiError(
-            401, "unauthenticated", "Your sign-in has expired. Please sign in again."
-        ) from exc
-
-
-def _user_store(user: dict) -> FirestoreAdvisorStore:
+def _user_store(user: Identity) -> FirestoreAdvisorStore:
     db = get_firestore()
     if not db:
         raise ApiError(503, "storage_unavailable", "Saved chat is not available right now.")
-    return FirestoreAdvisorStore(db, user["uid"], settings.advisor_daily_limit)
+    return FirestoreAdvisorStore(db, user.uid, settings.advisor_daily_limit)
 
 
 def _guest_store(host: str) -> GuestAdvisorStore:
@@ -124,7 +104,7 @@ def advisor_config():
 
 
 @router.get("/history")
-def advisor_history(user: Annotated[dict | None, Depends(current_user)]):
+def advisor_history(user: OptionalIdentity):
     if not user:
         raise ApiError(401, "unauthenticated", "Sign in to view saved chat history.")
     return {"sessions": _user_store(user).list_sessions()}
@@ -134,7 +114,7 @@ def advisor_history(user: Annotated[dict | None, Depends(current_user)]):
 async def ask_advisor(
     payload: ChatRequest,
     request: Request,
-    user: Annotated[dict | None, Depends(current_user)],
+    user: OptionalIdentity,
 ):
     host = request.client.host if request.client else "unknown"
     retry_after = rate_limiter.consume(host)

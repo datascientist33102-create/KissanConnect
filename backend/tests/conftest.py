@@ -1,14 +1,27 @@
 import os
 import sys
+import time
 from pathlib import Path
+from uuid import uuid4
 
+import httpx
 import pytest
+from dotenv import dotenv_values
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+BACKEND = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND))
+
+# Only the server address is taken from here. Tests create and drop their own database.
+DATABASE_SERVER = (
+    os.environ.get("TEST_DATABASE_URL")
+    or dotenv_values(BACKEND.parent / ".env").get("DATABASE_URL")
+    or ""
+)
 
 # Tests must never see the developer's real credentials. `load_dotenv` does not replace
 # variables that already exist, so blank values here win over the root .env file.
 for name in (
+    "DATABASE_URL",
     "OPENROUTER_API_KEY",
     "ANTHROPIC_API_KEY",
     "FIREBASE_PROJECT_ID",
@@ -26,12 +39,121 @@ os.environ["OPENROUTER_MODELS"] = "google/gemini-3.8-flash,deepseek/deepseek-v4-
 @pytest.fixture(autouse=True)
 def isolated_advisor(tmp_path, monkeypatch):
     """Each test gets its own guest database and a fresh rate limiter."""
+    from app.jobs import maintenance
     from app.routes import advisor
     from app.services.advisor_store import GuestDatabase
     from app.services.rate_limit import SlidingWindowRateLimiter
 
     database = GuestDatabase(tmp_path / "guests.sqlite3")
     monkeypatch.setattr(advisor, "guest_database", lambda: database)
+    monkeypatch.setattr(maintenance, "guest_database", lambda: database)
     monkeypatch.setattr("app.main.guest_database", lambda: database)
     monkeypatch.setattr(advisor, "rate_limiter", SlidingWindowRateLimiter(1000, 60_000))
     return database
+
+
+@pytest.fixture(scope="session")
+def test_engine():
+    """A migrated, throwaway database shared by the session."""
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.exc import OperationalError
+
+    from app.db.bootstrap import create_database, migrate
+
+    required = os.environ.get("REQUIRE_DATABASE") == "1"
+    if not DATABASE_SERVER:
+        if required:
+            pytest.fail("REQUIRE_DATABASE=1 but no database server is configured")
+        pytest.skip("no PostgreSQL configured")
+    url = make_url(DATABASE_SERVER).set(database=f"kissanconnect_test_{uuid4().hex[:12]}")
+    try:
+        create_database(url)
+    except OperationalError:
+        if required:
+            raise
+        pytest.skip("PostgreSQL is not running (.\\scripts\\db.ps1 start)")
+    engine = create_engine(url)
+    try:
+        migrate(url)
+        yield engine
+    finally:
+        engine.dispose()
+        admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+        with admin.connect() as connection:
+            connection.execute(text(f"DROP DATABASE IF EXISTS {url.database} WITH (FORCE)"))
+        admin.dispose()
+
+
+@pytest.fixture
+def db(test_engine, monkeypatch):
+    """A session on empty tables. Reference tables filled by migrations are kept."""
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session
+
+    from app.db import session as session_module
+    from app.db.models import Base
+
+    monkeypatch.setattr(session_module, "get_engine", lambda: test_engine)
+    tables = [
+        table.name for table in Base.metadata.sorted_tables if not table.info.get("reference")
+    ]
+    with test_engine.begin() as connection:
+        connection.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
+    with Session(test_engine, expire_on_commit=False) as session:
+        yield session
+
+
+class FakeAuth:
+    """Token "alice" signs in as uid "alice"; "alice:old" signed in an hour ago."""
+
+    def __init__(self):
+        self.deleted = []
+        self.revocation_checks = []
+        self.fail_delete = False
+
+    def verify(self, token, *, check_revoked=False):
+        from app.services.auth_provider import Identity, InvalidToken
+
+        self.revocation_checks.append(check_revoked)
+        uid, _, flag = token.partition(":")
+        if uid == "bad":
+            raise InvalidToken
+        signed_in = int(time.time()) - (3600 if flag == "old" else 10)
+        return Identity(uid, f"{uid}@example.com", signed_in)
+
+    def delete_user(self, uid):
+        if self.fail_delete:
+            raise RuntimeError("identity service down")
+        self.deleted.append(uid)
+
+
+@pytest.fixture
+def auth():
+    from app.dependencies import auth_provider
+    from app.main import app
+
+    fake = FakeAuth()
+    app.dependency_overrides[auth_provider] = lambda: fake
+    yield fake
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def call(auth):
+    """call("GET", "/path", user="alice", json=...) against the real app."""
+    import asyncio
+
+    from app.main import app
+
+    def send(method, path, user=None, **kwargs):
+        headers = {"Authorization": f"Bearer {user}"} if user else {}
+
+        async def run():
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                return await client.request(method, path, headers=headers, **kwargs)
+
+        return asyncio.run(run())
+
+    return send

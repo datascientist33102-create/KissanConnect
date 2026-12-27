@@ -1,0 +1,128 @@
+import logging
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.db.models import AuditLog, User
+from app.db.session import Db
+from app.dependencies import Auth, CurrentUser, RecentIdentity, load_user
+from app.errors import ApiError
+from app.services.advisor_store import FirestoreAdvisorStore
+from app.services.firebase import get_firestore
+from app.settings import settings
+
+logger = logging.getLogger("app.account")
+router = APIRouter(prefix="/api/v1/me", tags=["account"])
+
+
+def _text(limit: int):
+    return Annotated[str, StringConstraints(strip_whitespace=True, max_length=limit)] | None
+
+
+class AccountUpdate(BaseModel):
+    """Only fields present in the request change; null or blank clears a field."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    language: Literal["en", "ur"] | None = None
+    phone: Annotated[str, StringConstraints(pattern=r"^(\+?[0-9 -]{7,30})?$")] | None = None
+    fullName: _text(100) = None  # type: ignore[valid-type]
+    district: _text(80) = None  # type: ignore[valid-type]
+    village: _text(100) = None  # type: ignore[valid-type]
+    primaryCrop: _text(80) = None  # type: ignore[valid-type]
+    landAcres: Decimal | None = Field(default=None, ge=0, le=100_000, decimal_places=2)
+
+
+_PROFILE_COLUMNS = {
+    "fullName": "full_name",
+    "district": "district",
+    "village": "village",
+    "primaryCrop": "primary_crop",
+    "landAcres": "land_acres",
+}
+
+
+def account_json(user: User) -> dict:
+    profile = user.profile
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "phone": user.phone,
+        "language": user.language,
+        "role": user.role,
+        "createdAt": user.created_at.isoformat(),
+        "profile": {
+            "fullName": profile.full_name,
+            "district": profile.district,
+            "village": profile.village,
+            "primaryCrop": profile.primary_crop,
+            "landAcres": float(profile.land_acres) if profile.land_acres is not None else None,
+        },
+    }
+
+
+def _saved_chats(uid: str) -> FirestoreAdvisorStore | None:
+    firestore = get_firestore()
+    return (
+        FirestoreAdvisorStore(firestore, uid, settings.advisor_daily_limit) if firestore else None
+    )
+
+
+@router.get("")
+def read_account(user: CurrentUser):
+    return account_json(user)
+
+
+@router.patch("")
+def update_account(changes: AccountUpdate, user: CurrentUser, db: Db):
+    values = changes.model_dump(exclude_unset=True)
+    if "language" in values:
+        if values["language"] is None:
+            raise ApiError(422, "invalid_request", "Choose English or Urdu.")
+        user.language = values["language"]
+    if "phone" in values:
+        user.phone = values["phone"] or None
+    for name, column in _PROFILE_COLUMNS.items():
+        if name in values:
+            value = values[name]
+            setattr(user.profile, column, None if value == "" else value)
+    db.commit()
+    return account_json(user)
+
+
+@router.post("/export")
+def export_account(identity: RecentIdentity, db: Db):
+    """Everything stored about this person, as JSON."""
+    user = load_user(db, identity)
+    chats = _saved_chats(identity.uid)
+    data = {
+        "exportedAt": datetime.now(UTC).isoformat(),
+        "account": account_json(user),
+        "advisorChats": chats.list_sessions(limit=1000) if chats else [],
+    }
+    db.add(AuditLog(actor_id=user.id, action="account.export"))
+    db.commit()
+    return data
+
+
+@router.delete("", status_code=204)
+def delete_account(identity: RecentIdentity, provider: Auth, db: Db):
+    """Delete stored data first and the sign-in last, so a failure can simply be retried."""
+    user = load_user(db, identity)
+    chats = _saved_chats(identity.uid)
+    try:
+        if chats:
+            chats.delete_all()
+        db.add(AuditLog(actor_id=user.id, action="account.delete"))
+        db.delete(user)
+        db.flush()
+        provider.delete_user(identity.uid)
+    except Exception as exc:
+        logger.exception("account deletion failed")
+        raise ApiError(
+            503, "deletion_incomplete", "Your account could not be fully deleted. Please try again."
+        ) from exc
+    db.commit()

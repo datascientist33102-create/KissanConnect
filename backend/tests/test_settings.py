@@ -28,7 +28,9 @@ def test_free_router_is_development_only():
     free = replace(settings, openrouter_models=("openrouter/free",))
     validate_settings(replace(free, environment="development"))
     with pytest.raises(ValueError, match="openrouter/free"):
-        validate_settings(replace(free, environment="production"))
+        validate_settings(
+            replace(free, environment="production", database_url="postgresql+psycopg://x")
+        )
 
 
 def test_unknown_environment_is_rejected():
@@ -41,4 +43,16 @@ def test_example_file_is_valid_for_production():
     example = Path(__file__).resolve().parents[2] / ".env.example"
     values = dotenv_values(example)
     models = tuple(values["OPENROUTER_MODELS"].split(","))
-    validate_settings(replace(settings, environment="production", openrouter_models=models))
+    validate_settings(
+        replace(
+            settings,
+            environment="production",
+            openrouter_models=models,
+            database_url="postgresql+psycopg://x",
+        )
+    )
+
+
+def test_production_needs_a_database():
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        validate_settings(replace(settings, environment="production", database_url=None))

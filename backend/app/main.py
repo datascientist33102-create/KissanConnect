@@ -5,13 +5,16 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.db.session import database_ok
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
-from app.routes.advisor import guest_database
 from app.routes.advisor import router as advisor_router
+from app.routes.contact import router as contact_router
 from app.routes.mandi import router as mandi_router
+from app.routes.me import router as me_router
 from app.routes.weather import router as weather_router
+from app.services.advisor_store import guest_database
 from app.settings import Settings, settings
 
 logger = logging.getLogger("app.main")
@@ -41,7 +44,7 @@ def create_app(config: Settings = settings) -> FastAPI:
         CORSMiddleware,
         allow_origins=list(config.allowed_origins),
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["X-Request-ID", "Retry-After"],
     )
@@ -56,19 +59,24 @@ def create_app(config: Settings = settings) -> FastAPI:
     async def ready():
         """Readiness: required storage works. Optional features are reported, not required."""
         storage = await run_in_threadpool(_guest_storage_ok)
+        database = await run_in_threadpool(database_ok)
+        ok = storage and database
         checks = {
+            "database": database,
             "guestStorage": storage,
             "advisorProvider": bool(config.openrouter_api_key or config.anthropic_api_key),
             "firebase": bool(config.firebase_project_id),
         }
         return JSONResponse(
-            status_code=200 if storage else 503,
-            content={"ok": storage, "service": config.app_name, "checks": checks},
+            status_code=200 if ok else 503,
+            content={"ok": ok, "service": config.app_name, "checks": checks},
         )
 
     app.include_router(weather_router)
     app.include_router(mandi_router)
     app.include_router(advisor_router)
+    app.include_router(me_router)
+    app.include_router(contact_router)
     return app
 
 

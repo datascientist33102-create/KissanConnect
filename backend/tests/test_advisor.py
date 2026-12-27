@@ -185,9 +185,8 @@ class FakeUserStore:
 
 
 @pytest.fixture
-def signed_in(monkeypatch):
+def signed_in(monkeypatch, auth):
     store = FakeUserStore()
-    monkeypatch.setattr(advisor, "verify_id_token", lambda _token: {"uid": "u1"})
     monkeypatch.setattr(advisor, "_user_store", lambda _user: store)
     return store
 

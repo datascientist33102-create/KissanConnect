@@ -5,7 +5,6 @@ from pathlib import Path
 import httpx
 
 from app.main import app
-from app.routes.advisor import current_user
 from app.settings import settings
 
 
@@ -24,10 +23,6 @@ def test_health_is_available():
 def test_weather_rejects_unknown_city():
     response = asyncio.run(request("GET", "/api/weather", params={"district": "Unknown"}))
     assert response.status_code == 400
-
-
-def test_advisor_allows_guest_requests_without_authentication():
-    assert current_user(None) is None
 
 
 def test_guest_can_use_advisor_without_authentication(monkeypatch):
@@ -56,7 +51,7 @@ def test_guest_can_use_advisor_without_authentication(monkeypatch):
 
 
 def test_page_routes_are_separate_in_react_source():
-    source = Path(__file__).resolve().parents[2] / "frontend" / "src" / "main.jsx"
+    source = Path(__file__).resolve().parents[2] / "frontend" / "src" / "app" / "routes.tsx"
     text = source.read_text(encoding="utf-8")
     for route in ("mandi", "weather", "calculator", "advisor", "account", "contact"):
-        assert f'path="{route}"' in text
+        assert f'path: "{route}"' in text
