@@ -29,6 +29,7 @@ from app.routes.pest import report_json
 from app.services.admin import refuse_losing_last_admin
 from app.services.advisor_store import user_key
 from app.services.audit import record
+from app.services.checks import exported_checks
 from app.services.cotton import count_json
 from app.services.field_health import exported_observations
 from app.services.fields import field_json, own_fields
@@ -179,6 +180,7 @@ def export_account(identity: RecentIdentity, db: Db):
                 .order_by(TrapCount.counted_on, TrapCount.id)
             )
         ],
+        "fieldChecks": exported_checks(db, user),
         "surveys": exported_surveys(db, user),
         "riskOutlooks": _outlooks_json(db, user),
         "notificationDevices": [

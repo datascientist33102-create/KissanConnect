@@ -174,6 +174,7 @@
       "run_cotton_heat": "کپاس: گرمی اور نسلیں",
       "deliver_alerts": "الرٹ اور فون کی اطلاعات",
       "ingest_official_reports": "کیڑوں کی سرکاری رپورٹیں",
+      "compare_forecasts": "پیش گوئی کا کھیتوں سے موازنہ",
       "refresh_weather": "موسم"
     },
     "when": {
@@ -190,6 +191,7 @@
       "run_cotton_heat": "روزانہ 06:00 بجے",
       "deliver_alerts": "ہر 15 منٹ",
       "ingest_official_reports": "پیر تا بدھ 10:00 بجے",
+      "compare_forecasts": "جمعرات 11:00 بجے",
       "refresh_weather": "ہر 3 گھنٹے"
     }
   },

@@ -77,6 +77,7 @@ const ANSWERS = {
   "/v1/outlook?": { ...outlook([34, 66, 48]), sowing: { date: "2026-11-15", source: { name: "FAO", url: "https://fao.org/" }, status: "unchecked" } },
   "/v1/outlook/weather": weather(),
   "/v1/outlook/nights": NIGHTS,
+  "/v1/growth": { reason: "not_enough_fields", minFields: 10, weeks: [], source: { name: "Copernicus", url: "https://dataspace.copernicus.eu/" } },
   "/v1/official-alerts": { province: "punjab", updatedAt: null, preview: false, alerts: [] },
 };
 const mapOf = () => screen.findByRole("img", { name: /Map of districts/ });
@@ -197,6 +198,25 @@ test("an official alert is shown with its source", async () => {
   });
   expect(await screen.findByRole("heading", { name: "20-Dec-2026, All of Pakistan" })).toBeVisible();
   expect(screen.getByRole("link", { name: "Office" })).toHaveAttribute("href", "https://example.org/a");
+});
+
+test("crop growth is a line with a table, and a gap stays a gap", async () => {
+  const week = (from: string, greenness: number | null) => ({ from, to: "2026-12-27", greenness });
+  openPage(<Forecast />, {
+    ...ANSWERS,
+    "/v1/growth": { ...ANSWERS["/v1/growth"], reason: null, weeks: [week("2026-11-30", null), week("2026-12-07", 0.31), week("2026-12-14", null), week("2026-12-21", 0.52)] },
+  });
+  expect(await screen.findByText("Greenness went from 0.31 in the week from 7 Dec to 0.52 in the week from 21 Dec.")).toBeVisible();
+  const table = screen.getByRole("table", { name: "Mean greenness per week, Greenness, 0 to 1", hidden: true });
+  expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(4);
+  expect(within(table).getByRole("row", { name: "14 Dec No value", hidden: true })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Was the forecast right?" })).toHaveAttribute("href", "/accuracy");
+});
+
+test("too few fields give no chart and no number of fields", async () => {
+  openPage(<Forecast />, ANSWERS);
+  expect(await screen.findByText("There are not enough fields in this district for an average yet.")).toBeVisible();
+  expect(screen.queryByRole("img", { name: /Mean greenness/ })).toBeNull();
 });
 
 test("before the first run nothing is shown as low", async () => {

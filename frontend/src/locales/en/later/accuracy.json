@@ -1,0 +1,89 @@
+{
+  "title": "Was the forecast right?",
+  "intro": "We compare each forecast with what was found in the fields later. Good or bad, the result is shown here.",
+  "pest": "Pest or disease",
+  "season": "Season",
+  "preview": "The risk rules are a preview. No expert has approved them yet.",
+  "none": {
+    "title": "Nothing has been compared yet",
+    "body": "Every daily forecast is stored. Once a week it is compared with what farmers, experts and official reports found. The first result appears here after that.",
+    "help": "You can help: open your field and say whether you found the pest or not."
+  },
+  "toFarm": "Go to my farm",
+  "toForecast": "See the risk forecast",
+  "few": "Too few cases",
+  "cases": "Cases: {{n}}",
+  "fewHelp": "A result is given from {{min}} cases on.",
+  "percent": "{{value}}%",
+  "days": "{{value}} days",
+  "measures": {
+    "title": "What we measure",
+    "warnings": {
+      "title": "Right warnings",
+      "body": "Warnings that the farmer confirmed in the field, out of those that were answered. No answer is not counted."
+    },
+    "missed": {
+      "title": "Missed outbreaks",
+      "body": "District weeks in which the pest was found, but no warning came before."
+    },
+    "leadTime": {
+      "title": "Time to act",
+      "body": "Average time from the warning to the finding."
+    },
+    "brier": {
+      "title": "Error of the forecast",
+      "body": "The Brier score: 0 is perfect, lower is better.",
+      "reference": "Always giving the average rate would score {{value}}."
+    }
+  },
+  "chart": {
+    "title": "Forecast against reality",
+    "intro": "Each dot is one district in one week. A good forecast has its dots low on the left and high on the right.",
+    "source": "Compared with",
+    "official": "Official reports",
+    "farmers": "Farmers’ answers",
+    "says": "Weeks shown: {{n}}. The forecast reached Warning in {{warned}}, and the pest was found in {{right}} of these. It was also found in {{missed}} of the other {{rest}}.",
+    "empty": "No district and week can be shown yet.",
+    "hidden": "Weeks not shown, because fewer than {{min}} farmers answered: {{n}}.",
+    "x": "Highest forecast of the week, out of 100",
+    "yOfficial": "Places with the pest, %",
+    "yFarmers": "Farmers who found it, %",
+    "value": "{{place}}, {{week}}: forecast {{score}} of 100, found {{percent}}",
+    "table": "All weeks as a table",
+    "district": "District",
+    "week": "Week",
+    "weekName": "{{from}} to {{to}}",
+    "forecast": "Forecast, out of 100",
+    "level": "Level",
+    "officialShort": "Official, %",
+    "farmersShort": "Farmers, %",
+    "missing": "Not known",
+    "updated": "Compared on {{time}}.",
+    "sources": "Forecasts: our stored daily forecast. Findings: farmers’ answers, reports confirmed by an expert, and official reports of the"
+  },
+  "how": {
+    "title": "How we compare",
+    "items": {
+      "before": "Only a forecast made before the finding counts.",
+      "silence": "No answer never counts as “not found”.",
+      "once": "Each farmer counts once in a week, and each answer counts for one warning.",
+      "private": "Answers of fewer than {{min}} farmers in one district and week are never shown.",
+      "sample": "Farmers answer because they want to. Their answers are not a fair sample of all fields."
+    }
+  },
+  "past": {
+    "title": "A test on past weather, {{date}}",
+    "body": "This is a test, not a result from farmers’ fields. It compares the rules with two official weekly reports from Punjab, for the weeks ending {{first}} and {{second}}. It used measured weather instead of a forecast, so a real forecast would do a little worse.",
+    "verdict": "Two weeks are far too few to judge the rules. On these weeks they did no better than always giving the average rate.",
+    "table": "Results of the test on past weather",
+    "cases": "Cases",
+    "found": "Pest found",
+    "watch": "Watch or higher",
+    "watchRight": "Found in these",
+    "warning": "Warning or higher",
+    "brier": "Brier score",
+    "reference": "Average rate",
+    "source": "Rules {{version}}. Findings:",
+    "weather": "Weather:"
+  }
+}

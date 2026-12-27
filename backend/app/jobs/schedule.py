@@ -24,5 +24,8 @@ SCHEDULE: dict[str, BaseTrigger] = {
     "make_surveys": IntervalTrigger(minutes=5, timezone=TIMEZONE),
     "deliver_alerts": IntervalTrigger(minutes=15, timezone=TIMEZONE),
     "ingest_official_reports": CronTrigger(day_of_week="mon-wed", hour=10, timezone=TIMEZONE),
+    # After the days on which official reports arrive. An expert may approve them later: every
+    # run compares the weeks of the last year again.
+    "compare_forecasts": CronTrigger(day_of_week="thu", hour=11, timezone=TIMEZONE),
     "refresh_weather": IntervalTrigger(hours=3, timezone=TIMEZONE),
 }

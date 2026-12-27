@@ -13,6 +13,7 @@
     "title": "What we will not do",
     "body": "We do not diagnose a disease for certain, name pesticides or doses, or promise a yield or a price."
   },
+  "accuracy": "How often are we right?",
   "coverage": {
     "title": "What works where",
     "body": "We cover {{total}} districts in all provinces of Pakistan. They do not all have the same data.",

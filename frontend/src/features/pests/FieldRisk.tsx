@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LineChart from "../../components/LineChart";
-import { Button, Card, ErrorNotice, Notice, PhotoFigure, Section, Skeleton, type PhotoName } from "../../components/ui";
+import { Button, Card, ErrorNotice, Notice, PhotoFigure, Section, Skeleton, TextField, type PhotoName } from "../../components/ui";
 import { useFormat } from "../../lib/format";
-import { PEST_CATEGORIES, useAlerts, useFeedback } from "../alerts/useAlerts";
+import { PEST_CATEGORIES, useAlerts } from "../alerts/useAlerts";
 import RiskLevel from "./RiskLevel";
+import { useChecks, useSaveCheck } from "./useChecks";
 import { useLanguage, type Pest } from "./usePests";
 import { useFieldRisk, type Outlook, type OutlookDay, type PestOutlook } from "./useOutlook";
 
@@ -78,13 +79,18 @@ function WeekChart({ item, outlook, picked, onPick }: ChartProps) {
   );
 }
 
-/** "Found" and "not found" answer the newest alert for this pest. Without one there is nothing to judge. */
+const dayInPakistan = (time: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(time);
+
+/** "Found" and "not found" are always saved, and also answer the newest alert for this pest. */
 function Found({ pest, fieldId }: { pest: Pest; fieldId: string }) {
   const { t } = useTranslation("alerts");
   const language = useLanguage();
-  const feedback = useFeedback();
-  const [looked, setLooked] = useState<boolean>();
+  const format = useFormat();
+  const save = useSaveCheck(fieldId);
   const [now] = useState(Date.now);
+  const [note, setNote] = useState<string>();
+  const last = useChecks(fieldId).data?.find((check) => check.pest === pest.id);
+  const today = last?.date === dayInPakistan(now) ? last : undefined;
   const alert = useAlerts().data?.find(
     (item) =>
       item.field.id === fieldId &&
@@ -92,39 +98,62 @@ function Found({ pest, fieldId }: { pest: Pest; fieldId: string }) {
       PEST_CATEGORIES.includes(item.category) &&
       now - Date.parse(item.createdAt) < ALERT_COUNTS_FOR,
   );
-  const saved = alert?.feedback === "found_pest" ? true : alert?.feedback === "not_accurate" ? false : undefined;
-  const found = alert ? saved : looked;
 
-  function answer(value: boolean) {
-    if (alert) feedback.mutate({ id: alert.id, answer: value ? "found_pest" : "not_accurate" });
-    else setLooked(value);
+  /** The note belongs to the answer, so another answer starts without one. */
+  function answer(found: boolean, words = today?.found === found ? (today.note ?? "") : "") {
+    save.mutate(
+      { pest: pest.id, found, ...(alert && { alertId: alert.id }), ...(words && { note: words }) },
+      { onSuccess: () => setNote(undefined) },
+    );
   }
 
   return (
     <div className="risk-found">
+      {last && !today && (
+        <p className="risk-reason">{t(last.found ? "found.lastYes" : "found.lastNo", { day: format.day(last.date) })}</p>
+      )}
       <div className="actions" role="group" aria-label={t("found.label")}>
         {[true, false].map((value) => (
           <Button
             key={String(value)}
-            look={value && found === undefined ? "primary" : "soft"}
-            aria-pressed={found === value}
-            busy={feedback.isPending}
+            look={value && !today ? "primary" : "soft"}
+            aria-pressed={today?.found === value}
+            busy={save.isPending}
             onClick={() => answer(value)}
           >
             {t(value ? "found.yes" : "found.no")}
           </Button>
         ))}
       </div>
-      {feedback.isError && <ErrorNotice error={feedback.error} />}
+      {save.isError && <ErrorNotice error={save.error} />}
       <div role="status">
-        {found !== undefined && (
+        {today && (
           <Notice kind="success">
-            {found ? t("found.afterYes", { pest: pest.name[language] }) : t("found.afterNo")}{" "}
-            {saved !== undefined && t("feedback.thanks")}{" "}
-            {found && <a href="#report">{t("found.report")}</a>}
+            {today.found ? t("found.afterYes", { pest: pest.name[language] }) : t("found.afterNo")}{" "}
+            {t("feedback.thanks")} {today.found && <a href="#report">{t("found.report")}</a>}
           </Notice>
         )}
       </div>
+      {today && (
+        <form
+          className="risk-note"
+          onSubmit={(event) => {
+            event.preventDefault();
+            answer(today.found, (note ?? today.note ?? "").trim());
+          }}
+        >
+          <TextField
+            label={t("found.note")}
+            hint={t("found.noteHint")}
+            maxLength={300}
+            value={note ?? today.note ?? ""}
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <Button type="submit" look="soft" busy={save.isPending} disabled={note === undefined}>
+            {t("found.saveNote")}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

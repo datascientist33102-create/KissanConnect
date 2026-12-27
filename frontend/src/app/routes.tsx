@@ -60,6 +60,7 @@ const entries: Entry[] = [
   },
   { path: "alerts", title: "alerts", personal: true, load: () => import("../pages/Alerts/Alerts") },
   { path: "forecast", title: "forecast", words: "forecast", load: () => import("../pages/Forecast/Forecast") },
+  { path: "accuracy", title: "accuracy", words: "accuracy", load: () => import("../pages/Accuracy/Accuracy") },
   { path: "cotton", title: "cotton", words: "cotton", load: () => import("../pages/Cotton/Cotton") },
   { path: "survey", title: "survey", personal: true, words: "survey", load: () => import("../pages/Survey/Survey") },
   { path: "panel", load: () => import("../components/panel/PanelHome"), signedIn: true },

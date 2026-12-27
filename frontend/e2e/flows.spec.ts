@@ -327,3 +327,31 @@ test("a high trap count is saved, but sends no alert before an expert confirms t
   await page.getByRole("dialog").getByRole("button", { name: words.saved.delete }).click();
   await expect(page.getByText(words.saved.empty)).toBeVisible();
 });
+
+test("found or not found is saved on the server and can be changed the same day", async ({
+  page,
+  language,
+  texts,
+  farmer,
+}) => {
+  const { found } = texts.alerts;
+  const id = await addField(page, farmer);
+  await morningRun(page);
+  await page.goto(`/farm/${id}`);
+  const button = (name: string) => page.getByRole("button", { name, exact: true }).first();
+  await button(found.yes).click();
+  await expect(button(found.yes)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: found.report })).toBeVisible();
+  await page.getByLabel(found.note).fill("Near the canal");
+  await page.getByRole("button", { name: found.saveNote }).click();
+  await button(found.no).click();
+  await expect(button(found.no)).toHaveAttribute("aria-pressed", "true");
+  await checkPage(page, language);
+  await page.reload();
+  await expect(button(found.no)).toHaveAttribute("aria-pressed", "true");
+  const saved = await page.request.get(`/api/v1/fields/${id}/checks`, { headers: { Authorization: `Bearer ${farmer}` } });
+  const { checks } = await saved.json();
+  expect(checks).toHaveLength(1);
+  // The note belonged to the other answer.
+  expect(checks[0]).toMatchObject({ found: false, note: null });
+});

@@ -127,6 +127,11 @@
     "no": "I did not find it",
     "afterYes": "It can be {{pest}}. Show a sample to your extension officer before any treatment.",
     "afterNo": "Good. Look again later this week.",
-    "report": "Send a report with a photo"
+    "report": "Send a report with a photo",
+    "lastYes": "Your last answer, {{day}}: found.",
+    "lastNo": "Your last answer, {{day}}: not found.",
+    "note": "Note (optional)",
+    "noteHint": "For example where in the field. Only you can read it.",
+    "saveNote": "Save note"
   }
 }

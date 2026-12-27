@@ -5,14 +5,15 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import joinedload
 
-from app.db.models import Alert, AlertFeedback, User
+from app.db.models import Alert, User
 from app.db.session import Db
 from app.dependencies import CurrentUser
 from app.errors import ApiError
+from app.jobs.risk import today_in_pakistan
 from app.pest.texts import alert_text
+from app.services.checks import answer_alert
 
 router = APIRouter(prefix="/api/v1/alerts", tags=["alerts"])
 SHOWN = 100
@@ -81,12 +82,5 @@ def _own_alert(db: Db, user: User, alert_id: UUID) -> Alert:
 @router.post("/{alert_id}/feedback", status_code=204)
 def give_feedback(alert_id: UUID, feedback: Feedback, user: CurrentUser, db: Db):
     alert = _own_alert(db, user, alert_id)
-    db.execute(
-        insert(AlertFeedback)
-        .values(alert_id=alert.id, answer=feedback.answer)
-        .on_conflict_do_update(
-            index_elements=["alert_id"],
-            set_={"answer": feedback.answer, "updated_at": datetime.now(UTC)},
-        )
-    )
+    answer_alert(db, alert, feedback.answer, datetime.now(UTC), today_in_pakistan())
     db.commit()

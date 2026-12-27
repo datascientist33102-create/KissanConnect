@@ -1,0 +1,57 @@
+{
+  "source": "docs/BACKTEST.md",
+  "ranOn": "2026-12-28",
+  "ruleVersion": "wheat-0.1",
+  "weekEnds": [
+    "2026-01-21",
+    "2026-02-21"
+  ],
+  "findings": {
+    "name": "Pest Warning wing, Punjab",
+    "url": "https://agripunjab.punjab.gov.pk/"
+  },
+  "weather": {
+    "name": "Open-Meteo.com",
+    "url": "https://open-meteo.com/"
+  },
+  "pests": [
+    {
+      "id": "wheat_yellow_rust",
+      "name": {
+        "en": "Yellow rust",
+        "ur": "زرد کنگی"
+      },
+      "cases": 72,
+      "found": 13,
+      "watch": {
+        "flagged": 3,
+        "correct": 2
+      },
+      "warning": {
+        "flagged": 0,
+        "correct": 0
+      },
+      "brier": 0.154,
+      "reference": 0.148
+    },
+    {
+      "id": "wheat_aphid",
+      "name": {
+        "en": "Wheat aphid",
+        "ur": "گندم کا سست تیلا"
+      },
+      "cases": 72,
+      "found": 1,
+      "watch": {
+        "flagged": 33,
+        "correct": 1
+      },
+      "warning": {
+        "flagged": 0,
+        "correct": 0
+      },
+      "brier": 0.077,
+      "reference": 0.014
+    }
+  ]
+}

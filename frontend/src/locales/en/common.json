@@ -46,6 +46,7 @@
     "fieldDetail": "Field",
     "alerts": "Pest alerts",
     "forecast": "Risk forecast",
+    "accuracy": "Accuracy of the forecast",
     "cotton": "Pink bollworm on cotton",
     "survey": "Survey my field"
   },
@@ -134,15 +135,6 @@
     "gilgit-baltistan": "Gilgit-Baltistan",
     "azad-kashmir": "Azad Kashmir",
     "islamabad": "Islamabad"
-  },
-  "building": {
-    "title": "We are still building this",
-    "body": "Nothing is shown here until it works with real information.",
-    "home": "Go to the home page",
-    "forecast": "This page will show the pest risk of the next seven days for each district.",
-    "cotton": "This page will show when each generation of pink bollworm is expected.",
-    "survey": "Here you will be able to ask for a short report about your field, made from satellite pictures.",
-    "panel": "The parts of this panel will appear here one by one."
   },
   "panel": {
     "tabs": "Panel tabs",

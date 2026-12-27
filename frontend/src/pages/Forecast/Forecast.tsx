@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import DistrictOptions from "../../components/DistrictOptions";
 import { Button, ErrorNotice, Field, Notice, PageHeader, Section, Skeleton, Table } from "../../components/ui";
+import DistrictGrowth from "../../features/accuracy/DistrictGrowth";
 import DistrictMap, { MapKey } from "../../features/outlook/DistrictMap";
 import NightsChart from "../../features/outlook/NightsChart";
 import OfficialAlerts from "../../features/outlook/OfficialAlerts";
@@ -219,6 +220,11 @@ export default function Forecast() {
           {pestName ? t("week.title", { pest: pestName, place: nameOf(district) }) : t("week.titleAny", { place: nameOf(district) })}
         </h2>
         <RiskWeek district={district} crop={crop} pest={pest?.id} day={day} onDay={setChosenDay} />
+        <div className="actions">
+          <Link className="button button-soft" to="/accuracy">
+            {t("toAccuracy")}
+          </Link>
+        </div>
       </Section>
 
       <Section aria-labelledby="behind-title">
@@ -231,7 +237,11 @@ export default function Forecast() {
         <NightsChart district={district} />
       </Section>
 
-      <Section aria-labelledby="official-title">
+      <Section aria-labelledby="growth-title">
+        <DistrictGrowth district={district} place={nameOf(district)} crop={crop} />
+      </Section>
+
+      <Section quiet aria-labelledby="official-title">
         <OfficialAlerts province={list.find(({ id }) => id === district)?.province} />
       </Section>
     </div>

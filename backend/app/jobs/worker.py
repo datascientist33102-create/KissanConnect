@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app.db.models import JobRequest
 from app.db.session import new_session
+from app.jobs.accuracy import compare_forecasts
 from app.jobs.cotton import load_weather_history, run_cotton_heat
 from app.jobs.deliver import deliver_alerts
 from app.jobs.maintenance import purge_guest_chats, purge_orphan_pictures, refresh_weather
@@ -42,6 +43,7 @@ FUNCTIONS: dict[str, Job] = {
     "make_surveys": make_surveys,
     "deliver_alerts": deliver_alerts,
     "ingest_official_reports": ingest_official_reports,
+    "compare_forecasts": compare_forecasts,
     "refresh_weather": refresh_weather,
 }
 JOBS: dict[str, tuple[Job, BaseTrigger]] = {

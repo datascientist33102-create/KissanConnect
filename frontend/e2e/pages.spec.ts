@@ -16,6 +16,7 @@ const open = {
   privacy: "privacy",
   terms: "terms",
   forecast: "forecast",
+  accuracy: "accuracy",
   cotton: "cotton",
   survey: "survey",
   "no-such-page": "notFound",

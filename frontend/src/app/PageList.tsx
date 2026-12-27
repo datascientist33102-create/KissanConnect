@@ -12,7 +12,7 @@ export default function PageList({ unread = 0 }: { unread?: number }) {
   const { user } = useAuth();
   const groups: Record<string, Entry[]> = {
     farm: [page("myFarm", "/farm"), page("fieldNew", "/farm/new"), page("alerts"), page("survey")],
-    coming: [page("forecast"), page("cotton"), page("weather")],
+    coming: [page("forecast"), page("accuracy"), page("cotton"), page("weather")],
     decide: [page("advisor"), page("calculator"), page("mandi"), page("schemes"), page("community")],
     site: [
       ...(user ? [{ to: "/panel", title: "nav.panel" }, page("account")] : [page("signIn", "/sign-in")]),

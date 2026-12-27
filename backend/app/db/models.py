@@ -760,6 +760,67 @@ class AlertFeedback(Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
 
+class FieldCheck(Base):
+    """A farmer looked for one pest in one field on one day. It is no confirmed finding.
+
+    Every "found" and "not found" is here, also one given to an alert, so each counts once.
+    """
+
+    __tablename__ = "field_checks"
+    __table_args__ = (
+        UniqueConstraint("field_id", "pest", "checked_on", name="uq_field_checks_field_pest_day"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    alert_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("alerts.id", ondelete="SET NULL"), index=True
+    )
+    pest: Mapped[str] = mapped_column(String(40))
+    checked_on: Mapped[date]
+    found: Mapped[bool]
+    note: Mapped[str | None] = mapped_column(String(300))
+    # The moment of the present answer. A second answer on the same day replaces the first.
+    answered_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ForecastComparison(Base):
+    """What was forecast and what was found for one pest in one district and week.
+
+    The weekly job makes these rows. They hold numbers of farmers and warnings, never who.
+    """
+
+    __tablename__ = "forecast_comparisons"
+    __table_args__ = (
+        CheckConstraint("(score IS NULL) = (level IS NULL)", name="forecast"),
+        CheckConstraint("farmers_found BETWEEN 0 AND farmers", name="farmers"),
+        CheckConstraint(
+            "confirmed BETWEEN 0 AND answered AND answered <= warnings", name="warnings"
+        ),
+        Index("ix_forecast_comparisons_season", "pest", "season"),
+    )
+
+    pest: Mapped[str] = mapped_column(String(40), primary_key=True)
+    district_id: Mapped[str] = mapped_column(ForeignKey("districts.id"), primary_key=True)
+    week_start: Mapped[date] = mapped_column(primary_key=True)
+    week_end: Mapped[date]
+    season: Mapped[str] = mapped_column(String(7))
+    # The highest value of the week, forecast before it began. Empty: there was no forecast.
+    score: Mapped[int | None]
+    level: Mapped[str | None] = mapped_column(String(10))
+    rule_version: Mapped[str | None] = mapped_column(String(20))
+    official_pct: Mapped[float | None]
+    farmers: Mapped[int]  # different farmers who looked and answered
+    farmers_found: Mapped[int]
+    expert_confirmed: Mapped[bool]
+    warned: Mapped[bool]  # by the forecast or an alert, before the first finding
+    warnings: Mapped[int]
+    answered: Mapped[int]
+    confirmed: Mapped[int]
+    lead_days: Mapped[int]  # added up over the confirmed warnings
+    compared_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 REVIEW_STATES = "status IN ('pending','approved','rejected')"
 
 

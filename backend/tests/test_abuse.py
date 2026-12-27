@@ -15,10 +15,12 @@ from app.settings import settings
 # Everything else must refuse a visitor who is not signed in.
 PUBLIC = {
     "GET /api/health",
+    "GET /api/v1/accuracy",
     "GET /api/v1/cotton/heat",
     "GET /api/v1/districts",
     "GET /api/v1/districts/outlines",
     "GET /api/ready",
+    "GET /api/v1/growth",
     "GET /api/v1/mandi",
     "GET /api/v1/mandi/history",
     "GET /api/v1/official-alerts",

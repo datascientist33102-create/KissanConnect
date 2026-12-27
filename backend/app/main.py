@@ -11,9 +11,11 @@ from app.middleware import (
     RequestContextMiddleware,
     RequestLimitMiddleware,
 )
+from app.routes.accuracy import router as accuracy_router
 from app.routes.admin import router as admin_router
 from app.routes.advisor import router as advisor_router
 from app.routes.alerts import router as alerts_router
+from app.routes.checks import router as checks_router
 from app.routes.contact import router as contact_router
 from app.routes.cotton import router as cotton_router
 from app.routes.districts import router as districts_router
@@ -88,6 +90,8 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(pest_router)
     app.include_router(outlook_router)
     app.include_router(cotton_router)
+    app.include_router(checks_router)
+    app.include_router(accuracy_router)
     app.include_router(surveys_router)
     app.include_router(review_router)
     app.include_router(old_review_router)

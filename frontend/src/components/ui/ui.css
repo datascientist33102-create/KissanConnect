@@ -7,8 +7,9 @@
 .button-primary { background: var(--leaf); color: #fff; }
 .button-primary:hover:not(:disabled) { background: var(--leaf-dark); }
 .button-soft { border-color: var(--leaf); background: none; color: var(--leaf); }
-.button-soft:hover:not(:disabled) { background: #e3ecdf; }
-.button-soft[aria-pressed="true"] { background: var(--leaf); color: #fff; }
+.button-soft:hover:not(:disabled, [aria-pressed="true"]) { background: #e3ecdf; }
+/* No fade here: white words on a half pale button cannot be read. */
+.button-soft[aria-pressed="true"] { background: var(--leaf); color: #fff; transition: none; }
 .button-sun { background: var(--sun); color: var(--on-sun); }
 .button-sun:hover:not(:disabled) { background: #ffc25c; }
 .button-danger { border-color: var(--level-alert); background: none; color: var(--danger); }

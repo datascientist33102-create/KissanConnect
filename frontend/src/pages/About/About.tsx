@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { ErrorNotice, PageShell, PhotoFigure, Skeleton } from "../../components/ui";
 import { useDistricts, type SupportLevel } from "../../lib/district";
 import "./About.css";
@@ -56,6 +57,11 @@ export default function About() {
           </section>
         ))}
       </div>
+      <p className="about-accuracy">
+        <Link className="button button-soft" to="/accuracy">
+          {t("accuracy")}
+        </Link>
+      </p>
       <div className="columns">
         <Coverage />
         <section className="about-part">

@@ -12,6 +12,7 @@ test("the support levels are counted from the server's list", async () => {
   expect(screen.getByText(/^Preview, 3 districts:.*no expert has approved yet/)).toBeVisible();
   expect(screen.getByText(/^Basic, 1 districts:.*No pest risk/)).toBeVisible();
   expect(screen.queryByText(/^Full,/)).toBeNull();
+  expect(screen.getByRole("link", { name: "How often are we right?" })).toHaveAttribute("href", "/accuracy");
 });
 
 test("every source is credited", () => {
