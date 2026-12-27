@@ -20,8 +20,10 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = ["firebase_admin.*", "google.cloud.*", "apscheduler.*", "geoalchemy2.*", "shapely.*"]
+module = ["firebase_admin.*", "google.cloud.*", "apscheduler.*", "geoalchemy2.*", "shapely.*", "rasterio.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["network: talks to the real satellite source"]
+addopts = "-m 'not network'"

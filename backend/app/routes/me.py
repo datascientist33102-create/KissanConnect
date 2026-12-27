@@ -9,10 +9,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
 from app.db.models import AdvisorChat, AdvisorUsage, AuditLog, User
+from app.db.models import Field as FieldRow
 from app.db.session import Db
 from app.dependencies import Auth, CurrentUser, RecentIdentity, load_user
 from app.errors import ApiError
+from app.satellite.storage import delete_field_files
 from app.services.advisor_store import user_key
+from app.services.field_health import observations_json
 from app.services.fields import field_json, own_fields
 from app.services.legacy_firestore import delete_legacy_chats
 
@@ -115,7 +118,10 @@ def export_account(identity: RecentIdentity, db: Db):
     data = {
         "exportedAt": datetime.now(UTC).isoformat(),
         "account": account_json(user),
-        "fields": [field_json(field) for field in own_fields(db, user)],
+        "fields": [
+            {**field_json(field), "satellite": observations_json(db, field)}
+            for field in own_fields(db, user)
+        ],
         "advisorChats": _chats_json(db, user),
     }
     db.add(AuditLog(actor_id=user.id, action="account.export"))
@@ -127,6 +133,7 @@ def export_account(identity: RecentIdentity, db: Db):
 def delete_account(identity: RecentIdentity, provider: Auth, db: Db):
     """Delete stored data first and the sign-in last, so a failure can simply be retried."""
     user = load_user(db, identity)
+    field_ids = db.scalars(select(FieldRow.id).where(FieldRow.user_id == user.id)).all()
     try:
         delete_legacy_chats(identity.uid)
         db.execute(delete(AdvisorUsage).where(AdvisorUsage.client == user_key(user.id)))
@@ -140,3 +147,5 @@ def delete_account(identity: RecentIdentity, provider: Auth, db: Db):
             503, "deletion_incomplete", "Your account could not be fully deleted. Please try again."
         ) from exc
     db.commit()
+    for field_id in field_ids:
+        delete_field_files(field_id)

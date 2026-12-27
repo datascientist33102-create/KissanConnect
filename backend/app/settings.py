@@ -49,6 +49,11 @@ class Settings:
     firebase_project_id: str | None = configured_value("FIREBASE_PROJECT_ID")
     firebase_client_email: str | None = configured_value("FIREBASE_CLIENT_EMAIL")
     firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
+    # Pictures of fields and other files the server makes. Never inside the git repository.
+    data_dir: Path = Path(os.getenv("DATA_DIR") or PROJECT_ROOT / "data")
+    # Optional free keys for the fallback satellite source (dataspace.copernicus.eu).
+    cdse_s3_access_key: str | None = configured_value("CDSE_S3_ACCESS_KEY")
+    cdse_s3_secret_key: str | None = configured_value("CDSE_S3_SECRET_KEY")
     amis_url: str = os.getenv("AMIS_URL", "https://amis.pk/")
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
     advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))

@@ -2,18 +2,31 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from fastapi import APIRouter, Query
+from fastapi.responses import FileResponse
+from geoalchemy2.shape import to_shape
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import func, select
 
+from app.db.models import EvidenceAsset, FieldSeason
 from app.db.models import Field as FieldRow
-from app.db.models import FieldSeason
 from app.db.session import Db
 from app.dependencies import CurrentUser
 from app.errors import ApiError
+from app.satellite.storage import delete_field_files, field_folder
+from app.services.field_health import evidence_json, forget_images, health_json
 from app.services.fields import (
     MAX_CORNERS,
     MAX_FIELDS,
+    MAX_SEASON_DAYS,
+    MAX_SEASONS,
     MIN_SOWING_DATE,
     field_json,
     get_own_field,
@@ -73,6 +86,21 @@ class FieldChanges(SeasonInput):
     boundary: Boundary | None = None
 
 
+class PastSeason(Strict):
+    crop: Crop
+    sowingDate: date
+    endedOn: date
+
+    @model_validator(mode="after")
+    def sensible_dates(self) -> "PastSeason":
+        days = (self.endedOn - self.sowingDate).days
+        if self.sowingDate < MIN_SOWING_DATE or self.endedOn > datetime.now(UTC).date():
+            raise ValueError("A past season must lie between 2017 and today.")
+        if not 30 <= days <= MAX_SEASON_DAYS:
+            raise ValueError("A season lasts between one month and 18 months.")
+        return self
+
+
 class Estimate(Strict):
     """The calculator's inputs. The result is worked out again whenever it is shown."""
 
@@ -118,18 +146,25 @@ def read_field(field_id: UUID, user: CurrentUser, db: Db):
 def update_field(field_id: UUID, changes: FieldChanges, user: CurrentUser, db: Db):
     field = get_own_field(db, user, field_id)
     sent = changes.model_fields_set
+    moved = False
     if "name" in sent:
         field.name = changes.name
     if "notes" in sent:
         field.notes = changes.notes or None
     if "crop" in sent:
         field.season.crop = changes.crop
-    if "sowingDate" in sent:
+    if "sowingDate" in sent and field.season.sowing_date != changes.sowingDate:
+        field.season.images_checked_until = None
         field.season.sowing_date = changes.sowingDate
     if changes.boundary is not None:
         polygon = parse_boundary(changes.boundary.coordinates[0])
-        field.boundary, field.area_ha, field.district_id = locate(db, polygon)
+        if not polygon.equals(to_shape(field.boundary)):
+            field.boundary, field.area_ha, field.district_id = locate(db, polygon)
+            forget_images(db, field)
+            moved = True
     db.commit()
+    if moved:
+        delete_field_files(field_id)
     db.refresh(field)
     return field_json(field)
 
@@ -138,6 +173,7 @@ def update_field(field_id: UUID, changes: FieldChanges, user: CurrentUser, db: D
 def delete_field(field_id: UUID, user: CurrentUser, db: Db):
     db.delete(get_own_field(db, user, field_id))
     db.commit()
+    delete_field_files(field_id)
 
 
 @router.post("/{field_id}/seasons", status_code=201)
@@ -151,6 +187,60 @@ def start_season(field_id: UUID, payload: SeasonInput, user: CurrentUser, db: Db
     db.commit()
     db.expire(field)
     return field_json(field)
+
+
+@router.post("/{field_id}/past-seasons", status_code=201)
+def add_past_season(field_id: UUID, payload: PastSeason, user: CurrentUser, db: Db):
+    """An earlier season shows what is normal for this field."""
+    lock_account(db, user)
+    field = get_own_field(db, user, field_id)
+    if len(field.seasons) >= MAX_SEASONS:
+        raise ApiError(409, "too_many_seasons", f"You can save up to {MAX_SEASONS} seasons.")
+    for season in field.seasons:
+        begins = season.sowing_date or season.created_at.date()
+        if payload.sowingDate <= (season.ended_on or date.max) and begins <= payload.endedOn:
+            raise ApiError(409, "season_overlap", "These dates overlap another season.")
+    db.add(
+        FieldSeason(
+            field_id=field.id,
+            crop=payload.crop,
+            sowing_date=payload.sowingDate,
+            ended_on=payload.endedOn,
+        )
+    )
+    db.commit()
+    db.expire(field)
+    return field_json(field)
+
+
+@router.get("/{field_id}/health")
+def read_health(field_id: UUID, user: CurrentUser, db: Db):
+    return health_json(db, get_own_field(db, user, field_id))
+
+
+@router.get("/{field_id}/evidence")
+def list_evidence(
+    field_id: UUID,
+    user: CurrentUser,
+    db: Db,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+):
+    return evidence_json(db, get_own_field(db, user, field_id), start, end)
+
+
+@router.get("/{field_id}/evidence/{asset_id}", response_class=FileResponse)
+def read_picture(field_id: UUID, asset_id: UUID, user: CurrentUser, db: Db):
+    get_own_field(db, user, field_id)
+    asset = db.get(EvidenceAsset, asset_id)
+    if asset is None or asset.field_id != field_id:
+        raise ApiError(404, "not_found", "This picture was not found.")
+    path = field_folder(field_id) / asset.filename
+    if not path.is_file():
+        raise ApiError(404, "not_found", "This picture was not found.")
+    return FileResponse(
+        path, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"}
+    )
 
 
 @router.put("/{field_id}/estimate", status_code=204)

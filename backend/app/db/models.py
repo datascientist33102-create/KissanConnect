@@ -269,7 +269,9 @@ class Field(Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     seasons: Mapped[list["FieldSeason"]] = relationship(
-        order_by="FieldSeason.id.desc()", passive_deletes=True, back_populates="field"
+        order_by="FieldSeason.ended_on.desc().nulls_first()",
+        passive_deletes=True,
+        back_populates="field",
     )
 
     @property
@@ -294,7 +296,65 @@ class FieldSeason(Base):
     crop: Mapped[str] = mapped_column(String(20))
     sowing_date: Mapped[date | None]
     ended_on: Mapped[date | None]
+    # Satellite images up to this day are stored. Empty means none have been looked for yet.
+    images_checked_until: Mapped[date | None]
     estimate: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     field: Mapped[Field] = relationship(back_populates="seasons")
+
+
+class SatelliteScene(Base):
+    __tablename__ = "satellite_scenes"
+
+    id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    provider: Mapped[str] = mapped_column(String(40))
+    tile: Mapped[str] = mapped_column(String(10))
+    acquired_at: Mapped[datetime] = mapped_column(index=True)
+    cloud_pct: Mapped[float]
+
+
+class FieldObservation(Base):
+    """What one satellite pass saw of one field. Too cloudy passes have no index values."""
+
+    __tablename__ = "field_observations"
+    __table_args__ = (
+        UniqueConstraint("field_id", "day", name="uq_field_observations_field_day"),
+        CheckConstraint("valid_fraction BETWEEN 0 AND 1", name="valid_fraction"),
+        CheckConstraint("(ndvi IS NULL) = (stats IS NULL)", name="complete"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    scene_id: Mapped[str] = mapped_column(ForeignKey("satellite_scenes.id"))
+    day: Mapped[date]
+    valid_fraction: Mapped[float]
+    ndvi: Mapped[float | None]
+    ndre: Mapped[float | None]
+    ndmi: Mapped[float | None]
+    # Mean, spread and 10/90 percentiles of each index over the field.
+    stats: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+
+    scene: Mapped[SatelliteScene] = relationship()
+
+
+class EvidenceAsset(Base):
+    """A picture of a field on disk, at data/chips/<field>/<day>_<kind>.png."""
+
+    __tablename__ = "evidence_assets"
+    __table_args__ = (
+        UniqueConstraint("field_id", "day", "kind", name="uq_evidence_assets_field_day_kind"),
+        CheckConstraint("kind IN ('rgb','ndvi')", name="kind"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    scene_id: Mapped[str] = mapped_column(ForeignKey("satellite_scenes.id"))
+    day: Mapped[date]
+    kind: Mapped[str] = mapped_column(String(8))
+
+    scene: Mapped[SatelliteScene] = relationship()
+
+    @property
+    def filename(self) -> str:
+        return f"{self.day.isoformat()}_{self.kind}.png"

@@ -11,3 +11,4 @@ geoalchemy2==0.21.0
 apscheduler==3.11.4
 shapely==2.2.0
 tzdata>=2025.2
+numpy==2.5.5

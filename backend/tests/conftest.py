@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -28,10 +29,13 @@ for name in (
     "FIREBASE_CLIENT_EMAIL",
     "FIREBASE_PRIVATE_KEY",
     "TURNSTILE_SECRET_KEY",
+    "CDSE_S3_ACCESS_KEY",
+    "CDSE_S3_SECRET_KEY",
     "GOOGLE_APPLICATION_CREDENTIALS",
     "GOOGLE_CLOUD_PROJECT",
 ):
     os.environ[name] = ""
+os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="kissanconnect-test-")
 os.environ["APP_ENV"] = "development"
 os.environ["OPENROUTER_MODELS"] = "google/gemini-3.8-flash,deepseek/deepseek-v4-flash"
 

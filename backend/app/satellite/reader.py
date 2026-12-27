@@ -1,0 +1,177 @@
+"""Read the few pixels around a field out of a scene, and summarise them."""
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+
+import numpy as np
+import rasterio
+from numpy.typing import NDArray
+from rasterio.features import rasterize
+from rasterio.transform import from_origin
+from rasterio.warp import transform_geom
+from rasterio.windows import Window
+from shapely.geometry import mapping, shape
+from shapely.geometry.base import BaseGeometry
+
+from app.satellite.catalog import Band, Scene
+
+GDAL_OPTIONS = {
+    "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+    # Give up on a stalled transfer, not on a slow one: one block is over a megabyte.
+    "GDAL_HTTP_LOW_SPEED_LIMIT": "1000",
+    "GDAL_HTTP_LOW_SPEED_TIME": "30",
+    "GDAL_HTTP_CONNECTTIMEOUT": "10",
+    "GDAL_HTTP_MAX_RETRY": "3",
+    "GDAL_HTTP_RETRY_DELAY": "1",
+}
+PIXEL_M = 10
+MARGIN_M = 80
+MIN_VIEW_M = 400
+# Scene classification: 4 vegetation, 5 bare soil. Everything else is cloud, shadow, haze,
+# snow, water or unknown.
+CLEAR_CLASSES = (4, 5)
+MIN_PIXELS = 5
+# With less of the field in view, an average would describe the gaps between clouds.
+MIN_VALID_FRACTION = 0.6
+Array = NDArray[np.float64]
+
+
+@dataclass(frozen=True)
+class View:
+    """A square of 10 m pixels around one field, in the scene's own map projection."""
+
+    left: float
+    top: float
+    size: int
+    outline: BaseGeometry
+
+    @property
+    def transform(self) -> rasterio.Affine:
+        return from_origin(self.left, self.top, PIXEL_M, PIXEL_M)
+
+
+@dataclass(frozen=True)
+class FieldPixels:
+    """`indices` is empty when too little of the field was clear, `visual` when not asked for."""
+
+    view: View
+    inside: NDArray[np.bool_]
+    clear: NDArray[np.bool_]
+    indices: dict[str, Array]
+    visual: NDArray[np.uint8] | None = None
+
+    @property
+    def valid_fraction(self) -> float:
+        return float((self.inside & self.clear).sum() / self.inside.sum())
+
+    def statistics(self) -> dict[str, dict[str, float]] | None:
+        """Mean, spread and percentiles of each index over the field's clear pixels."""
+        result = {}
+        for name, image in self.indices.items():
+            values = image[self.inside & self.clear]
+            values = values[np.isfinite(values)]
+            if values.size < MIN_PIXELS:
+                return None
+            p10, p90 = np.percentile(values, (10, 90))
+            numbers = {"mean": values.mean(), "std": values.std(), "p10": p10, "p90": p90}
+            result[name] = {key: round(float(value), 4) for key, value in numbers.items()}
+        return result or None
+
+
+def view_of(polygon: BaseGeometry, crs: rasterio.crs.CRS) -> View:
+    outline = shape(transform_geom("EPSG:4326", crs, mapping(polygon)))
+    left, bottom, right, top = outline.bounds
+    side = max(right - left, top - bottom) + 2 * MARGIN_M
+    # Whole 20 m steps, so that 10 m and 20 m bands line up exactly.
+    size = 2 * math.ceil(max(side, MIN_VIEW_M) / 20)
+    half = size * PIXEL_M / 2
+    return View(
+        left=math.floor(((left + right) / 2 - half) / 20) * 20,
+        top=math.ceil(((top + bottom) / 2 + half) / 20) * 20,
+        size=size,
+        outline=outline,
+    )
+
+
+def _read(dataset: rasterio.DatasetReader, view: View) -> NDArray:
+    """Read a view as 10 m pixels. Parts beyond the edge of the tile are 0, meaning no data."""
+    step = round(dataset.res[0] / PIXEL_M)
+    count = view.size // step
+    column = round((view.left - dataset.bounds.left) / dataset.res[0])
+    row = round((dataset.bounds.top - view.top) / dataset.res[1])
+    result = np.zeros((dataset.count, count, count), dtype=dataset.dtypes[0])
+    first_row, last_row = max(row, 0), min(row + count, dataset.height)
+    first_column, last_column = max(column, 0), min(column + count, dataset.width)
+    if first_row < last_row and first_column < last_column:
+        window = Window(first_column, first_row, last_column - first_column, last_row - first_row)
+        result[
+            :, first_row - row : last_row - row, first_column - column : last_column - column
+        ] = dataset.read(window=window)
+    return result.repeat(step, axis=1).repeat(step, axis=2)
+
+
+def _ratio(a: Array, b: Array) -> Array:
+    """(a - b) / (a + b), or NaN where there is no light to compare."""
+    total = a + b
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(total > 0, (a - b) / total, np.nan)
+
+
+def _mask(view: View) -> NDArray[np.bool_]:
+    area = [(view.outline, 1)]
+    grid = {"out_shape": (view.size, view.size), "transform": view.transform}
+    inside = rasterize(area, **grid).astype(bool)
+    if inside.sum() < MIN_PIXELS:  # a narrow strip may contain few pixel centres
+        inside = rasterize(area, all_touched=True, **grid).astype(bool)
+    return inside
+
+
+def _read_band(band: Band, views: Sequence[View]) -> list[Array]:
+    with rasterio.open(band.href) as dataset:
+        raw = [_read(dataset, view)[0] for view in views]
+    return [
+        np.where(pixels == 0, np.nan, (pixels * band.scale + band.offset).clip(min=0))
+        for pixels in raw
+    ]
+
+
+def read_fields(
+    scene: Scene, polygons: Sequence[BaseGeometry], pictures: bool = True
+) -> list[FieldPixels]:
+    """Open the scene once and read every field in it.
+
+    The cloud map is tiny and the other layers are not, so it is read first and the rest is
+    only fetched for fields that are in clear view.
+    """
+    with rasterio.Env(**GDAL_OPTIONS, **scene.gdal_options):
+        with rasterio.open(scene.bands["scl"].href) as dataset:
+            views = [view_of(polygon, dataset.crs) for polygon in polygons]
+            classes = [_read(dataset, view)[0] for view in views]
+        results = [
+            FieldPixels(view, _mask(view), np.isin(image, CLEAR_CLASSES), {})
+            for view, image in zip(views, classes, strict=True)
+        ]
+        in_view = [i for i, item in enumerate(results) if item.valid_fraction >= MIN_VALID_FRACTION]
+        if not in_view:
+            return results
+        views = [views[i] for i in in_view]
+        red, nir, rededge, nir_narrow, swir = (
+            _read_band(scene.bands[name], views)
+            for name in ("red", "nir", "rededge1", "nir08", "swir16")
+        )
+        visual: list[NDArray] = []
+        if pictures:
+            with rasterio.open(scene.bands["visual"].href) as dataset:
+                visual = [_read(dataset, view) for view in views]
+    for position, i in enumerate(in_view):
+        results[i] = replace(
+            results[i],
+            indices={
+                "ndvi": _ratio(nir[position], red[position]),
+                "ndre": _ratio(nir_narrow[position], rededge[position]),
+                "ndmi": _ratio(nir[position], swir[position]),
+            },
+            visual=visual[position] if pictures else None,
+        )
+    return results

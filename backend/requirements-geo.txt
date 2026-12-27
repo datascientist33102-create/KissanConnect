@@ -1,0 +1,5 @@
+# Only the background worker needs these: it reads satellite images. The API does not.
+-r requirements.txt
+rasterio==1.5.2
+pystac-client==0.9.1
+pillow==13.0.0

@@ -20,6 +20,8 @@ MAX_CORNERS = 200
 # The boundary map is approximate, so do not reject farms right on the province's edge.
 EDGE_TOLERANCE_M = 3000
 ACRES_PER_HECTARE = 2.47105
+MAX_SEASONS = 20
+MAX_SEASON_DAYS = 550  # sugarcane can stand for 18 months
 MIN_SOWING_DATE = date(2017, 1, 1)
 
 
@@ -99,6 +101,9 @@ def field_json(field: Field) -> dict:
                 "sowingDate": season.sowing_date.isoformat() if season.sowing_date else None,
                 "endedOn": season.ended_on.isoformat() if season.ended_on else None,
                 "estimate": season.estimate,
+                "imagesCheckedUntil": (
+                    season.images_checked_until.isoformat() if season.images_checked_until else None
+                ),
             }
             for season in field.seasons
         ],

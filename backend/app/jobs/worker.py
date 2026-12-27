@@ -10,15 +10,20 @@ from apscheduler.triggers.base import BaseTrigger
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from app.jobs.maintenance import purge_guest_chats, refresh_weather
+from app.jobs.maintenance import purge_guest_chats, purge_orphan_pictures, refresh_weather
 from app.jobs.runner import Job, close_interrupted_runs, run_job
+from app.jobs.satellite import ingest_new_fields, ingest_satellite
 from app.logging_config import configure_logging
 from app.services.market import ingest_mandi
 
 TIMEZONE = "Asia/Karachi"
 JOBS: dict[str, tuple[Job, BaseTrigger]] = {
     "purge_guest_chats": (purge_guest_chats, IntervalTrigger(hours=1, timezone=TIMEZONE)),
+    "purge_orphan_pictures": (purge_orphan_pictures, CronTrigger(hour=3, timezone=TIMEZONE)),
     "ingest_mandi": (ingest_mandi, CronTrigger(hour=18, timezone=TIMEZONE)),
+    # Each day's images are published in the afternoon, Pakistan time.
+    "ingest_satellite": (ingest_satellite, CronTrigger(hour="15,21", timezone=TIMEZONE)),
+    "ingest_new_fields": (ingest_new_fields, IntervalTrigger(minutes=5, timezone=TIMEZONE)),
     "refresh_weather": (refresh_weather, IntervalTrigger(hours=3, timezone=TIMEZONE)),
 }
 
