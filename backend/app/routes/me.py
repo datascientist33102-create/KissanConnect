@@ -5,14 +5,15 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy import delete, select
+from sqlalchemy.orm import selectinload
 
-from app.db.models import AuditLog, User
+from app.db.models import AdvisorChat, AdvisorUsage, AuditLog, User
 from app.db.session import Db
 from app.dependencies import Auth, CurrentUser, RecentIdentity, load_user
 from app.errors import ApiError
-from app.services.advisor_store import FirestoreAdvisorStore
-from app.services.firebase import get_firestore
-from app.settings import settings
+from app.services.advisor_store import user_key
+from app.services.legacy_firestore import delete_legacy_chats
 
 logger = logging.getLogger("app.account")
 router = APIRouter(prefix="/api/v1/me", tags=["account"])
@@ -64,11 +65,24 @@ def account_json(user: User) -> dict:
     }
 
 
-def _saved_chats(uid: str) -> FirestoreAdvisorStore | None:
-    firestore = get_firestore()
-    return (
-        FirestoreAdvisorStore(firestore, uid, settings.advisor_daily_limit) if firestore else None
+def _chats_json(db: Db, user: User) -> list[dict]:
+    chats = db.scalars(
+        select(AdvisorChat)
+        .where(AdvisorChat.user_id == user.id)
+        .options(selectinload(AdvisorChat.messages))
+        .order_by(AdvisorChat.updated_at.desc())
     )
+    return [
+        {
+            "sessionId": str(chat.session_id),
+            "updatedAt": chat.updated_at.isoformat(),
+            "messages": [
+                {"role": m.role, "content": m.content, "at": m.created_at.isoformat()}
+                for m in chat.messages
+            ],
+        }
+        for chat in chats
+    ]
 
 
 @router.get("")
@@ -97,11 +111,10 @@ def update_account(changes: AccountUpdate, user: CurrentUser, db: Db):
 def export_account(identity: RecentIdentity, db: Db):
     """Everything stored about this person, as JSON."""
     user = load_user(db, identity)
-    chats = _saved_chats(identity.uid)
     data = {
         "exportedAt": datetime.now(UTC).isoformat(),
         "account": account_json(user),
-        "advisorChats": chats.list_sessions(limit=1000) if chats else [],
+        "advisorChats": _chats_json(db, user),
     }
     db.add(AuditLog(actor_id=user.id, action="account.export"))
     db.commit()
@@ -112,10 +125,9 @@ def export_account(identity: RecentIdentity, db: Db):
 def delete_account(identity: RecentIdentity, provider: Auth, db: Db):
     """Delete stored data first and the sign-in last, so a failure can simply be retried."""
     user = load_user(db, identity)
-    chats = _saved_chats(identity.uid)
     try:
-        if chats:
-            chats.delete_all()
+        delete_legacy_chats(identity.uid)
+        db.execute(delete(AdvisorUsage).where(AdvisorUsage.client == user_key(user.id)))
         db.add(AuditLog(actor_id=user.id, action="account.delete"))
         db.delete(user)
         db.flush()

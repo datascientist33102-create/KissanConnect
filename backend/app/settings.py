@@ -53,9 +53,6 @@ class Settings:
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
     advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))
     advisor_guest_total_daily_limit: int = int(os.getenv("ADVISOR_GUEST_TOTAL_DAILY_LIMIT", "300"))
-    advisor_store_path: Path = PROJECT_ROOT / os.getenv(
-        "ADVISOR_STORE_PATH", "data/advisor-guests.sqlite3"
-    )
     turnstile_secret_key: str | None = configured_value("TURNSTILE_SECRET_KEY")
     rate_limit_max: int = int(os.getenv("RATE_LIMIT_MAX", "20"))
     rate_limit_window_ms: int = int(os.getenv("RATE_LIMIT_WINDOW_MS", "900000"))

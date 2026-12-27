@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../app/auth";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 type Access = { guestsAllowed: boolean; captchaRequired: boolean };
@@ -9,12 +9,8 @@ type Access = { guestsAllowed: boolean; captchaRequired: boolean };
 const GUEST_HISTORY_KEY = "kc-chat-guest-history";
 const SESSION_KEY = "kc-chat-session";
 
-function getSessionId() {
-  let id = sessionStorage.getItem(SESSION_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    sessionStorage.setItem(SESSION_KEY, id);
-  }
+function startSession(id: string = crypto.randomUUID()) {
+  sessionStorage.setItem(SESSION_KEY, id);
   return id;
 }
 
@@ -30,7 +26,8 @@ function getGuestHistory(): ChatMessage[] {
 
 export function useAdvisorChat(enabled = true) {
   const { user } = useAuth();
-  const [sessionId] = useState(getSessionId);
+  const client = useQueryClient();
+  const [sessionId, setSessionId] = useState(() => sessionStorage.getItem(SESSION_KEY) ?? startSession());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -55,17 +52,15 @@ export function useAdvisorChat(enabled = true) {
     user
       .getIdToken()
       .then((token) =>
-        api<{ sessions: { sessionId: string; messages: ChatMessage[] }[] }>("/advisor/history", {
-          token,
-        }),
+        api<{ messages: ChatMessage[] }>(`/advisor/history/${sessionId}`, { token }),
       )
-      .then(({ sessions }) => {
-        const saved = sessions.find((item) => item.sessionId === sessionId);
+      .then((saved) => {
         // Do not overwrite a question asked while the history was loading.
-        if (active) setMessages((now) => (now.length ? now : (saved?.messages ?? [])));
+        if (active) setMessages((now) => (now.length ? now : saved.messages));
       })
       .catch((failure: unknown) => {
-        if (active) setError(failure);
+        const isNewChat = failure instanceof ApiError && failure.status === 404;
+        if (active && !isNewChat) setError(failure);
       });
     return () => {
       active = false;
@@ -97,7 +92,8 @@ export function useAdvisorChat(enabled = true) {
         });
         const complete = [...withQuestion, { role: "assistant" as const, content: response.answer }];
         setMessages(complete);
-        if (!user) sessionStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(complete.slice(-8)));
+        if (user) void client.invalidateQueries({ queryKey: ["advisor-chats"] });
+        else sessionStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(complete.slice(-8)));
         return true;
       } catch (failure) {
         // The question stays in the input box, so do not also leave it in the chat.
@@ -113,10 +109,20 @@ export function useAdvisorChat(enabled = true) {
         }
       }
     },
-    [blocked, captchaRequired, captchaToken, loading, messages, sessionId, user],
+    [blocked, captchaRequired, captchaToken, client, loading, messages, sessionId, user],
   );
 
+  /** Without an ID this starts a new, empty chat. */
+  const openChat = useCallback((id?: string) => {
+    sessionStorage.removeItem(GUEST_HISTORY_KEY);
+    setMessages([]);
+    setError(null);
+    setSessionId(startSession(id));
+  }, []);
+
   return {
+    sessionId,
+    openChat,
     messages,
     loading,
     error,

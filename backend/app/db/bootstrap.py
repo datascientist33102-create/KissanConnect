@@ -10,6 +10,8 @@ from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, make_url
 
+from app.db.reference import load_schemes
+from app.db.session import new_session
 from app.settings import settings
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -42,4 +44,7 @@ if __name__ == "__main__":
     database_url = make_url(settings.database_url)
     create_database(database_url)
     migrate(database_url)
+    with new_session() as session:
+        load_schemes(session)
+        session.commit()
     print(f"Database '{database_url.database}' is ready.")

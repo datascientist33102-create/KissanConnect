@@ -10,7 +10,7 @@ if (-not (Test-Path (Join-Path $root "frontend\node_modules"))) {
 
 $groups = [ordered]@{
     "tests" = @(
-        @("pytest", "backend", $python, @("-m", "pytest", "-q")),
+        @("pytest", "backend", $python, @("-m", "pytest", "-q", "-n", "4")),
         @("brand spelling", ".", $python, @("scripts\check_brand.py"))
     )
     "static" = @(

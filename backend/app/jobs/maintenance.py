@@ -4,12 +4,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import District, WeatherCell
-from app.services.advisor_store import guest_database
+from app.services.advisor_store import purge
 from app.services.weather import WeatherUnavailable, cell_for, refresh_cell
 
 
-def purge_guest_chats(_session: Session) -> dict[str, Any]:
-    return {"deleted": guest_database().purge_sessions()}
+def purge_guest_chats(session: Session) -> dict[str, Any]:
+    return {"deleted": purge(session)}
 
 
 def refresh_weather(session: Session) -> dict[str, Any]:

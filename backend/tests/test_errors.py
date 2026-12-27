@@ -69,15 +69,11 @@ def test_ready_reports_checks_and_fails_when_storage_is_down(monkeypatch):
     assert body["ok"] is True
     assert body["checks"] == {
         "database": True,
-        "guestStorage": True,
         "advisorProvider": False,
         "firebase": False,
     }
 
-    def broken():
-        raise OSError("C:/secret/path")
-
-    monkeypatch.setattr("app.main.guest_database", broken)
+    monkeypatch.setattr("app.main.database_ok", lambda: False)
     response = get(app, "/api/ready")
     assert response.status_code == 503
-    assert "secret" not in response.text
+    assert response.json()["checks"]["database"] is False

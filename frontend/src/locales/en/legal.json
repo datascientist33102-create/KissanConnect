@@ -9,7 +9,7 @@
     },
     "advisor": {
       "title": "Advisor questions",
-      "body": "Your question and the recent chat go to an approved AI model through OpenRouter, or to Anthropic as a backup. These companies are outside Pakistan. Guest chats are deleted from our server after about a day. If you sign in, recent chats are saved until you delete your account. Do not write passwords or bank details."
+      "body": "Your question and the recent chat go to an approved AI model through OpenRouter, or to Anthropic as a backup. These companies are outside Pakistan. Guest chats are deleted from our server after about a day. If you sign in, chats are saved until you delete them or your account. Do not write passwords or bank details."
     },
     "location": {
       "title": "Location",

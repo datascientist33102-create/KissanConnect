@@ -4,18 +4,15 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 
 from app.ai.guardrails import RETRY_RULE, find_violations, safe_fallback
-from app.dependencies import OptionalIdentity
+from app.db.models import AdvisorChat, AdvisorMessage, User
+from app.db.session import Db, new_session
+from app.dependencies import CurrentUser, OptionalIdentity, load_user
 from app.errors import ApiError
-from app.services.advisor_store import (
-    AdvisorStore,
-    FirestoreAdvisorStore,
-    GuestAdvisorStore,
-    guest_database,
-)
+from app.services.advisor_store import AdvisorStore, client_network
 from app.services.auth_provider import Identity
-from app.services.firebase import get_firestore
 from app.services.openrouter import AdvisorProviderError, complete_chat
 from app.services.rate_limit import SlidingWindowRateLimiter
 from app.services.turnstile import TurnstileUnavailable, verify_turnstile
@@ -45,20 +42,14 @@ class ChatRequest(BaseModel):
     turnstileToken: str | None = Field(default=None, max_length=2048)
 
 
-def _user_store(user: Identity) -> FirestoreAdvisorStore:
-    db = get_firestore()
-    if not db:
-        raise ApiError(503, "storage_unavailable", "Saved chat is not available right now.")
-    return FirestoreAdvisorStore(db, user.uid, settings.advisor_daily_limit)
-
-
-def _guest_store(host: str) -> GuestAdvisorStore:
-    return GuestAdvisorStore(
-        guest_database(),
-        host,
-        settings.advisor_guest_daily_limit,
-        settings.advisor_guest_total_daily_limit,
-    )
+def _open_store(identity: Identity | None, host: str) -> AdvisorStore:
+    if identity is None:
+        return AdvisorStore.for_guest(
+            host, settings.advisor_guest_daily_limit, settings.advisor_guest_total_daily_limit
+        )
+    with new_session() as db:
+        user = load_user(db, identity)
+    return AdvisorStore.for_user(user.id, settings.advisor_daily_limit)
 
 
 async def _check_guest(token: str | None, host: str) -> None:
@@ -104,10 +95,50 @@ def advisor_config():
 
 
 @router.get("/history")
-def advisor_history(user: OptionalIdentity):
-    if not user:
-        raise ApiError(401, "unauthenticated", "Sign in to view saved chat history.")
-    return {"sessions": _user_store(user).list_sessions()}
+def list_chats(user: CurrentUser, db: Db):
+    first_question = (
+        select(AdvisorMessage.content)
+        .where(AdvisorMessage.chat_id == AdvisorChat.id)
+        .order_by(AdvisorMessage.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    rows = db.execute(
+        select(AdvisorChat.session_id, AdvisorChat.updated_at, first_question)
+        .where(AdvisorChat.user_id == user.id)
+        .order_by(AdvisorChat.updated_at.desc())
+        .limit(50)
+    )
+    return {
+        "sessions": [
+            {"sessionId": str(session), "updatedAt": at.isoformat(), "title": (title or "")[:120]}
+            for session, at, title in rows
+        ]
+    }
+
+
+def _own_chat(db: Db, user: User, session_id: UUID) -> AdvisorChat:
+    chat = db.scalar(select(AdvisorChat).filter_by(user_id=user.id, session_id=session_id))
+    if chat is None:
+        raise ApiError(404, "not_found", "This chat was not found.")
+    return chat
+
+
+@router.get("/history/{session_id}")
+def read_chat(session_id: UUID, user: CurrentUser, db: Db):
+    messages = db.scalars(
+        select(AdvisorMessage)
+        .where(AdvisorMessage.chat_id == _own_chat(db, user, session_id).id)
+        .order_by(AdvisorMessage.id.desc())
+        .limit(100)
+    ).all()
+    return {"messages": [{"role": m.role, "content": m.content} for m in reversed(messages)]}
+
+
+@router.delete("/history/{session_id}", status_code=204)
+def delete_chat(session_id: UUID, user: CurrentUser, db: Db):
+    db.delete(_own_chat(db, user, session_id))
+    db.commit()
 
 
 @router.post("")
@@ -117,7 +148,7 @@ async def ask_advisor(
     user: OptionalIdentity,
 ):
     host = request.client.host if request.client else "unknown"
-    retry_after = rate_limiter.consume(host)
+    retry_after = rate_limiter.consume(client_network(host))
     if retry_after is not None:
         raise ApiError(
             429,
@@ -133,12 +164,9 @@ async def ask_advisor(
 
     if user is None:
         await _check_guest(payload.turnstileToken, host)
-    session_id = str(payload.sessionId)
+    session_id = payload.sessionId
     try:
-        store: AdvisorStore = await run_in_threadpool(
-            _user_store if user else _guest_store,  # type: ignore[arg-type]
-            user or host,
-        )
+        store = await run_in_threadpool(_open_store, user, host)
         history = await run_in_threadpool(store.messages, session_id)
         reservation = await run_in_threadpool(store.reserve)
     except ApiError:
@@ -172,9 +200,7 @@ async def ask_advisor(
         ) from exc
 
     try:
-        await run_in_threadpool(
-            store.save, session_id, [*messages, {"role": "assistant", "content": answer}]
-        )
+        await run_in_threadpool(store.save, session_id, question, answer)
     except Exception:
         logger.exception("could not save advisor history")  # the farmer still gets the answer
-    return {"answer": answer, "sessionId": session_id}
+    return {"answer": answer, "sessionId": str(session_id)}

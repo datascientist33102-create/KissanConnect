@@ -19,5 +19,10 @@
   "close": "Close the advisor",
   "fullPage": "Open full page",
   "signInRequired": "<a>Sign in</a> to ask the advisor a question.",
-  "checkFailed": "The human check could not load. Reload the page or <a>sign in</a>."
+  "checkFailed": "The human check could not load. Reload the page or <a>sign in</a>.",
+  "chats": "Saved chats",
+  "newChat": "New chat",
+  "noChats": "Your chats will appear here.",
+  "deleteChat": "Delete the chat: {{title}}",
+  "untitled": "Chat"
 }

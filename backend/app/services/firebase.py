@@ -2,7 +2,7 @@ import os
 from functools import lru_cache
 
 import firebase_admin
-from firebase_admin import auth, credentials, firestore
+from firebase_admin import auth, credentials
 
 from app.settings import settings
 
@@ -40,11 +40,6 @@ def get_firebase_app():
         }
     )
     return firebase_admin.initialize_app(credential)
-
-
-def get_firestore():
-    app = get_firebase_app()
-    return firestore.client(app=app) if app else None
 
 
 def verify_id_token(token: str, *, check_revoked: bool = False) -> dict:

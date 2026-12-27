@@ -37,19 +37,11 @@ os.environ["OPENROUTER_MODELS"] = "google/gemini-3.8-flash,deepseek/deepseek-v4-
 
 
 @pytest.fixture(autouse=True)
-def isolated_advisor(tmp_path, monkeypatch):
-    """Each test gets its own guest database and a fresh rate limiter."""
-    from app.jobs import maintenance
+def generous_rate_limit(monkeypatch):
     from app.routes import advisor
-    from app.services.advisor_store import GuestDatabase
     from app.services.rate_limit import SlidingWindowRateLimiter
 
-    database = GuestDatabase(tmp_path / "guests.sqlite3")
-    monkeypatch.setattr(advisor, "guest_database", lambda: database)
-    monkeypatch.setattr(maintenance, "guest_database", lambda: database)
-    monkeypatch.setattr("app.main.guest_database", lambda: database)
     monkeypatch.setattr(advisor, "rate_limiter", SlidingWindowRateLimiter(1000, 60_000))
-    return database
 
 
 @pytest.fixture(scope="session")
@@ -76,6 +68,9 @@ def test_engine():
     engine = create_engine(url)
     try:
         migrate(url)
+        with engine.begin() as connection:  # losing a test database in a crash is fine
+            connection.execute(text(f"ALTER DATABASE {url.database} SET synchronous_commit = off"))
+        engine.dispose()
         yield engine
     finally:
         engine.dispose()
@@ -88,18 +83,17 @@ def test_engine():
 @pytest.fixture
 def db(test_engine, monkeypatch):
     """A session on empty tables. Reference tables filled by migrations are kept."""
-    from sqlalchemy import text
     from sqlalchemy.orm import Session
 
     from app.db import session as session_module
     from app.db.models import Base
 
     monkeypatch.setattr(session_module, "get_engine", lambda: test_engine)
-    tables = [
-        table.name for table in Base.metadata.sorted_tables if not table.info.get("reference")
-    ]
     with test_engine.begin() as connection:
-        connection.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
+        # Much faster on Windows than TRUNCATE, which recreates every table's files.
+        for table in reversed(Base.metadata.sorted_tables):
+            if not table.info.get("reference"):
+                connection.execute(table.delete())
     with Session(test_engine, expire_on_commit=False) as session:
         yield session
 

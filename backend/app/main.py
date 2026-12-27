@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import FastAPI
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,19 +11,9 @@ from app.routes.advisor import router as advisor_router
 from app.routes.contact import router as contact_router
 from app.routes.mandi import router as mandi_router
 from app.routes.me import router as me_router
+from app.routes.schemes import router as schemes_router
 from app.routes.weather import router as weather_router
-from app.services.advisor_store import guest_database
 from app.settings import Settings, settings
-
-logger = logging.getLogger("app.main")
-
-
-def _guest_storage_ok() -> bool:
-    try:
-        return guest_database().ping()
-    except Exception:
-        logger.exception("guest storage check failed")
-        return False
 
 
 def create_app(config: Settings = settings) -> FastAPI:
@@ -58,12 +46,9 @@ def create_app(config: Settings = settings) -> FastAPI:
     @app.get("/api/ready", tags=["system"])
     async def ready():
         """Readiness: required storage works. Optional features are reported, not required."""
-        storage = await run_in_threadpool(_guest_storage_ok)
-        database = await run_in_threadpool(database_ok)
-        ok = storage and database
+        ok = await run_in_threadpool(database_ok)
         checks = {
-            "database": database,
-            "guestStorage": storage,
+            "database": ok,
             "advisorProvider": bool(config.openrouter_api_key or config.anthropic_api_key),
             "firebase": bool(config.firebase_project_id),
         }
@@ -77,6 +62,7 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(advisor_router)
     app.include_router(me_router)
     app.include_router(contact_router)
+    app.include_router(schemes_router)
     return app
 
 

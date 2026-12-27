@@ -8,7 +8,7 @@ import { ErrorBoundary, Skeleton } from "../components/ui";
 import { useAuth } from "./auth";
 import "./layout.css";
 
-const links = ["weather", "mandi", "calculator", "advisor", "about"];
+const links = ["weather", "mandi", "calculator", "advisor", "schemes"];
 
 function Brand() {
   const { t } = useTranslation();
@@ -94,7 +94,7 @@ export default function Layout() {
           <Brand />
           <p>{t("footer.note")}</p>
           <nav aria-label={t("footer.label")}>
-            {["about", "contact", "privacy", "terms"].map((name) => (
+            {["about", "community", "contact", "privacy", "terms"].map((name) => (
               <Link key={name} to={`/${name}`}>
                 {t(`titles.${name}`)}
               </Link>

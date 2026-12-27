@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorNotice } from "../../components/ui";
 import GuestCheck from "./GuestCheck";
-import { useAdvisorChat } from "./useAdvisorChat";
+import type { AdvisorChat } from "./useAdvisorChat";
 import "./advisor.css";
 
 /** Models use **bold**. Show it as bold, and leave everything else as plain text. */
@@ -13,9 +13,10 @@ export function AnswerText({ text }: { text: string }) {
     .map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : part));
 }
 
-export default function Conversation({ compact = false }: { compact?: boolean }) {
+type Props = { compact?: boolean; chat: AdvisorChat };
+
+export default function Conversation({ compact = false, chat }: Props) {
   const { t } = useTranslation("advisor");
-  const chat = useAdvisorChat();
   const { messages, loading, error, blocked } = chat;
   const [question, setQuestion] = useState("");
   const list = useRef<HTMLDivElement>(null);

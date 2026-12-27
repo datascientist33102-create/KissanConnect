@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Skeleton } from "../../components/ui";
 import "./widget.css";
 
-const Conversation = lazy(() => import("./Conversation"));
+const CompactChat = lazy(() => import("./CompactChat"));
 
 export default function ChatWidget() {
   const { t } = useTranslation("advisor");
@@ -34,7 +34,7 @@ export default function ChatWidget() {
             </Link>
           </header>
           <Suspense fallback={<Skeleton />}>
-            <Conversation compact />
+            <CompactChat />
           </Suspense>
         </section>
       )}

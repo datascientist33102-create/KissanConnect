@@ -1,31 +1,37 @@
 from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import func, select
 
-from app.db.models import AuditLog, FarmerProfile, User
+from app.db.models import (
+    AdvisorChat,
+    AdvisorMessage,
+    AdvisorUsage,
+    AuditLog,
+    FarmerProfile,
+    User,
+)
 from app.dependencies import load_user
 from app.routes import me
+from app.services.advisor_store import AdvisorStore
 from app.services.auth_provider import Identity
 
 ME = "/api/v1/me"
 
 
-class FakeChats:
-    deleted = False
-
-    def list_sessions(self, limit):
-        return [{"sessionId": "s1", "messages": [{"role": "user", "content": "hi"}]}]
-
-    def delete_all(self):
-        self.deleted = True
-
-
 @pytest.fixture
 def chats(monkeypatch):
-    fake = FakeChats()
-    monkeypatch.setattr(me, "_saved_chats", lambda _uid: fake)
-    return fake
+    """Records which Firebase accounts had their pre-M5 Firestore chats erased."""
+    erased = []
+    monkeypatch.setattr(me, "delete_legacy_chats", erased.append)
+    return erased
+
+
+def save_chat(db):
+    user = db.scalars(select(User)).one()
+    AdvisorStore.for_user(user.id, 5).reserve()
+    AdvisorStore.for_user(user.id, 5).save(uuid4(), "My question", "An answer")
 
 
 def test_account_needs_sign_in(call):
@@ -91,16 +97,18 @@ def test_sensitive_actions_need_a_recent_sign_in(db, call, auth, chats, method, 
 
 def test_export_contains_the_persons_data(db, call, chats):
     call("PATCH", ME, user="alice", json={"fullName": "Alice"})
+    save_chat(db)
     data = call("POST", f"{ME}/export", user="alice").json()
     assert data["account"]["profile"]["fullName"] == "Alice"
-    assert data["advisorChats"][0]["sessionId"] == "s1"
+    assert data["advisorChats"][0]["messages"][0]["content"] == "My question"
 
 
 def test_delete_removes_everything_and_leaves_an_anonymous_audit_entry(db, call, auth, chats):
     call("GET", ME, user="alice")
+    save_chat(db)
     assert call("DELETE", ME, user="alice").status_code == 204
-    assert auth.deleted == ["alice"] and chats.deleted
-    for table in (User, FarmerProfile):
+    assert auth.deleted == ["alice"] and chats == ["alice"]
+    for table in (User, FarmerProfile, AdvisorChat, AdvisorMessage, AdvisorUsage):
         assert db.scalar(select(func.count()).select_from(table)) == 0
     entry = db.scalars(select(AuditLog)).one()
     assert entry.action == "account.delete" and "alice" not in str(vars(entry))

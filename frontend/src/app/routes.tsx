@@ -20,6 +20,12 @@ export const pages: Page[] = [
     component: lazy(() => import("../pages/Account/Account")),
     signedIn: true,
   },
+  { path: "schemes", title: "schemes", component: lazy(() => import("../pages/Schemes/Schemes")) },
+  {
+    path: "community",
+    title: "community",
+    component: lazy(() => import("../pages/Community/Community")),
+  },
   { path: "about", title: "about", component: lazy(() => import("../pages/About/About")) },
   { path: "contact", title: "contact", component: lazy(() => import("../pages/Contact/Contact")) },
   { path: "privacy", title: "privacy", component: lazy(() => import("../pages/Privacy/Privacy")) },

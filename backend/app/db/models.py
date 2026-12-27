@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     MetaData,
     Numeric,
     String,
@@ -174,3 +175,75 @@ class MandiRate(Base):
     reported_on: Mapped[date] = mapped_column(index=True)
     fetched_at: Mapped[datetime]
     source_url: Mapped[str] = mapped_column(String(300))
+
+
+class AppSecret(Base):
+    """Random values the server makes for itself, such as the salt for guest addresses."""
+
+    __tablename__ = "app_secrets"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(String(128))
+
+
+class AdvisorChat(Base):
+    """`session_id` comes from the browser, so it only identifies a chat together with its owner."""
+
+    __tablename__ = "advisor_chats"
+    __table_args__ = (
+        Index(
+            "uq_advisor_chats_owner_session",
+            "user_id",
+            "session_id",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    session_id: Mapped[UUID]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+
+    messages: Mapped[list["AdvisorMessage"]] = relationship(
+        order_by="AdvisorMessage.id", passive_deletes=True
+    )
+
+
+class AdvisorMessage(Base):
+    __tablename__ = "advisor_messages"
+    __table_args__ = (CheckConstraint("role IN ('user','assistant')", name="role"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chat_id: Mapped[int] = mapped_column(
+        ForeignKey("advisor_chats.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(10))
+    content: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AdvisorUsage(Base):
+    __tablename__ = "advisor_usage"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    client: Mapped[str] = mapped_column(String(80), primary_key=True)
+    count: Mapped[int]
+
+
+class Scheme(Base):
+    """A government scheme. The columns that prove where it came from are required."""
+
+    __tablename__ = "schemes"
+    __table_args__ = (CheckConstraint("source_url LIKE 'https://%'", name="source_url"),)
+
+    id: Mapped[str] = mapped_column(String(60), primary_key=True)
+    title_en: Mapped[str] = mapped_column(String(160))
+    title_ur: Mapped[str] = mapped_column(String(160))
+    summary_en: Mapped[str] = mapped_column(String(1000))
+    summary_ur: Mapped[str] = mapped_column(String(1000))
+    source_name: Mapped[str] = mapped_column(String(160))
+    source_url: Mapped[str] = mapped_column(String(400))
+    last_verified_at: Mapped[date]
+    closes_on: Mapped[date | None]

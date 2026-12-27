@@ -15,6 +15,7 @@ export function useFormat() {
       `${i18n.language === "ur" ? "روپے" : "Rs"} ${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)}`,
     weekday: (value: string) => date(value, { weekday: "long" }),
     day: (value: string) => date(value, { day: "numeric", month: "short" }),
+    date: (value: string) => date(value, { dateStyle: "medium" }),
     dateTime: (value: string) => date(value, { dateStyle: "medium", timeStyle: "short" }),
   };
 }

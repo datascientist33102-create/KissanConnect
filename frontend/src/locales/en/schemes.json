@@ -1,0 +1,11 @@
+{
+  "title": "Government schemes",
+  "intro": "Support listed on official pages of the Punjab government. We do not run these schemes.",
+  "check": "Dates and conditions change. Confirm on the official page or at your agriculture extension office before you apply or pay anyone.",
+  "source": "Official page",
+  "verified": "We checked this against the official page on {{date}}.",
+  "old": "We last checked this on {{date}}. It may have changed.",
+  "closes": "Closes on {{date}}",
+  "emptyTitle": "No schemes to show",
+  "emptyBody": "We list a scheme only when we have checked its official page."
+}

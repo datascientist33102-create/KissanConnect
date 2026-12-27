@@ -20,7 +20,7 @@ def test_health_is_available():
     assert response.json()["ok"] is True
 
 
-def test_guest_can_use_advisor_without_authentication(monkeypatch):
+def test_guest_can_use_advisor_without_authentication(db, monkeypatch):
     async def fake_complete_chat(system, messages):
         assert messages == [{"role": "user", "content": "How do I care for wheat?"}]
         return "Keep the soil evenly moist."

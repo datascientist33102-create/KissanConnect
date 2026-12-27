@@ -2,19 +2,23 @@ import asyncio
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
+from sqlalchemy import func, select, update
 
+from app.db.models import AdvisorChat, AdvisorUsage
 from app.main import app
 from app.routes import advisor
 from app.services import firebase
-from app.services.advisor_store import GuestAdvisorStore, client_network
+from app.services.advisor_store import AdvisorStore, client_network, purge
 from app.services.openrouter import AdvisorProviderError
 from app.services.turnstile import TurnstileUnavailable
 from app.settings import settings
 
 SESSION = "7f8c9a85-8ebf-4de0-b185-6746c2d12852"
+HISTORY = "/api/advisor/history"
 
 
 def ask(question="How do I care for wheat?", ip="203.0.113.5", headers=None, **extra):
@@ -39,7 +43,7 @@ def configure(monkeypatch):
 
 
 @pytest.fixture
-def model(monkeypatch, configure):
+def model(monkeypatch, configure, db):
     """A fake provider: queue answers (or exceptions) and inspect the calls it received."""
 
     class Model:
@@ -76,20 +80,17 @@ def test_rotating_addresses_cannot_pass_the_total_guest_cap(configure, model):
     assert statuses == [200, 200, 200, 429, 429]
 
 
-def test_guest_cap_survives_a_restart(isolated_advisor):
-    from app.services.advisor_store import GuestDatabase
-
-    assert GuestAdvisorStore(isolated_advisor, "203.0.113.5", 1, 10).reserve()
-    reopened = GuestDatabase(isolated_advisor.path)
-    assert GuestAdvisorStore(reopened, "203.0.113.5", 1, 10).reserve() is None
-
-
-def test_parallel_requests_cannot_pass_the_cap(isolated_advisor):
-    def reserve(_):
-        return GuestAdvisorStore(isolated_advisor, "203.0.113.5", 3, 100).reserve()
-
+def test_parallel_requests_cannot_pass_the_cap(db):
+    store = AdvisorStore.for_guest("203.0.113.5", 3, 100)
     with ThreadPoolExecutor(8) as pool:
-        assert sum(result is not None for result in pool.map(reserve, range(16))) == 3
+        results = list(pool.map(lambda _: store.reserve(), range(16)))
+    assert sum(result is not None for result in results) == 3
+
+
+def test_a_refused_guest_does_not_use_up_the_shared_cap(db):
+    store = AdvisorStore.for_guest("203.0.113.5", 1, 2)
+    assert store.reserve() and store.reserve() is None
+    assert AdvisorStore.for_guest("203.0.113.6", 1, 2).reserve()
 
 
 def test_ipv6_addresses_share_a_limit_per_customer_network():
@@ -98,9 +99,10 @@ def test_ipv6_addresses_share_a_limit_per_customer_network():
     assert client_network("::ffff:203.0.113.5") == "203.0.113.5"
 
 
-def test_client_address_is_not_stored(isolated_advisor, model):
+def test_client_address_is_not_stored(db, model):
     ask()
-    assert b"203.0.113.5" not in isolated_advisor.path.read_bytes()
+    clients = db.scalars(select(AdvisorUsage.client)).all()
+    assert len(clients) == 2 and not any("203.0.113.5" in client for client in clients)
 
 
 def test_production_guests_must_sign_in_when_no_captcha_is_configured(configure, model):
@@ -159,42 +161,26 @@ def test_long_history_always_starts_with_a_user_turn(model):
 # R-04: blocking work on the event loop
 
 
-class FakeUserStore:
-    def __init__(self):
-        self.threads = set()
-        self.reserved = 0
-
-    def _record(self):
-        self.threads.add(threading.get_ident())
-
-    def messages(self, _session):
-        self._record()
-        return []
-
-    def save(self, _session, _messages):
-        self._record()
-
-    def reserve(self):
-        self._record()
-        self.reserved += 1
-        return "2026-12-27"
-
-    def release(self, _day):
-        self._record()
-        self.reserved -= 1
+ALICE = {"Authorization": "Bearer alice"}
 
 
-@pytest.fixture
-def signed_in(monkeypatch, auth):
-    store = FakeUserStore()
-    monkeypatch.setattr(advisor, "_user_store", lambda _user: store)
-    return store
+def used(db):
+    return db.scalar(select(func.coalesce(func.sum(AdvisorUsage.count), 0)))
 
 
-def test_storage_never_runs_on_the_event_loop_thread(model, signed_in):
-    assert ask(headers={"Authorization": "Bearer t"}).status_code == 200
-    assert signed_in.threads
-    assert threading.get_ident() not in signed_in.threads  # asyncio.run uses this thread
+def test_storage_never_runs_on_the_event_loop_thread(model, auth, monkeypatch):
+    threads = set()
+    for name in ("messages", "save", "reserve"):
+        original = getattr(AdvisorStore, name)
+
+        def recorded(self, *args, _original=original):
+            threads.add(threading.get_ident())
+            return _original(self, *args)
+
+        monkeypatch.setattr(AdvisorStore, name, recorded)
+    assert ask(headers=ALICE).status_code == 200
+    assert threads
+    assert threading.get_ident() not in threads  # asyncio.run uses this thread
 
 
 def test_revocation_is_only_checked_when_requested(monkeypatch):
@@ -222,24 +208,62 @@ def test_provider_failure_does_not_use_guest_quota(configure, model):
     assert ask().status_code == 200
 
 
-def test_provider_failure_does_not_use_signed_in_quota(model, signed_in):
-    model.answers = [AdvisorProviderError("down")]
-    assert ask(headers={"Authorization": "Bearer t"}).status_code == 502
-    assert signed_in.reserved == 0
+@pytest.mark.parametrize(
+    ("failure", "status"), [(AdvisorProviderError("down"), 502), (RuntimeError("bug"), 500)]
+)
+def test_failures_do_not_use_signed_in_quota(db, model, auth, failure, status):
+    model.answers = [failure]
+    assert ask(headers=ALICE).status_code == status
+    assert used(db) == 0
+    assert ask(headers=ALICE).status_code == 200
+    assert used(db) == 1
 
 
-def test_unexpected_failure_also_returns_quota(model, signed_in):
-    model.answers = [RuntimeError("bug")]
-    assert ask(headers={"Authorization": "Bearer t"}).status_code == 500
-    assert signed_in.reserved == 0
-
-
-def test_answer_is_delivered_when_saving_history_fails(model, signed_in, monkeypatch):
+def test_answer_is_delivered_when_saving_history_fails(model, auth, monkeypatch):
     def fail(*_args):
         raise OSError("disk full")
 
-    monkeypatch.setattr(signed_in, "save", fail)
-    assert ask(headers={"Authorization": "Bearer t"}).json()["answer"] == "Scout your field."
+    monkeypatch.setattr(AdvisorStore, "save", fail)
+    assert ask(headers=ALICE).json()["answer"] == "Scout your field."
+
+
+# M5: saved chats
+
+
+def test_saved_chats_can_be_listed_opened_and_deleted(model, auth, call):
+    ask("How often should I water wheat?", headers=ALICE)
+    ask("And maize?", headers=ALICE)
+    (chat,) = call("GET", HISTORY, user="alice").json()["sessions"]
+    assert (chat["sessionId"], chat["title"]) == (SESSION, "How often should I water wheat?")
+    messages = call("GET", f"{HISTORY}/{SESSION}", user="alice").json()["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant"] * 2
+    assert call("DELETE", f"{HISTORY}/{SESSION}", user="alice").status_code == 204
+    assert call("GET", HISTORY, user="alice").json()["sessions"] == []
+
+
+def test_a_session_id_does_not_open_somebody_elses_chat(model, auth, call):
+    ask("Private question", headers=ALICE)
+    for method in ("GET", "DELETE"):
+        assert call(method, f"{HISTORY}/{SESSION}", user="bob").status_code == 404
+        assert call(method, f"{HISTORY}/{SESSION}").status_code == 401
+    # The same ID used by a guest or another farmer starts an empty conversation.
+    ask("Guest question")
+    ask("Bob's question", headers={"Authorization": "Bearer bob"})
+    assert [len(messages) for _system, messages in model.calls] == [1, 1, 1]
+
+
+def test_guest_chats_expire_and_do_not_come_back(db, model, auth):
+    ask("Old guest question")
+    ask("Farmer question", headers=ALICE)
+    db.execute(update(AdvisorChat).values(updated_at=datetime.now(UTC) - timedelta(hours=25)))
+    db.commit()
+    ask("New guest question")
+    assert model.calls[-1][1] == [{"role": "user", "content": "New guest question"}]
+    ask("Another")
+    assert len(model.calls[-1][1]) == 3
+    db.execute(update(AdvisorChat).values(updated_at=datetime.now(UTC) - timedelta(hours=25)))
+    assert purge(db) == 1
+    assert db.scalars(select(AdvisorChat)).one().user_id is not None
 
 
 # R-06: output guardrail

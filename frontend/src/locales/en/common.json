@@ -14,7 +14,8 @@
     "advisor": "Farm advisor",
     "about": "About",
     "account": "My account",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "schemes": "Schemes"
   },
   "footer": {
     "label": "More pages",
@@ -32,7 +33,9 @@
     "contact": "Contact",
     "privacy": "Privacy",
     "terms": "Terms",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "schemes": "Government schemes",
+    "community": "Community"
   },
   "notFound": {
     "title": "There is nothing planted here",
@@ -57,6 +60,7 @@
     "captcha_failed": "The human check expired. Please try again.",
     "captcha_unavailable": "The human check is not available. Please try again.",
     "recent_sign_in_required": "Please enter your password again.",
-    "deletion_incomplete": "Your account could not be fully deleted. Please try again."
+    "deletion_incomplete": "Your account could not be fully deleted. Please try again.",
+    "not_found": "This was not found. It may have been removed."
   }
 }
