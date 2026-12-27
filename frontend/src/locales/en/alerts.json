@@ -1,0 +1,61 @@
+{
+  "title": "Pest and disease alerts",
+  "intro": "Where the weather and reports suggest looking at your wheat more closely.",
+  "mine": "Your alerts",
+  "signedOut": "Save your field to get alerts for it.",
+  "signIn": "Sign in",
+  "emptyTitle": "No alerts for your fields",
+  "emptyBody": "Fields are checked every morning. Alerts appear here when something needs a look.",
+  "toFarm": "Go to my farm",
+  "fieldAlerts": "Recent alerts for this field",
+  "preview": "Preview: these risk rules have not yet been checked by plant experts in Punjab. Use them as a reason to look, not to treat.",
+  "feedback": {
+    "label": "Was this alert right?",
+    "helpful": "Helpful",
+    "not_accurate": "Not accurate",
+    "found_pest": "I found it",
+    "thanks": "Thank you. Your answer helps improve the alerts."
+  },
+  "map": {
+    "title": "Risk by district",
+    "choose": "Pest or disease",
+    "empty": "The first map appears after the next morning check.",
+    "label": "Map of Punjab districts coloured by the risk of {{pest}}. The list and table below hold the same information.",
+    "district": "District",
+    "risk": "Risk",
+    "goodDays": "Suitable days",
+    "weather": "The weather suits it on {{days}} of {{total}} days in the past and coming week.",
+    "reports_one": "{{count}} report from the area is included.",
+    "reports_other": "{{count}} reports from the area are included.",
+    "noReports": "No recent checked reports from this area.",
+    "table": "All districts as a table",
+    "how": "Worked out on {{date}} for wheat sown in mid-November, with the weather at the district headquarters. Weather data:"
+  },
+  "risk": {
+    "title": "Pest and disease risk",
+    "notCovered": "Risk estimates cover wheat only for now.",
+    "needsSowing": "Add the sowing date to see the risk for this field.",
+    "waiting": "The first estimate appears within a few minutes. If it does not, weather data may be missing.",
+    "wrongStage": "The crop is not at an age when this is a concern.",
+    "day": "Estimate of {{date}}"
+  },
+  "report": {
+    "title": "Report what you see",
+    "intro": "An expert checks every report. Others only learn that there was a report within 10 km, never who sent it.",
+    "symptoms": "What do you see?",
+    "symptomsHint": "For example: yellow stripes on the lower leaves near the canal.",
+    "photo": "Photo (optional)",
+    "photoHint": "Take it close to the leaf. The position stored in the photo is removed.",
+    "choosePhoto": "Choose a photo",
+    "noPhoto": "No photo chosen",
+    "send": "Send report",
+    "sent": "Report sent. You can see its status below.",
+    "yours": "Your reports for this field",
+    "delete": "Delete",
+    "status": {
+      "pending": "Waiting for review",
+      "approved": "Confirmed",
+      "rejected": "Not confirmed"
+    }
+  }
+}

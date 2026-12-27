@@ -44,6 +44,13 @@ export const pages: Page[] = [
     component: lazy(() => import("../pages/Account/Account")),
     signedIn: true,
   },
+  { path: "alerts", title: "alerts", component: lazy(() => import("../pages/Alerts/Alerts")) },
+  {
+    path: "review",
+    title: "review",
+    component: lazy(() => import("../pages/Review/Review")),
+    signedIn: true,
+  },
   { path: "schemes", title: "schemes", component: lazy(() => import("../pages/Schemes/Schemes")) },
   {
     path: "community",

@@ -53,6 +53,14 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
   );
 }
 
+export type Level = "info" | "low" | "watch" | "warning" | "alert";
+
+/** The level in words. Colour only repeats it. */
+export function LevelTag({ level }: { level: Level }) {
+  const { t } = useTranslation();
+  return <span className={`level level-${level}`}>{t(`levels.${level}`)}</span>;
+}
+
 export function Card({ className = "", ...props }: ComponentProps<"div">) {
   return <div className={`card ${className}`} {...props} />;
 }

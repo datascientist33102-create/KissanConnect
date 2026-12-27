@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "firebase/auth";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import { useMe, useUpdateMe, type Me } from "../../app/useMe";
 import {
@@ -225,6 +226,11 @@ export default function Account() {
     <PageShell title={t("title")} intro={t("signedInAs", { email: user.email })}>
       <div className="account">
         <EmailCheck user={user} />
+        {me.data && me.data.role !== "farmer" && (
+          <Link className="button button-soft" to="/review">
+            {t("review")}
+          </Link>
+        )}
         <Card className="form">
           <h2>{t("profile")}</h2>
           <p>{t("profileHint")}</p>

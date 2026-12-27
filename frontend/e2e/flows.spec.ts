@@ -1,4 +1,4 @@
-import { addField, addImages, expect, SQUARE, test } from "./fixtures";
+import { addField, addImages, morningRun, expect, SQUARE, test } from "./fixtures";
 
 test("signed-out visitors return to the page they asked for", async ({ page, texts }) => {
   await page.goto("/my-farm");
@@ -119,6 +119,61 @@ test("a field shows its condition with pictures that prove it", async ({ page, t
   await past.getByLabel(detail.harvested).fill("2025-04-20");
   await past.getByRole("button", { name: detail.savePast }).click();
   await expect(past.getByText(detail.pastSaved)).toBeVisible();
+});
+
+test("an alert is counted, read and answered", async ({ page, texts, farmer }) => {
+  const { alerts, common } = texts;
+  await addField(page, farmer, "River plot");
+  await morningRun(page);
+  await page.goto("/alerts");
+  const card = page.getByRole("article").first();
+  await expect(card.getByRole("link", { name: "River plot" })).toBeVisible();
+  await expect(card.getByRole("listitem")).not.toHaveCount(0);
+  const answer = card.getByRole("button", { name: alerts.feedback.helpful, exact: true });
+  await answer.click();
+  await expect(answer).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByText(alerts.feedback.thanks)).toBeVisible();
+  // Opening the list clears the number in the menu.
+  await expect(page.locator(".nav-count")).toHaveCount(0);
+  await expect(page.getByText(common.levels.watch).first()).toBeVisible();
+});
+
+test("the risk map answers by click, by list and by table", async ({ page, texts }) => {
+  const { alerts } = texts;
+  await page.goto("/alerts");
+  await expect(page.getByText(alerts.signedOut)).toBeVisible();
+  const map = page.locator(".risk-columns svg");
+  await expect(map.locator("path:not(.risk-selected)")).toHaveCount(34);
+  const district = page.getByLabel(alerts.map.district, { exact: true });
+  await district.selectOption("multan");
+  await expect(page.locator(".district-detail strong")).toHaveText(/Multan|ملتان/);
+  await map.locator("path").nth(3).click();
+  await expect(district).not.toHaveValue("multan");
+  await page.getByText(alerts.map.table).click();
+  await expect(page.locator(".risk-map tbody tr")).toHaveCount(36);
+});
+
+test("a report with a photo is reviewed by an expert", async ({ page, texts, farmer }) => {
+  const { alerts, review } = texts;
+  const id = await addField(page, farmer);
+  await page.goto(`/my-farm/${id}`);
+  await page.getByLabel(alerts.report.symptoms).fill("Yellow stripes on lower leaves");
+  // A real picture, drawn by the browser itself.
+  const image = await page.locator(".field-map").screenshot({ type: "jpeg" });
+  await page
+    .getByLabel(alerts.report.photo)
+    .setInputFiles({ name: "leaf.jpg", mimeType: "image/jpeg", buffer: image });
+  await page.getByRole("button", { name: alerts.report.send }).click();
+  await expect(page.getByText(alerts.report.sent)).toBeVisible();
+  await expect(page.getByText(alerts.report.status.pending)).toBeVisible();
+
+  await page.goto("/review");
+  await expect(page.getByRole("heading", { name: texts.common.notFound.title })).toBeVisible();
+  await page.request.post(`/api/e2e/reviewers/${farmer}`);
+  await page.reload();
+  const report = page.locator(".review-farmer").first();
+  await expect(report.getByAltText(review.photo)).toBeVisible();
+  await expect(page.getByRole("heading", { name: review.official })).toBeVisible();
 });
 
 test("saved chats can be reopened and deleted", async ({ page, texts, farmer }) => {

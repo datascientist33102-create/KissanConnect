@@ -1,0 +1,3 @@
+.alerts-page { display: grid; gap: 3rem; }
+.alerts-page > section { display: grid; gap: 1rem; }
+.alerts-page h2 { font-size: var(--text-l); }

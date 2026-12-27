@@ -35,3 +35,11 @@
 .empty-state p { max-width: 34rem; color: var(--muted); }
 .confirm-dialog { width: min(30rem, 100% - 2rem); padding: 1.5rem; border: 0; border-radius: var(--radius); }
 .confirm-dialog::backdrop { background: rgb(15 46 33 / 60%); }
+.table-scroll { overflow-x: auto; }
+.table-scroll table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table-scroll th, .table-scroll td { padding: 0.5rem 0.9rem; border-block-end: 1px solid var(--line); text-align: start; white-space: nowrap; }
+.level { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.75rem; border-radius: 99px; font-weight: 700; white-space: nowrap; }
+.level-low, .level-info { background: var(--green-100); color: var(--green-950); }
+.level-watch { background: #f6d98f; color: #3f2c05; }
+.level-warning { background: #b4530f; color: #fff; }
+.level-alert { background: #7a1d10; color: #fff; }

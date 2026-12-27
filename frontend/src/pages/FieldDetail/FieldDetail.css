@@ -9,3 +9,5 @@
 .field-facts dt { color: var(--muted); font-size: var(--text-s); }
 .field-facts dd { margin: 0; font-weight: 600; }
 @media (max-width: 860px) { .field-detail-columns { grid-template-columns: minmax(0, 1fr); } }
+.field-section { display: grid; gap: 1rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--line); }
+.report-card { max-inline-size: 40rem; }

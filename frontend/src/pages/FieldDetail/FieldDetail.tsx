@@ -14,6 +14,7 @@ import {
   type Field as SavedField,
 } from "../../features/fields/useFields";
 import FieldHealth from "../../features/fields/FieldHealth";
+import FieldPests from "../../features/pests/FieldPests";
 import LazyFieldMap from "../../features/map/LazyFieldMap";
 import { useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
@@ -208,6 +209,7 @@ function FieldView({ field }: { field: SavedField }) {
         <LazyFieldMap label={t("map.view")} fields={shapes} start={shapes[0].corners[0]} />
       </div>
       <FieldHealth fieldId={field.id} />
+      <FieldPests fieldId={field.id} sown={Boolean(currentSeason(field).sowingDate)} />
       <dl className="field-facts">
         <div>
           <dt>{t("detail.area")}</dt>

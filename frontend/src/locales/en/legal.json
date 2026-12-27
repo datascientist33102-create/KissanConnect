@@ -25,7 +25,7 @@
     },
     "fields": {
       "title": "Your fields",
-      "body": "If you save a field we store its outline, crop, dates and notes. Only you can see them. Any public map blurs positions to at least 1 km. When you ask the advisor about a field we send only its crop, size, district and crop age."
+      "body": "If you save a field we store its outline, crop, dates, notes and small satellite pictures of it. If you send a pest report we store your words and photo, without the position hidden in the photo; a reviewer sees them with the district but not your name. Only you can see your fields. Public maps show whole districts. When you ask the advisor about a field we send only its crop, size, district and crop age."
     }
   },
   "terms": {

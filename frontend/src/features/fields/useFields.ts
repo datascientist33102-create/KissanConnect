@@ -58,6 +58,12 @@ export function useChangeField() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ path, ...options }: Change) => call<Field | undefined>(`/v1/fields${path}`, options),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["fields"] }),
+    // The page of a deleted field must not ask for it again: it would turn into "not found"
+    // before it can go back to the list.
+    onSuccess: (_, { method }) =>
+      client.invalidateQueries({
+        queryKey: ["fields"],
+        refetchType: method === "DELETE" ? "none" : "active",
+      }),
   });
 }

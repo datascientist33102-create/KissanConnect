@@ -24,6 +24,3 @@
 .ndvi-ramp { flex: 0 1 14rem; block-size: 14px; border-radius: 7px; background: linear-gradient(to right, rgb(165 0 38), rgb(244 109 67), rgb(254 224 139), rgb(102 189 99), rgb(0 104 55)); }
 :dir(rtl) > .ndvi-ramp { background: linear-gradient(to left, rgb(165 0 38), rgb(244 109 67), rgb(254 224 139), rgb(102 189 99), rgb(0 104 55)); }
 .health-credit { margin: 0; color: var(--muted); font-size: var(--text-s); }
-.table-scroll { overflow-x: auto; }
-.table-scroll table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.table-scroll th, .table-scroll td { padding: 0.5rem 0.9rem; border-block-end: 1px solid var(--line); text-align: start; white-space: nowrap; }

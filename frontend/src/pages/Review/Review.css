@@ -1,0 +1,7 @@
+.review, .review > section { display: grid; gap: 1.5rem; }
+.review { gap: 3rem; }
+.review h2 { font-size: var(--text-l); }
+.review h3 { font-size: var(--text-m); }
+.review-rows { max-height: 30rem; overflow: auto; }
+.review-farmer img { max-width: min(100%, 32rem); height: auto; border-radius: var(--radius); }
+.review-farmer .field { max-width: 24rem; }

@@ -15,6 +15,7 @@ export type Me = {
   email: string | null;
   phone: string | null;
   language: Language;
+  role: "farmer" | "reviewer" | "admin";
   profile: Profile;
 };
 export type MeChanges = Partial<Profile & { phone: string | null; language: Language }>;

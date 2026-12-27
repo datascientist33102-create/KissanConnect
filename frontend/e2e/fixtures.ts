@@ -94,6 +94,11 @@ export async function addImages(page: Page, id: string) {
   expect((await page.request.post(`/api/e2e/fields/${id}/images`)).status()).toBe(204);
 }
 
+/** Do what the worker does every morning: score the risk and create alerts. */
+export async function morningRun(page: Page) {
+  expect((await page.request.post("/api/e2e/morning-run")).status()).toBe(204);
+}
+
 /** The rules every page must meet: layout, text size, touch size and WCAG 2.1 AA. */
 export async function checkPage(page: Page, language: Language) {
   await expect(page.locator("h1")).toHaveCount(1);

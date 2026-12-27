@@ -3,12 +3,13 @@ import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import ChatWidget from "../features/advisor/ChatWidget";
+import { useUnread } from "../features/alerts/useAlerts";
 import { setLanguage } from "../lib/i18n";
 import { ErrorBoundary, Skeleton } from "../components/ui";
 import { useAuth } from "./auth";
 import "./layout.css";
 
-const links = ["my-farm", "weather", "mandi", "calculator", "advisor", "schemes"];
+const links = ["my-farm", "alerts", "weather", "mandi", "calculator", "advisor", "schemes"];
 
 function Brand() {
   const { t } = useTranslation();
@@ -25,6 +26,7 @@ function Brand() {
 export default function Layout() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
+  const unread = useUnread();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const other = i18n.language === "ur" ? "en" : "ur";
@@ -46,6 +48,12 @@ export default function Layout() {
             {links.map((name) => (
               <NavLink key={name} to={`/${name}`}>
                 {t(`nav.${name === "my-farm" ? "myFarm" : name}`)}
+                {name === "alerts" && unread > 0 && (
+                  <span className="nav-count">
+                    {unread}
+                    <span className="visually-hidden"> {t("nav.unread")}</span>
+                  </span>
+                )}
               </NavLink>
             ))}
             <NavLink className="nav-account" to={user ? "/account" : "/sign-in"}>

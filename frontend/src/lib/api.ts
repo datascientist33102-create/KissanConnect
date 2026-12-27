@@ -20,7 +20,9 @@ export async function apiPicture(url: string, token?: string): Promise<Blob> {
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const headers = new Headers();
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  // For a form with files the browser writes the content type itself.
+  const form = options.body instanceof FormData ? options.body : undefined;
+  if (options.body !== undefined && !form) headers.set("Content-Type", "application/json");
   if (options.token) headers.set("Authorization", `Bearer ${options.token}`);
   let response: Response;
   try {
@@ -28,7 +30,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
       method: options.method,
       headers,
       signal: options.signal,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
     });
   } catch (cause) {
     if (options.signal?.aborted) throw cause;

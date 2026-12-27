@@ -59,5 +59,6 @@
   "delete": "Delete my account",
   "confirmExport": "Enter your password to download your data.",
   "confirmDelete": "This deletes your details and saved chats. It cannot be undone. Enter your password to continue.",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "review": "Review reports"
 }

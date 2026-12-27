@@ -1,0 +1,24 @@
+{
+  "title": "Report review",
+  "intro": "Nothing here is used for alerts until you approve it.",
+  "official": "Official weekly reports",
+  "farmers": "Farmer reports",
+  "nothing": "Nothing is waiting.",
+  "source": "Open the original",
+  "rows": "Figures read from the report",
+  "district": "District",
+  "blank": "No name",
+  "choose": "Choose",
+  "approve": "Approve",
+  "reject": "Reject",
+  "confirm": "Confirm this pest",
+  "pest": "What does it show?",
+  "photo": "Photo sent by the farmer",
+  "column": {
+    "spots": "Spots visited",
+    "aphid_above_etl_pct": "Aphid above threshold %",
+    "aphid_below_etl_pct": "Aphid below threshold %",
+    "brown_rust_pct": "Brown rust %",
+    "yellow_rust_pct": "Yellow rust %"
+  }
+}

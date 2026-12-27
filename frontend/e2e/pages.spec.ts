@@ -1,4 +1,4 @@
-import { addField, addImages, checkPage, expect, test } from "./fixtures";
+import { addField, addImages, morningRun, checkPage, expect, test } from "./fixtures";
 
 const open = {
   "": "home",
@@ -6,6 +6,7 @@ const open = {
   mandi: "mandi",
   calculator: "calculator",
   advisor: "advisor",
+  alerts: "alerts",
   schemes: "schemes",
   community: "community",
   "sign-in": "signIn",
@@ -31,7 +32,9 @@ test("signed-in pages meet the page rules", async ({ page, language, texts, farm
   await checkPage(page, language);
   const id = await addField(page, farmer);
   await addImages(page, id);
-  for (const path of ["my-farm", `my-farm/${id}`, `my-farm/${id}/edit`, "my-farm/new", "account"]) {
+  await morningRun(page);
+  await page.request.post(`/api/e2e/reviewers/${farmer}`);
+  for (const path of ["my-farm", `my-farm/${id}`, `my-farm/${id}/edit`, "my-farm/new", "account", "alerts", "review"]) {
     await page.goto(`/${path}`);
     await checkPage(page, language);
   }

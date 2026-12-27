@@ -182,7 +182,8 @@ def upgrade() -> None:
         ),
         sa.Column("read_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
-            "category IN ('pest_forecast','disease_forecast','crop_health','water_stress','weather_hazard','growth_stage','nearby_outbreak','data_quality')",
+            "category IN ('pest_forecast','disease_forecast','crop_health','water_stress',"
+            "'weather_hazard','growth_stage','nearby_outbreak','data_quality')",
             name=op.f("ck_alerts_category"),
         ),
         sa.CheckConstraint(

@@ -9,14 +9,16 @@
     "open": "Open menu",
     "close": "Close menu",
     "weather": "Weather",
-    "mandi": "Mandi rates",
-    "calculator": "Profit calculator",
-    "advisor": "Farm advisor",
+    "mandi": "Mandi",
+    "calculator": "Calculator",
+    "advisor": "Advisor",
     "about": "About",
-    "account": "My account",
+    "account": "Account",
     "signIn": "Sign in",
     "schemes": "Schemes",
-    "myFarm": "My farm"
+    "myFarm": "My farm",
+    "alerts": "Alerts",
+    "unread": "new"
   },
   "footer": {
     "label": "More pages",
@@ -40,7 +42,9 @@
     "myFarm": "My farm",
     "fieldNew": "Add a field",
     "fieldEdit": "Edit field",
-    "fieldDetail": "Field"
+    "fieldDetail": "Field",
+    "alerts": "Pest alerts",
+    "review": "Report review"
   },
   "notFound": {
     "title": "There is nothing planted here",
@@ -71,7 +75,11 @@
     "field_too_small": "The field is too small. It must be at least half an acre.",
     "field_too_large": "The field is too large. The limit is 200 hectares (494 acres).",
     "field_outside_region": "The field must be inside Punjab, Pakistan.",
-    "too_many_fields": "You have saved the maximum of 20 fields."
+    "too_many_fields": "You have saved the maximum of 20 fields.",
+    "too_many_seasons": "You have saved the maximum number of seasons.",
+    "season_overlap": "These dates overlap another season of this field.",
+    "bad_photo": "Please choose a JPEG, PNG or WebP photo.",
+    "too_large": "This is too large to send. Please choose a smaller photo."
   },
   "crops": {
     "wheat": "Wheat",
@@ -81,5 +89,12 @@
     "sugarcane": "Sugarcane",
     "potato": "Potato",
     "other": "Other crop"
+  },
+  "levels": {
+    "info": "Notice",
+    "low": "Low",
+    "watch": "Watch",
+    "warning": "Warning",
+    "alert": "High risk"
   }
 }

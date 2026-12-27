@@ -98,6 +98,32 @@ def add_satellite_route(app) -> None:
         db.commit()
 
 
+def add_pest_routes(app) -> None:
+    """Steady weather, the morning run on demand, and the reviewer role."""
+    from test_pest import FIXTURES, Sky
+
+    from app.db.roles import set_role
+    from app.db.session import Db, new_session
+    from app.jobs.reports import store_report
+    from app.jobs.risk import run_new_risk, run_risk
+    from app.services import weather
+
+    weather.provider = Sky()
+    with new_session() as db:
+        run_risk(db)
+        name = "wheat-2026-02-week3.pdf"
+        store_report(db, (FIXTURES / name).read_bytes(), "https://agripunjab.punjab.gov.pk/x.pdf")
+        db.commit()
+
+    @app.post("/api/e2e/morning-run", status_code=204)
+    def morning_run(db: Db):
+        run_new_risk(db)
+
+    @app.post("/api/e2e/reviewers/{uid}", status_code=204)
+    def make_reviewer(uid: str):
+        set_role(f"{uid}@example.com", "reviewer")
+
+
 def main() -> None:
     if not conftest.DATABASE_SERVER:
         raise SystemExit("Start PostgreSQL first: .\\scripts\\db.ps1 start")
@@ -132,6 +158,7 @@ def main() -> None:
         advisor.complete_chat = canned_answer  # type: ignore[assignment]
         me.delete_legacy_chats = lambda _uid: None
         add_satellite_route(app)
+        add_pest_routes(app)
         port = int(sys.argv[1]) if len(sys.argv) > 1 else 8001
         uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
     finally:
