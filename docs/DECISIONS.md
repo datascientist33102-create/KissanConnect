@@ -1,12 +1,12 @@
 # Decisions
 
-Newest milestone last. The specification is in [spec/](spec).
+Newest milestone last. The first specification was four PDFs; [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md) replaced them.
 
 ## M0 (2026-12-27)
 
 | # | Decision | Why |
 | --- | --- | --- |
-| 1 | The specification is kept as the original PDFs in `docs/spec/`. | Exact copies; converting them could lose detail. |
+| 1 | The first specification was kept as four PDFs. Replaced by decision 63. | They remain in the Git history. |
 | 2 | Guest quotas and history use a small SQLite file until M5. | Caps must survive restarts now, and PostgreSQL arrives in M1. SQLite needs no installation. |
 | 3 | Quota is reserved before the model call and returned if no answer is delivered. | Same result as "charge after success", but parallel requests cannot pass the cap. |
 | 4 | Guests: 10 questions per client and 300 in total per day, both configurable. | The total cap limits spending when someone rotates addresses. Mobile users can share one address, so the message suggests signing in. |

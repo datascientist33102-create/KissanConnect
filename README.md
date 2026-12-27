@@ -98,7 +98,7 @@ backend/app/db/         Tables, roles, setup; migrations are in backend/alembic/
 backend/tests/          Python tests and the server for the browser tests
 frontend/src/           Pages, features, shared components, texts in en/ and ur/
 frontend/e2e/           Browser tests
-docs/                   Progress, decisions, runbook, data sources, specification
+docs/                   Progress, decisions, runbook, data sources, build document, design
 scripts/                Database, development and check scripts
 ```
 
