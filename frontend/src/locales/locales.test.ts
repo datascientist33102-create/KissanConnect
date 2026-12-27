@@ -11,8 +11,16 @@ function flatten(tree: Tree, prefix = ""): Record<string, string> {
     ),
   );
 }
-const english = flatten(en);
-const urdu = flatten(ur);
+const later = (files: Record<string, Tree>): Tree =>
+  Object.fromEntries(Object.entries(files).map(([path, words]) => [path.split("/").pop()!, words]));
+const english = flatten({
+  ...en,
+  ...later(import.meta.glob("./en/later/*.json", { eager: true, import: "default" })),
+});
+const urdu = flatten({
+  ...ur,
+  ...later(import.meta.glob("./ur/later/*.json", { eager: true, import: "default" })),
+});
 const slots = (text: string) => (text.match(/\{\{\w+\}\}|<\/?\w+>/g) ?? []).sort();
 
 test("both languages have the same keys", () => {

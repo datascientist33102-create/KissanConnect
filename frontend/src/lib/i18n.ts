@@ -9,6 +9,10 @@ const bundles = {
   en: () => import("../locales/en"),
   ur: () => import("../locales/ur"),
 };
+/** Words of one page or panel only. They arrive with it, so other pages stay small. */
+const later = import.meta.glob<Record<string, unknown>>("../locales/*/later/*.json", { import: "default" });
+export type LaterWords = "forecast" | "survey" | "cotton" | "farmer" | "expert" | "admin";
+const wanted = new Set<LaterWords>();
 
 export function isLanguage(value: unknown): value is Language {
   return LANGUAGES.includes(value as Language);
@@ -33,8 +37,19 @@ async function loadBundle(language: Language) {
   }
 }
 
+async function loadLater(language: Language, name: LaterWords) {
+  if (i18n.hasResourceBundle(language, name)) return;
+  i18n.addResourceBundle(language, name, await later[`../locales/${language}/later/${name}.json`]());
+}
+
+/** Fetch the words of a page in the language in use; a later change of language fetches them too. */
+export async function loadWords(name: LaterWords) {
+  wanted.add(name);
+  await loadLater(i18n.language === "ur" ? "ur" : "en", name);
+}
+
 export async function setLanguage(language: Language) {
-  await loadBundle(language);
+  await Promise.all([loadBundle(language), ...[...wanted].map((name) => loadLater(language, name))]);
   await i18n.changeLanguage(language);
   localStorage.setItem(STORAGE_KEY, language);
 }
