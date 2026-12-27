@@ -12,12 +12,15 @@ export type SavedEstimate = {
   pricePerUnit: number;
   costsPerAcre: Partial<Record<CostKey, number>>;
 };
+export const IRRIGATION = ["canal", "tubewell", "canal_and_tubewell", "rainfed", "drip", "other"] as const;
 export type Season = {
   id: number;
   crop: string;
   sowingDate: string | null;
   endedOn: string | null;
   estimate: SavedEstimate | null;
+  variety?: string | null;
+  irrigation?: (typeof IRRIGATION)[number] | null;
 };
 export type Field = {
   id: string;

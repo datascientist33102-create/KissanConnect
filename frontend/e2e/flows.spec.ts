@@ -1,4 +1,4 @@
-import { addField, addImages, morningRun, expect, SQUARE, test } from "./fixtures";
+import { addField, addImages, checkPage, morningRun, expect, SQUARE, test } from "./fixtures";
 
 test("signed-out visitors return to the page they asked for", async ({ page, texts }) => {
   await page.goto("/farm");
@@ -281,4 +281,49 @@ test("a survey request becomes a report that belongs to its owner", async ({ pag
   await page.goto(address);
   await expect(page.getByText(texts.common.errors.not_found)).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Survey plot");
+});
+
+test("anyone can read the bollworm chart and compare a count with the guide", async ({ page, language, texts }) => {
+  expect((await page.request.post("/api/e2e/cotton-run")).status()).toBe(204);
+  const words = texts.cotton;
+  await page.goto("/cotton");
+  await page.getByLabel(words.district, { exact: true }).selectOption("multan");
+  await expect(page.getByText(words.open.title)).toBeVisible();
+  await expect(page.locator(".cotton-page svg").first()).toBeVisible();
+  await checkPage(page, language);
+  await page.getByLabel(words.count.traps).fill("5");
+  await page.getByLabel(words.count.moths).fill("40");
+  await page.getByLabel(words.count.nights).fill("3");
+  await page.getByRole("button", { name: words.count.check }).click();
+  await expect(page.getByText(words.count.reached)).toBeVisible();
+  await page.getByLabel(words.count.moths).fill("39");
+  await expect(page.getByText(words.count.reached)).toBeHidden();
+  await page.getByRole("button", { name: words.count.check }).click();
+  await expect(page.getByText(words.count.below)).toBeVisible();
+  await expect(page.getByRole("button", { name: words.count.save })).toBeHidden();
+});
+
+test("a high trap count is saved, but sends no alert before an expert confirms the values", async ({
+  page,
+  language,
+  texts,
+  farmer,
+}) => {
+  const words = texts.cotton;
+  const id = await addField(page, farmer, "Cotton plot", "cotton", "2026-05-01");
+  expect((await page.request.post("/api/e2e/cotton-run")).status()).toBe(204);
+  await page.goto(`/cotton?field=${id}`);
+  await page.getByLabel(words.count.traps).fill("5");
+  await page.getByLabel(words.count.moths).fill("60");
+  await page.getByLabel(words.count.nights).fill("3");
+  await page.getByRole("button", { name: words.count.save }).click();
+  await expect(page.getByText(words.count.saved)).toBeVisible();
+  await expect(page.getByText(words.saved.reached)).toBeVisible();
+  await checkPage(page, language);
+  expect((await page.request.post("/api/e2e/cotton-run")).status()).toBe(204);
+  const alerts = await page.request.get("/api/v1/alerts", { headers: { Authorization: `Bearer ${farmer}` } });
+  expect(await alerts.text()).not.toContain("pink_bollworm");
+  await page.getByRole("button", { name: words.saved.delete }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: words.saved.delete }).click();
+  await expect(page.getByText(words.saved.empty)).toBeVisible();
 });

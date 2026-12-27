@@ -3,12 +3,14 @@ import { test as base, expect, type Page } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import type en from "../src/locales/en";
+import type cottonWords from "../src/locales/en/later/cotton.json";
 import type expertWords from "../src/locales/en/later/expert.json";
 import type forecastWords from "../src/locales/en/later/forecast.json";
 import type surveyWords from "../src/locales/en/later/survey.json";
 
 export type Language = "en" | "ur";
 type Texts = typeof en & {
+  cotton: typeof cottonWords;
   forecast: typeof forecastWords;
   survey: typeof surveyWords;
   expert: typeof expertWords;
@@ -83,13 +85,13 @@ export const SQUARE = [
   [73.1, 30.66],
 ];
 
-export async function addField(page: Page, token: string, name = "North plot"): Promise<string> {
+export async function addField(page: Page, token: string, name = "North plot", crop = "wheat", sowingDate = "2026-11-15"): Promise<string> {
   const response = await page.request.post("/api/v1/fields", {
     headers: { Authorization: `Bearer ${token}` },
     data: {
       name,
-      crop: "wheat",
-      sowingDate: "2026-11-15",
+      crop,
+      sowingDate,
       boundary: { type: "Polygon", coordinates: [SQUARE] },
     },
   });

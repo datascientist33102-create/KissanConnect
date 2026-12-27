@@ -7,6 +7,7 @@ import {
   cornersOf,
   CROPS,
   currentSeason,
+  IRRIGATION,
   useChangeField,
   useFields,
   type Field as SavedField,
@@ -23,6 +24,7 @@ function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
   const change = useChangeField();
   const season = field && currentSeason(field);
   const [corners, setCorners] = useState<Corner[]>(field ? cornersOf(field) : []);
+  const [crop, setCrop] = useState(season?.crop ?? "wheat");
   const [incomplete, setIncomplete] = useState(false);
   const back = field ? `/farm/${field.id}` : "/farm";
 
@@ -34,6 +36,8 @@ function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
     const body = {
       ...values,
       sowingDate: values.sowingDate || null,
+      // Only cotton asks for these two; for another crop they are not sent.
+      ...(crop === "cotton" && { variety: values.variety.trim() || null, irrigation: values.irrigation || null }),
       boundary: { type: "Polygon", coordinates: [toRing(corners)] },
     };
     change.mutate(
@@ -57,10 +61,10 @@ function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
         />
         <Field label={t("form.crop")}>
           {(id) => (
-            <select id={id} name="crop" defaultValue={season?.crop ?? "wheat"}>
-              {CROPS.map((crop) => (
-                <option key={crop} value={crop}>
-                  {t(`common:crops.${crop}`)}
+            <select id={id} name="crop" value={crop} onChange={(event) => setCrop(event.target.value)}>
+              {CROPS.map((item) => (
+                <option key={item} value={item}>
+                  {t(`common:crops.${item}`)}
                 </option>
               ))}
             </select>
@@ -74,6 +78,32 @@ function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
           min="2017-01-01"
           defaultValue={season?.sowingDate ?? ""}
         />
+        {crop === "cotton" && (
+          <>
+            <TextField
+              label={t("form.variety")}
+              hint={t("form.varietyHint")}
+              name="variety"
+              dir="auto"
+              maxLength={60}
+              pattern="[\p{L}\p{M}\p{N}_ .\(\)\/\-]*"
+              title={t("form.varietyRule")}
+              defaultValue={season?.crop === "cotton" ? (season.variety ?? "") : ""}
+            />
+            <Field label={t("form.irrigation")}>
+              {(id) => (
+                <select id={id} name="irrigation" defaultValue={season?.irrigation ?? ""}>
+                  <option value="">{t("form.irrigationUnknown")}</option>
+                  {IRRIGATION.map((item) => (
+                    <option key={item} value={item}>
+                      {t(`irrigation.${item}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </>
+        )}
         <Field label={t("form.notes")}>
           {(id) => (
             <textarea id={id} name="notes" dir="auto" rows={3} maxLength={500} defaultValue={field?.notes ?? ""} />

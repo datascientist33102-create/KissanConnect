@@ -58,6 +58,7 @@ sowing year, to compare.
 ```text
 { district: {id, name: Words, province},
   sowingBounds: {from, to},              // 1 January of last year to one year ahead
+  limits: Limits,                        // the same as in trap-counts, so a visitor can compare too
   reason: null | "no_calendar" | "not_ready",
   sowingDate | null,
   usualSowing: null | {date, source: {name, url}, status: "unchecked" | "checked"},

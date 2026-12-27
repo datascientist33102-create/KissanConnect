@@ -74,7 +74,7 @@ test("the list closes when somebody uses the rest of the page or opens a page", 
   expect(button).toHaveAttribute("aria-expanded", "false");
   await userEvent.click(button);
   await userEvent.click(within(menu()).getByRole("link", { name: "Pink bollworm on cotton" }));
-  expect(await screen.findByRole("heading", { level: 1, name: "Pink bollworm on cotton" })).toBeVisible();
+  expect(await screen.findByRole("heading", { level: 1, name: /^Pink bollworm on cotton/ })).toBeVisible();
   expect(button).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByRole("main")).toHaveFocus();
 });

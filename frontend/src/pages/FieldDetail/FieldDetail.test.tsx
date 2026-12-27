@@ -1,4 +1,4 @@
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FIELD, openPage, outlook, refuse } from "../../features/fields/testKit";
 import { setLanguage, startI18n } from "../../lib/i18n";
@@ -69,23 +69,64 @@ test.each([
   expect(screen.getByRole("link", { name: "See the weather" })).toBeVisible();
 });
 
-test("found and not found answer the newest alert for this pest", async () => {
-  const sent = openPage(<FieldDetail />, { "GET /api/v1/alerts": { alerts: [ALERT] } }, AT);
-  await screen.findByRole("heading", { name: "Recent alerts for this field" });
-  const answers = await screen.findByRole("group", { name: "Did you find it?" });
-  await userEvent.click(within(answers).getByRole("button", { name: "I did not find it" }));
-  await waitFor(() =>
-    expect(sent).toEqual([{ method: "POST", path: "/api/v1/alerts/x1/feedback", body: { answer: "not_accurate" } }]),
-  );
+const CHECKS = "/api/v1/fields/a1/checks";
+const check = (more = {}) => ({
+  id: 7, pest: "yellow_rust", found: true, alertId: null, note: null,
+  date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date()), ...more,
 });
 
-test("without an alert, found leads to a report and nothing is said to be saved", async () => {
-  const sent = openPage(<FieldDetail />, {}, AT);
+test("not found is saved and also answers the newest alert for this pest", async () => {
+  let saved: unknown[] = [];
+  const sent = openPage(<FieldDetail />, {
+    "GET /api/v1/alerts": { alerts: [ALERT] },
+    [`GET ${CHECKS}`]: () => Response.json({ checks: saved }),
+    [`POST ${CHECKS}`]: () => {
+      saved = [check({ found: false, alertId: "x1" })];
+      return Response.json(saved[0], { status: 201 });
+    },
+  }, AT);
+  await screen.findByRole("heading", { name: "Recent alerts for this field" });
+  await screen.findByText("Yellow rust is possible");
+  const answers = await screen.findByRole("group", { name: "Did you find it?" });
+  await userEvent.click(within(answers).getByRole("button", { name: "I did not find it" }));
+  expect(await screen.findByText(/Look again later this week.*Thank you/)).toBeVisible();
+  expect(within(answers).getByRole("button", { name: "I did not find it" })).toHaveAttribute("aria-pressed", "true");
+  expect(sent).toEqual([{ method: "POST", path: CHECKS, body: { pest: "yellow_rust", found: false, alertId: "x1" } }]);
+});
+
+test("without an alert, found is saved too, offers a report and takes a note", async () => {
+  let saved: unknown[] = [];
+  const sent = openPage(<FieldDetail />, {
+    [`GET ${CHECKS}`]: () => Response.json({ checks: saved }),
+    [`POST ${CHECKS}`]: (init: RequestInit) => {
+      saved = [check(JSON.parse(String(init.body)))];
+      return Response.json(saved[0], { status: 201 });
+    },
+  }, AT);
   await userEvent.click(await screen.findByRole("button", { name: "I found it" }));
-  expect(screen.getByText(/It can be Yellow rust/)).toBeVisible();
+  expect(await screen.findByText(/It can be Yellow rust/)).toBeVisible();
   expect(screen.getByRole("link", { name: "Send a report with a photo" })).toHaveAttribute("href", "#report");
+  await userEvent.type(screen.getByLabelText("Note (optional)"), "By the canal");
+  await userEvent.click(screen.getByRole("button", { name: "Save note" }));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent.map(({ body }) => body)).toEqual([
+    { pest: "yellow_rust", found: true },
+    { pest: "yellow_rust", found: true, note: "By the canal" },
+  ]);
+});
+
+test("an answer that could not be saved does not look saved", async () => {
+  openPage(<FieldDetail />, { [`GET ${CHECKS}`]: { checks: [] }, [`POST ${CHECKS}`]: refuse(429, "rate_limited") }, AT);
+  await userEvent.click(await screen.findByRole("button", { name: "I found it" }));
+  expect(await screen.findByRole("alert")).toBeVisible();
   expect(screen.queryByText(/Thank you/)).toBeNull();
-  expect(sent).toEqual([]);
+  expect(screen.getByRole("button", { name: "I found it" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the answer of an earlier day is told, and today can be answered anew", async () => {
+  openPage(<FieldDetail />, { [`GET ${CHECKS}`]: { checks: [check({ date: "2026-12-20", found: false })] } }, AT);
+  expect(await screen.findByText("Your last answer, 20 Dec: not found.")).toBeVisible();
+  expect(screen.getByRole("button", { name: "I did not find it" })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("every satellite picture has its date and cloud, with the credit", async () => {
@@ -141,4 +182,16 @@ test("loading, then the page in Urdu", async () => {
 test("the field of somebody else looks like a missing page", async () => {
   openPage(<FieldDetail />, {}, { ...AT, at: "/farm/zz" });
   expect(await screen.findByText("There is nothing planted here")).toBeVisible();
+});
+
+test("a cotton field leads to the bollworm page and shows its variety; a wheat field does not", async () => {
+  const cotton = { ...FIELD, seasons: [{ ...FIELD.seasons[0], crop: "cotton", variety: "CIM-602", irrigation: "rainfed" }] };
+  openPage(<FieldDetail />, { "GET /api/v1/fields": { fields: [cotton] } }, AT);
+  expect(await screen.findByRole("link", { name: /Pink bollworm/ })).toHaveAttribute("href", "/cotton?field=a1");
+  expect(screen.getByText("CIM-602")).toBeVisible();
+  expect(screen.getByText("Water: Rain only")).toBeVisible();
+  cleanup();
+  openPage(<FieldDetail />, {}, AT);
+  await screen.findByRole("heading", { level: 1 });
+  expect(screen.queryByRole("link", { name: /Pink bollworm/ })).toBeNull();
 });

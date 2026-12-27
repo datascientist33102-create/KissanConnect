@@ -467,6 +467,8 @@ def test_a_district_for_everyone(db, call, warm):
     assert answer.headers["cache-control"] == "public, max-age=600"
     body = answer.json()
     assert body["reason"] == "not_ready" and body["usualSowing"]["date"][5:] == "05-01"
+    limits = body["limits"]  # a visitor compares a count without an account
+    assert (limits["mothsPerTrap"], limits["damagePercent"], limits["confirmed"]) == (8, 10, False)
     cell = weather.cell_for(db, 30.16, 71.52)
     weather.refresh_cells(db, [cell])
     weather_history.load_history(db, [cell], today_in_pakistan())

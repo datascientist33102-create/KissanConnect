@@ -1,1 +1,188 @@
-{}
+{
+  "title": "Pink bollworm on cotton: when is each generation expected?",
+  "intro": "The insect grows with heat. We add up each day’s warmth and mark when the next generation can appear.",
+  "showFor": "Show the heat for",
+  "anyDistrict": "A district",
+  "district": "District",
+  "choose": "Choose a district",
+  "sowing": "Sowing date",
+  "sowingBounds": "Choose a day from {{from}} to {{to}}.",
+  "sownOn": "Sown on {{date}}.",
+  "changeSowing": "Change the sowing date",
+  "addSowing": "Add the sowing date",
+  "addField": "Add a cotton field",
+  "usual": "The usual sowing time here is around {{date}}. Crop calendar:",
+  "usualUnchecked": "The usual sowing time here is around {{date}}. An expert has not checked this calendar yet:",
+  "comma": ", ",
+  "start": {
+    "label": "Where the count starts",
+    "sowing": "Count from sowing",
+    "january": "Count from 1 January",
+    "note": "The guide names both starts. They give very different dates, so an expert still has to choose one."
+  },
+  "season": {
+    "ahead": "The chosen sowing date is today or still ahead. What the chart shows from today on is the forecast and the average heat of earlier years, so its dates are only a rough guide.",
+    "over": "Cotton is not in the field now. This chart looks back at the last season, which ended on {{date}}.",
+    "earlier": "This chart looks back at an earlier season, which ended on {{date}}.",
+    "fieldOver": "The cotton season of this field ended on {{date}}. This chart looks back at it.",
+    "next": "Show the next season",
+    "newSeason": "Open the field to start a new season"
+  },
+  "reason": {
+    "no_calendar": "No heat curve for this district: no source gives a sowing time for cotton here. Choose another district. You can still check a count below.",
+    "district_not_ready": "The past weather of this district is not loaded yet, so there is no heat curve. It can take up to about a day. Please come back later.",
+    "field_not_ready": "The past weather of this field is still loading, so there is no heat curve yet. It usually takes about 15 minutes, sometimes longer.",
+    "crop_not_covered": "The heat curve is only for cotton. Another crop is entered for this field.",
+    "no_sowing_date": "The sowing date of this field is missing, so the heat cannot be added up.",
+    "season_over": "This cotton was sown before last year, so there is no heat curve for it.",
+    "no_weather": "The weather for these days is not known, so there is no heat curve."
+  },
+  "open": {
+    "title": "A cotton expert has not confirmed these values yet.",
+    "noAlerts": "That is why we send no alerts about pink bollworm.",
+    "noProof": "Heat alone never proves that the pest is there. Only a look at your own plants and traps can show that.",
+    "list": "What is still open, and what this preview uses ({{n}} of {{all}} values open)",
+    "listConfirmed": "The {{all}} values used here, and what the guide says",
+    "guide": "The guide says",
+    "used": "Used here",
+    "why": "Why",
+    "state": "Cotton expert",
+    "confirmed": "Confirmed",
+    "toSettle": "Still to settle: {{text}}"
+  },
+  "chart": {
+    "sowing": "Heat added up from {{date}}: {{place}}",
+    "january": "Heat added up from {{date}}, not from sowing: {{place}}"
+  },
+  "unit": "Degree days",
+  "today": "Today",
+  "help": "Touch the line to choose a day, or use the arrow keys. A full circle is a generation whose date has passed, an open circle one still expected.",
+  "generation": "Generation {{n}}",
+  "none": "Before the first generation",
+  "total": "{{value}} degree days",
+  "next": "Next generation expected around {{date}}",
+  "part": {
+    "past": "Past weather",
+    "forecast": "7-day forecast",
+    "average": "Three-year average"
+  },
+  "averageOf": "Average of the same days in {{years}}: only a rough guide",
+  "partOf": {
+    "past": "This day added {{value}}, from past weather.",
+    "forecast": "This day adds {{value}}, from the 7-day forecast.",
+    "average": "This day counts with {{value}}, the average of three years. The real weather is not known."
+  },
+  "says": {
+    "total": "Up to {{date}}, {{total}} degree days were added up.",
+    "generation": "By heat alone, generation {{n}} of {{all}} can have started.",
+    "before": "The heat for the first generation is not reached yet.",
+    "next": "The next one is expected around {{date}}.",
+    "noNext": "No further generation is expected this season.",
+    "nextUnknown": "When the next one comes is not known, because weather is missing.",
+    "over": "Up to {{date}}, {{total}} degree days were added up. By heat alone, {{n}} of {{all}} generations were possible.",
+    "ahead": "The first generation can be expected around {{date}}. By heat alone, {{n}} of {{all}} generations are possible in this season.",
+    "aheadNone": "The heat shown here is not enough for a first generation."
+  },
+  "dates": {
+    "title": "Expected dates",
+    "intro": "Worked out from heat alone. A date does not mean that the insect is in the field.",
+    "reached": "Date has passed",
+    "expected": "From the 7-day forecast",
+    "rough": "Rough guide, from average heat",
+    "not_reached": "Not reached this season",
+    "unknown": "Not known: weather is missing",
+    "age": "Day {{n}} after sowing"
+  },
+  "table": {
+    "title": "Show every day as a table",
+    "date": "Date",
+    "heat": "Heat of the day",
+    "total": "Added up",
+    "part": "Where it comes from"
+  },
+  "filled": "Past days without measured weather: {{n}}. The three-year average stands in for them, so the dates are less certain.",
+  "stopped": "Nothing is known about the weather from {{date}} on, so the line ends the day before.",
+  "old": "The weather is out of date. It was last updated {{time}}, so the coming dates may be wrong.",
+  "preview": "Preview",
+  "updated": "Weather updated {{time}}.",
+  "neverUpdated": "No weather yet.",
+  "source": "Source of the weather:",
+  "limitsFrom": "The heat of each generation comes from the project’s guide, which names no source.",
+  "count": {
+    "title": "Count the moths in your traps",
+    "intro": "A count from your own field says more than any forecast. You can fill in the traps, the plants, or both.",
+    "field": "Save in field",
+    "date": "Day of the count",
+    "traps": "Traps checked",
+    "moths": "Moths in all traps",
+    "nights": "Nights the traps hung",
+    "nightsHint": "Needed only to save a count.",
+    "part": "What did you check?",
+    "flowers": "Flowers",
+    "bolls": "Bolls",
+    "checked": "Flowers or bolls checked",
+    "damaged": "How many were damaged",
+    "check": "Check my count",
+    "save": "Save this count",
+    "empty": "Enter how many traps, or how many flowers or bolls, you checked.",
+    "problem": {
+      "missing": "Please fill this in too.",
+      "range": "Enter a whole number from {{min}} to {{max}}.",
+      "moreDamaged": "This cannot be more than the number you checked."
+    },
+    "perTrap": "{{value}} moths per trap",
+    "percent": {
+      "flowers": "{{value}}% of the flowers damaged",
+      "bolls": "{{value}}% of the bolls damaged"
+    },
+    "reached": "Your count is at or above the guide’s limit. Check more plants across the field today, repeat the count, and call your extension officer.",
+    "below": "Your count is below the guide’s limit. This does not prove that the pest is not there. Count again in a few days, and call your extension officer if you see damage.",
+    "compare": "The guide’s limit is {{limits}}. If your count is at or above it, check more plants today, repeat the count, and call your extension officer. If it is below, count again in a few days.",
+    "noLimits": "The guide’s limits could not load, so we cannot compare your count. Try again later, and call your extension officer if you see damage.",
+    "noTraps": "You did not enter a trap count, so nothing is known about the moths.",
+    "noPlants": "You did not enter checked flowers or bolls, so nothing is known about the damage.",
+    "limits": "Limits of the guide: {{moths}} moths per trap, or {{percent}}% damaged flowers or bolls.",
+    "limitsInWords": "Limits of the guide: {{limits}}.",
+    "unconfirmed": "A cotton expert has not confirmed these limits yet.",
+    "saved": "Your count is saved.",
+    "signedOut": "Nothing is saved here. To keep your counts, sign in and add your cotton field.",
+    "signIn": "Sign in",
+    "noField": "Counts are saved in a cotton field. You have none yet.",
+    "refused": {
+      "count_date": "Choose a day from the sowing date up to today, not more than a year ago.",
+      "not_cotton": "This field has another crop now. Counts can be saved only for cotton.",
+      "too_many_counts": "This field has the most counts that one season can hold. Delete one first.",
+      "rate_limited": "You have saved many counts today. Please try again tomorrow."
+    }
+  },
+  "look": {
+    "title": "What to look for",
+    "rose": "Flowers that stay closed, twisted like a small rose.",
+    "holes": "Small holes in green bolls. Open some bolls and look inside.",
+    "across": "Take bolls from plants across the field, not only the edge."
+  },
+  "saved": {
+    "title": "Counts of this season:",
+    "empty": "No count is saved for this season.",
+    "reached": "A count from this field reaches the guide’s limit. Check more plants today, repeat the count, and call your extension officer.",
+    "below": "The newest count is below the guide’s limit. This does not prove that the pest is not there.",
+    "noCount": "There is no count for the present time yet, so nothing can be said about this field.",
+    "moths": "Moths",
+    "damage": "Damage",
+    "limit": "Guide’s limit",
+    "change": "Change",
+    "notCounted": "Not counted",
+    "mothsIn": "{{value}} per trap ({{moths}} in {{traps}} traps, {{nights}} nights)",
+    "damaged": {
+      "flowers": "{{value}}% of flowers ({{damaged}} of {{checked}})",
+      "bolls": "{{value}}% of bolls ({{damaged}} of {{checked}})"
+    },
+    "isReached": "Reached",
+    "isBelow": "Below",
+    "all": "Show all {{n}} counts",
+    "delete": "Delete count",
+    "deleteOf": "Delete count: {{date}}",
+    "confirm": "Delete the count of {{date}}? This cannot be undone.",
+    "keep": "Keep it"
+  }
+}

@@ -1,0 +1,39 @@
+.heat { transition: opacity 0.2s; }
+.heat.is-waiting { opacity: 0.5; }
+.heat-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 1.5rem clamp(1.5rem, 4.5vw, 4rem); margin-block-start: 1.5rem; }
+.heat-side { display: grid; gap: 1.125rem; }
+.heat-side .notice, .heat-side .source { margin-block: 0; }
+.heat-side .card { display: grid; gap: 0.375rem; }
+/* Heat gives a date, never a level, so its number has no colour of a level. */
+.heat-number { color: var(--ink); }
+.heat-preview { display: inline-block; padding: 0.0625rem 0.625rem; border-radius: 7px; background: var(--sun-pale); color: var(--sun-text); font-weight: 600; }
+
+/* Three kinds of heat: the kind of line tells them apart, the colour only helps. */
+.heat-past { stroke: var(--leaf); }
+.heat-forecast { stroke: #2b7bba; stroke-width: 6; stroke-linecap: butt; }
+.heat-average { stroke: var(--soft); stroke-width: 3.5; stroke-dasharray: 0.1 7; }
+.chart .heat-key { flex: none; width: 30px; height: 10px; }
+.heat-mark circle { fill: var(--leaf); stroke: var(--paper); stroke-width: 2; }
+.chart .heat-mark text { fill: #fff; font-size: 13px; font-weight: 700; }
+.heat-mark.is-expected circle { fill: var(--paper); stroke: var(--leaf); }
+.chart .heat-mark.is-expected text { fill: var(--ink); }
+.heat-cursor { stroke: #d98a1c; stroke-width: 2; }
+.heat-days .table-scroll { max-height: 26rem; overflow: auto; }
+
+.heat-dates { margin-block-start: 2rem; }
+.heat-dates ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1.25rem; margin: 1.125rem 0 0; padding: 0; list-style: none; }
+.heat-dates li { padding-block-start: 0.75rem; border-block-start: 1px solid var(--line); }
+
+.heat-values summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.heat-values ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem 2rem; margin: 0.5rem 0; padding: 0; list-style: none; }
+.heat-values dl { margin: 0.25rem 0 0; }
+.heat-values dt { font-size: var(--text-s); font-weight: 600; }
+.heat-values dd { margin: 0 0 0.375rem; }
+
+.count-result { display: grid; justify-items: start; gap: 0.375rem; padding: 1rem 1.125rem; border-radius: var(--radius-s); background: var(--paper); }
+.count-saved { margin-block-start: 0.75rem; font-weight: 600; }
+.look-title { margin-block-start: 1.25rem; }
+.saved-counts { display: grid; gap: 1rem; justify-items: start; }
+.saved-counts .table-scroll { width: 100%; }
+.saved-counts .count-result { padding: 0; }
+@media (max-width: 860px) { .heat-top { grid-template-columns: minmax(0, 1fr); } }

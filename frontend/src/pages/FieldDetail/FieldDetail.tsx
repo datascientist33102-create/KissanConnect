@@ -117,6 +117,16 @@ function Seasons({ field }: { field: SavedField }) {
             {t(`common:crops.${season.crop}`)}, {age === null ? t("notSown") : t("day", { count: age })}
           </p>
           {season.sowingDate && <p>{t("detail.sownOn", { date: format.date(season.sowingDate) })}</p>}
+          {season.variety && (
+            <p>
+              {t("detail.variety")} <bdi>{season.variety}</bdi>
+            </p>
+          )}
+          {season.irrigation && (
+            <p>
+              {t("detail.irrigation")} {t(`irrigation.${season.irrigation}`)}
+            </p>
+          )}
           <details>
             <summary>{t("detail.newSeason")}</summary>
             <form className="form" onSubmit={startSeason}>
@@ -259,6 +269,7 @@ function FieldHeader({ field }: { field: SavedField }) {
           {peak && t("alerts:now.pest", { pest: peak.pest.name[language] })}
         </p>
       )}
+      {season.crop === "cotton" && <Link to={`/cotton?field=${field.id}`}>{t("detail.bollworm")}</Link>}
     </div>
   );
 }

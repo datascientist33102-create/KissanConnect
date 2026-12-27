@@ -45,6 +45,7 @@ def read_district_heat(
     return {
         "district": place_json(place),
         "sowingBounds": {"from": first.isoformat(), "to": last.isoformat()},
+        "limits": cotton.limits_json(db),
         **cotton.district_heat(db, place, sowing, start, today, WEATHER_OLD),
     }
 

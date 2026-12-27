@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useSignOut } from "../components/panel/useSignOut";
 import { Button, Card, ErrorNotice, Notice, PageShell, TextField } from "../components/ui";
 import { api, ApiError } from "../lib/api";
+import { saveFile } from "../lib/saveFile";
 import { authErrorKey } from "../pages/SignIn/authErrors";
 import { useAuth } from "./auth";
 
@@ -66,7 +67,8 @@ function OwnData({ onDeleted }: { onDeleted: () => Promise<void> }) {
         await api("/v1/me", { method: "DELETE", token });
         await onDeleted();
       } else {
-        save(await api<object>("/v1/me/export", { method: "POST", token }));
+        const data = await api<object>("/v1/me/export", { method: "POST", token });
+        saveFile("kissanconnect-data.json", JSON.stringify(data, null, 2), "application/json");
         dialog.current?.close();
       }
     } catch (failure) {
@@ -117,13 +119,4 @@ function OwnData({ onDeleted }: { onDeleted: () => Promise<void> }) {
       </dialog>
     </Card>
   );
-}
-
-function save(data: object) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "kissanconnect-data.json";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

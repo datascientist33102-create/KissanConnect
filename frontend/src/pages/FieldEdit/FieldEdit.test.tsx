@@ -108,3 +108,32 @@ test("the field of somebody else looks like a missing page", async () => {
   openPage(<FieldEdit />, {}, { path: "/farm/:id/edit", at: "/farm/zz/edit" });
   expect(await screen.findByText("There is nothing planted here")).toBeVisible();
 });
+
+test("only cotton asks for the variety and the water, and both are optional", async () => {
+  const cotton = { ...FIELD, seasons: [{ ...FIELD.seasons[0], crop: "cotton", variety: "CIM-602", irrigation: "canal" }] };
+  const sent = openPage(
+    <FieldEdit />,
+    { "GET /api/v1/fields": { fields: [cotton] }, "PATCH /api/v1/fields/a1": cotton },
+    { path: "/farm/:id/edit", at: "/farm/a1/edit" },
+  );
+  const variety = await screen.findByLabelText("Variety");
+  expect(variety).toHaveValue("CIM-602");
+  expect(screen.getByLabelText("How is it watered?")).toHaveValue("canal");
+  await userEvent.clear(variety);
+  await userEvent.selectOptions(screen.getByLabelText("How is it watered?"), "Drip");
+  await userEvent.click(screen.getByRole("button", { name: "Save field" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0].body).toMatchObject({ crop: "cotton", variety: null, irrigation: "drip" });
+});
+
+test("another crop sends neither", async () => {
+  const sent = openPage(<FieldEdit />, { "PATCH /api/v1/fields/a1": FIELD }, { path: "/farm/:id/edit", at: "/farm/a1/edit" });
+  await userEvent.selectOptions(await screen.findByLabelText("Crop"), "Cotton");
+  expect(screen.getByLabelText("Variety")).toBeVisible();
+  await userEvent.selectOptions(screen.getByLabelText("Crop"), "Rice");
+  expect(screen.queryByLabelText("Variety")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Save field" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0].body).not.toHaveProperty("variety");
+  expect(sent[0].body).not.toHaveProperty("irrigation");
+});

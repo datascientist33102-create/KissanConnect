@@ -20,7 +20,12 @@
     "save": "Save field",
     "cancel": "Cancel",
     "needCorners": "Mark at least three corners of the field.",
-    "private": "The outline is private. You can delete it at any time."
+    "private": "The outline is private. You can delete it at any time.",
+    "variety": "Variety",
+    "varietyHint": "Optional. For example: CIM-602",
+    "varietyRule": "Up to 60 letters, digits, spaces and . ( ) / - _",
+    "irrigation": "How is it watered?",
+    "irrigationUnknown": "Not given"
   },
   "map": {
     "draw": "Map for marking the field. Tap to add a corner; drag a corner to move it.",
@@ -69,7 +74,10 @@
     "pastSaved": "Season saved. Its images are fetched in the background.",
     "seasons": "Season and history",
     "comma": ", ",
-    "place": "Where it is"
+    "place": "Where it is",
+    "bollworm": "Pink bollworm: heat and trap counts for this field",
+    "variety": "Variety:",
+    "irrigation": "Water:"
   },
   "health": {
     "title": "Growth from space",
@@ -125,6 +133,14 @@
   },
   "open": "Open field",
   "survey": "Request a survey",
+  "irrigation": {
+    "canal": "Canal",
+    "tubewell": "Tube well",
+    "canal_and_tubewell": "Canal and tube well",
+    "rainfed": "Rain only",
+    "drip": "Drip",
+    "other": "Another way"
+  },
   "showMap": "Show my fields on a map",
   "typed": {
     "ways": "How to mark the field",
