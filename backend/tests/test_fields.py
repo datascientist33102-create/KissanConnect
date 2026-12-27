@@ -74,8 +74,14 @@ HOLE = [square()["coordinates"][0], square(73.1005, 30.6605, 0.0005)["coordinate
         ({"type": "Point", "coordinates": [73.1, 30.66]}, "invalid_request"),
         (square(size=0.0002), "field_too_small"),
         (square(size=0.03), "field_too_large"),
-        (square(67.0, 24.9), "field_outside_region"),  # Karachi
         (square(75.85, 30.9), "field_outside_region"),  # Ludhiana, India
+        (square(74.87, 31.63), "field_outside_region"),  # Amritsar, India
+        (square(74.80, 34.08), "field_outside_region"),  # Srinagar
+        (square(69.17, 34.53), "field_outside_region"),  # Kabul, Afghanistan
+        (square(66.38, 31.0), "field_outside_region"),  # Spin Boldak, Afghanistan
+        (square(60.86, 29.50), "field_outside_region"),  # Zahedan, Iran
+        (square(66.5, 24.3), "field_outside_region"),  # the sea off Karachi
+        (square(-0.13, 51.5), "field_outside_region"),  # London
         (square(0, 0), "field_outside_region"),
     ],
 )
@@ -107,17 +113,53 @@ def test_bad_details_are_refused(db, call, change):
     assert call("POST", URL, user="alice", json=payload(**change)).status_code == 422
 
 
-def test_every_district_centre_is_inside_the_region(db):
-    """Chiniot and Nankana Sahib are newer than the map; a neighbour covers them."""
-    inside = select(func.count()).where(
-        District.boundary.is_not(None),
-        func.ST_Contains(
-            District.boundary,
-            func.ST_SetSRID(func.ST_MakePoint(District.longitude, District.latitude), 4326),
-        ),
-    )
-    assert db.scalar(inside) == 34
-    assert db.scalar(select(func.count()).select_from(District)) == 36
+@pytest.mark.parametrize(
+    ("place", "district"),
+    [
+        (SAHIWAL, "sahiwal"),
+        ((72.98, 31.72), "chiniot"),
+        ((68.21, 27.56), "larkana"),
+        ((68.84, 27.70), "sukkur"),
+        ((67.95, 24.75), "thatta"),
+        ((71.98, 34.01), "nowshera"),
+        ((71.78, 35.85), "lower-chitral"),
+        ((69.57, 32.30), "lower-south-waziristan"),
+        ((66.99, 30.18), "quetta"),
+        ((62.33, 25.13), "gwadar"),
+        ((73.09, 33.60), "rawalpindi"),
+        ((73.05, 33.72), "islamabad"),
+        ((74.31, 35.92), "gilgit"),
+        ((75.63, 35.30), "skardu"),
+        ((73.47, 34.37), "muzaffarabad"),
+        ((73.76, 33.85), "poonch"),
+        # Close to a border, but inside.
+        ((74.55, 31.59), "lahore"),  # Wagah, 2 km from India
+        ((66.46, 30.90), "chaman"),
+        ((71.12, 34.10), "khyber"),  # near Torkham
+    ],
+)
+def test_fields_are_accepted_everywhere_in_pakistan(db, call, place, district):
+    response = call("POST", URL, user="alice", json=payload(boundary=square(*place)))
+    assert (response.status_code, response.json()["districtId"]) == (201, district)
+
+
+def test_a_field_across_a_district_border_belongs_to_the_side_of_its_middle(db, call):
+    """Along one line of latitude, every place from Sahiwal to Okara has exactly one district."""
+    found = []
+    for step in range(8):
+        shape = square(73.05 + step * 0.08, 30.75)
+        found.append(call("POST", URL, user="alice", json=payload(boundary=shape)).json())
+    districts = [field["districtId"] for field in found]
+    assert districts[0] == "sahiwal" and districts[-1] == "okara"
+    assert districts == sorted(districts, key=["sahiwal", "okara"].index)
+
+
+def test_every_district_has_an_outline_with_its_main_town(db):
+    point = func.ST_SetSRID(func.ST_MakePoint(District.longitude, District.latitude), 4326)
+    # Towns are stored to about 1 km, so one on a border river may fall just outside.
+    inside = select(func.count()).where(func.ST_DWithin(District.boundary, point, 0.01))
+    assert db.scalar(inside) == 163
+    assert db.scalar(select(func.count()).select_from(District)) == 163
 
 
 def test_update_changes_only_what_was_sent(field, call):

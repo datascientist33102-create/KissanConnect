@@ -1,6 +1,6 @@
 # Kissan Connect
 
-A free website for farmers in Punjab, Pakistan, in Urdu and English: weather, mandi rates, a
+A free website for farmers in Pakistan, in Urdu and English: weather, mandi rates, a
 profit calculator, a farming advisor, fields on a map with crop condition from satellite images,
 and early pest and disease alerts. A React website talks to a Python API with a PostgreSQL
 database.

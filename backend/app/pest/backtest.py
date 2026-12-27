@@ -8,7 +8,7 @@ earlier weeks in the same run count as regional pressure, as they would have at 
 """
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -17,13 +17,13 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
-from app.db.models import District
+from app.db.models import CropCalendar, District
 from app.db.session import new_session
-from app.jobs.risk import MAP_SOWING
 from app.pest.engine import LEVELS, DayWeather, assess_risk
 from app.pest.features import DAYS_AHEAD, DAYS_BACK, REPORT_DAYS, Hour, combine_weather
 from app.pest.official_reports import ParsedReport, parse_report
 from app.pest.rules import Pest, Rules, load_rules
+from app.services.districts import crop_calendars, last_sowing
 from app.services.weather import PAKISTAN
 
 ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
@@ -85,15 +85,13 @@ def past_weather(
     return {name: parse_archive(item) for (name, _, _), item in zip(places, results, strict=True)}
 
 
-def _sowing(crop: str, day: date) -> date:
-    month, first = MAP_SOWING[crop]
-    sowing = date(day.year, month, first)
-    return sowing if sowing <= day else date(day.year - 1, month, first)
-
-
 def replay(
-    rules: Rules, reports: Sequence[ParsedReport], weather: dict[str, list[DayWeather]]
+    rules: Rules,
+    reports: Sequence[ParsedReport],
+    weather: dict[str, list[DayWeather]],
+    calendars: Mapping[tuple[str, str], CropCalendar],
 ) -> list[Case]:
+    """`calendars` holds the crop calendar of each (district, crop), as on the public map."""
     cases = []
     ordered = sorted(reports, key=lambda report: report.week_start)
     for report in ordered:
@@ -108,13 +106,16 @@ def replay(
                 measure = row.values.get(pest.report_measure)
                 if row.district_id is None or measure is None:
                     continue
+                calendar = calendars.get((row.district_id, report.crop))
+                if calendar is None:
+                    continue
                 window = [
                     item
                     for item in weather[row.district_id]
                     if -DAYS_BACK <= (item.day - day).days < DAYS_AHEAD
                 ]
                 pressure, known = _pressure(pest, row.district_id, day, earlier)
-                age = (day - _sowing(report.crop, day)).days
+                age = (day - last_sowing(calendar, day)).days
                 risk = assess_risk(pest, rules, age, window, pressure, None, known)
                 if risk is not None:
                     cases.append(
@@ -196,13 +197,22 @@ def main(arguments: Sequence[str] | None = None) -> None:
     options = parser.parse_args(arguments)
     with new_session() as session:
         districts = list(session.scalars(select(District)))
-    names = {district.name_en: district.id for district in districts}
-    reports = [parse_report(path.read_bytes(), names) for path in options.reports]
+        names = {district.name_en: district.id for district in districts}
+        reports = [parse_report(path.read_bytes(), names) for path in options.reports]
+        found = {
+            (district, crop): crop_calendars(session, district, crop)
+            for district in {row.district_id for report in reports for row in report.rows}
+            for crop in {report.crop for report in reports}
+            if district
+        }
+    calendars = {key: rows[0] for key, rows in found.items() if rows}
     start = min(report.week_start for report in reports) - timedelta(days=DAYS_BACK + 1)
     end = max(report.week_start for report in reports) + timedelta(days=DAYS_AHEAD)
-    places = [(district.id, district.latitude, district.longitude) for district in districts]
+    used = {district for district, _ in found}
+    places = [(d.id, d.latitude, d.longitude) for d in districts if d.id in used]
     rules = load_rules()
-    text = describe(rules, reports, replay(rules, reports, past_weather(places, start, end)))
+    cases = replay(rules, reports, past_weather(places, start, end), calendars)
+    text = describe(rules, reports, cases)
     if options.output:
         options.output.write_text(text, encoding="utf-8", newline="\n")
     print(text)

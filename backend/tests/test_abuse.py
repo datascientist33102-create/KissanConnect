@@ -15,9 +15,16 @@ from app.settings import settings
 # Everything else must refuse a visitor who is not signed in.
 PUBLIC = {
     "GET /api/health",
+    "GET /api/v1/districts",
+    "GET /api/v1/districts/outlines",
     "GET /api/ready",
     "GET /api/v1/mandi",
     "GET /api/v1/mandi/history",
+    "GET /api/v1/official-alerts",
+    "GET /api/v1/outlook",
+    "GET /api/v1/outlook/map",
+    "GET /api/v1/outlook/nights",
+    "GET /api/v1/outlook/weather",
     "GET /api/v1/pest/catalog",
     "GET /api/v1/pest/risk-map",
     "GET /api/v1/push/key",
@@ -84,6 +91,10 @@ def test_strange_addresses_are_not_server_errors(db, call):
     for path in (
         "/api/v1/pest/risk-map?pest=%00",
         "/api/v1/pest/risk-map?pest=wheat_aphid&day=9999-99-99",
+        "/api/v1/outlook?district=%00",
+        "/api/v1/outlook/map?pest=wheat_aphid&day=9999-99-99",
+        "/api/v1/outlook/weather?district=%00",
+        "/api/v1/official-alerts?province=%00",
         "/api/v1/mandi/history?commodity=%00&market=%00&unit=x",
         "/api/v1/weather?district=%00",
         "/api/v1/weather?latitude=nan&longitude=inf",

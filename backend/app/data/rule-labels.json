@@ -1,0 +1,274 @@
+{
+  "groups": {
+    "fusion": {
+      "en": "How the score is added up",
+      "ur": "سکور کیسے بنتا ہے"
+    },
+    "levels": {
+      "en": "Levels",
+      "ur": "درجے"
+    },
+    "stages": {
+      "en": "Wheat growth stages",
+      "ur": "گندم کے مرحلے"
+    },
+    "hazards": {
+      "en": "Weather notices",
+      "ur": "موسم کی اطلاعات"
+    }
+  },
+  "words": {
+    "cool_humid_nights": {
+      "en": "Cool, humid nights",
+      "ur": "ٹھنڈی اور نم راتیں"
+    },
+    "mild_dry_days": {
+      "en": "Mild, dry days",
+      "ur": "معتدل اور خشک دن"
+    },
+    "yellow_rust_pct": {
+      "en": "Visited spots with yellow rust",
+      "ur": "وہ جگہیں جہاں زرد کنگی ملی"
+    },
+    "aphid_above_etl_pct": {
+      "en": "Visited spots with aphids above the official limit",
+      "ur": "وہ جگہیں جہاں تیلا سرکاری حد سے زیادہ تھا"
+    }
+  },
+  "rules": {
+    "fusion.bias": {
+      "label_en": "Starting value of the score",
+      "label_ur": "سکور کی ابتدائی قدر",
+      "value_en": "{0}",
+      "value_ur": "{0}"
+    },
+    "fusion.weather": {
+      "label_en": "Weight of the weather",
+      "label_ur": "موسم کا وزن",
+      "value_en": "{0}",
+      "value_ur": "{0}"
+    },
+    "fusion.stage": {
+      "label_en": "Weight of the crop stage",
+      "label_ur": "فصل کے مرحلے کا وزن",
+      "value_en": "{0}",
+      "value_ur": "{0}"
+    },
+    "fusion.pressure": {
+      "label_en": "Weight of the findings nearby",
+      "label_ur": "قریبی علاقے میں ملنے والی رپورٹوں کا وزن",
+      "value_en": "{0}",
+      "value_ur": "{0}"
+    },
+    "fusion.satellite": {
+      "label_en": "Weight of the satellite signal",
+      "label_ur": "سیٹلائٹ کے اشارے کا وزن",
+      "value_en": "{0}",
+      "value_ur": "{0}"
+    },
+    "levels.watch": {
+      "label_en": "Score where “Watch” starts",
+      "label_ur": "”نظر رکھیں“ کس سکور سے شروع ہوتا ہے",
+      "value_en": "{0} of 100",
+      "value_ur": "100 میں سے {0}"
+    },
+    "levels.warning": {
+      "label_en": "Score where “Warning” starts",
+      "label_ur": "”خبردار“ کس سکور سے شروع ہوتا ہے",
+      "value_en": "{0} of 100",
+      "value_ur": "100 میں سے {0}"
+    },
+    "levels.alert": {
+      "label_en": "Score where “High risk” starts",
+      "label_ur": "”زیادہ خطرہ“ کس سکور سے شروع ہوتا ہے",
+      "value_en": "{0} of 100",
+      "value_ur": "100 میں سے {0}"
+    },
+    "stages.wheat.emergence": {
+      "label_en": "Emergence starts",
+      "label_ur": "اگاؤ: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.crown_root": {
+      "label_en": "Crown root starts",
+      "label_ur": "جڑیں بننا: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.tillering": {
+      "label_en": "Tillering starts",
+      "label_ur": "جھاڑ بننا: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.jointing": {
+      "label_en": "Stem growth starts",
+      "label_ur": "نالی بننا: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.booting": {
+      "label_en": "Booting starts",
+      "label_ur": "گوبھ: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.heading": {
+      "label_en": "Heading starts",
+      "label_ur": "سٹے نکلنا: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.grain_filling": {
+      "label_en": "Grain filling starts",
+      "label_ur": "دانہ بھرنا: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.ripening": {
+      "label_en": "Ripening starts",
+      "label_ur": "پکنا: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "stages.wheat.harvest": {
+      "label_en": "Harvest starts",
+      "label_ur": "کٹائی: آغاز",
+      "value_en": "{0} days after sowing",
+      "value_ur": "بوائی کے {0} دن بعد"
+    },
+    "hazards.frost_c": {
+      "label_en": "Frost notice",
+      "label_ur": "کورے کی اطلاع",
+      "value_en": "At {0} °C or below",
+      "value_ur": "{0} °C یا اس سے کم پر"
+    },
+    "hazards.heat_c": {
+      "label_en": "Heat notice",
+      "label_ur": "گرمی کی اطلاع",
+      "value_en": "At {0} °C or above",
+      "value_ur": "{0} °C یا اس سے زیادہ پر"
+    },
+    "hazards.wheat_grain_heat_c": {
+      "label_en": "Heat notice while the wheat grain fills",
+      "label_ur": "گندم کا دانہ بھرتے وقت گرمی کی اطلاع",
+      "value_en": "At {0} °C or above",
+      "value_ur": "{0} °C یا اس سے زیادہ پر"
+    },
+    "hazards.wheat_grain_days": {
+      "label_en": "Days when the wheat grain is sensitive to heat",
+      "label_ur": "گندم کا دانہ گرمی سے کن دنوں میں متاثر ہوتا ہے",
+      "value_en": "Day {0} to {1} after sowing",
+      "value_ur": "بوائی کے بعد دن {0} تا {1}"
+    },
+    "hazards.heavy_rain_mm": {
+      "label_en": "Heavy rain notice",
+      "label_ur": "تیز بارش کی اطلاع",
+      "value_en": "At {0} mm in a day or more",
+      "value_ur": "ایک دن میں {0} ملی میٹر یا زیادہ پر"
+    },
+    "hazards.wind_kmh": {
+      "label_en": "Strong wind notice",
+      "label_ur": "تیز ہوا کی اطلاع",
+      "value_en": "At {0} km/h or more",
+      "value_ur": "{0} کلومیٹر فی گھنٹہ یا زیادہ پر"
+    },
+    "hazards.days_ahead": {
+      "label_en": "How far ahead a weather notice is sent",
+      "label_ur": "موسم کی اطلاع کتنے دن پہلے دی جاتی ہے",
+      "value_en": "{0} days",
+      "value_ur": "{0} دن"
+    },
+    "pests.wheat_yellow_rust.signs": {
+      "label_en": "What the farmer is told to look for",
+      "label_ur": "کسان کو کیا دیکھنے کو کہا جاتا ہے",
+      "value_en": "",
+      "value_ur": ""
+    },
+    "pests.wheat_yellow_rust.stage_curve": {
+      "label_en": "Risk by crop age",
+      "label_ur": "فصل کی عمر کے لحاظ سے خطرہ",
+      "value_en": "day {0}: {1}%",
+      "value_ur": "دن {0}: {1}%"
+    },
+    "pests.wheat_yellow_rust.weather.type": {
+      "label_en": "Weather that suits it",
+      "label_ur": "سازگار موسم",
+      "value_en": "",
+      "value_ur": ""
+    },
+    "pests.wheat_aphid.signs": {
+      "label_en": "What the farmer is told to look for",
+      "label_ur": "کسان کو کیا دیکھنے کو کہا جاتا ہے",
+      "value_en": "",
+      "value_ur": ""
+    },
+    "pests.wheat_aphid.stage_curve": {
+      "label_en": "Risk by crop age",
+      "label_ur": "فصل کی عمر کے لحاظ سے خطرہ",
+      "value_en": "day {0}: {1}%",
+      "value_ur": "دن {0}: {1}%"
+    },
+    "pests.wheat_aphid.weather.type": {
+      "label_en": "Weather that suits it",
+      "label_ur": "سازگار موسم",
+      "value_en": "",
+      "value_ur": ""
+    },
+    "pests.wheat_yellow_rust.weather.min_temp_c": {
+      "label_en": "Lowest temperature of the day",
+      "label_ur": "دن کا کم سے کم درجہ حرارت",
+      "value_en": "Suits it between {0} and {3} °C, best from {1} to {2} °C",
+      "value_ur": "{0} اور {3} °C کے درمیان سازگار، {1} تا {2} °C سب سے زیادہ"
+    },
+    "pests.wheat_yellow_rust.weather.humidity_pct": {
+      "label_en": "Humidity at night",
+      "label_ur": "رات کی نمی",
+      "value_en": "Does not suit it below {0}%, suits it fully from {1}%",
+      "value_ur": "{0}% سے کم سازگار نہیں، {1}% سے پوری طرح سازگار"
+    },
+    "pests.wheat_aphid.weather.mean_temp_c": {
+      "label_en": "Average temperature of the day",
+      "label_ur": "دن کا اوسط درجہ حرارت",
+      "value_en": "Suits it between {0} and {3} °C, best from {1} to {2} °C",
+      "value_ur": "{0} اور {3} °C کے درمیان سازگار، {1} تا {2} °C سب سے زیادہ"
+    },
+    "pests.wheat_aphid.weather.humidity_pct": {
+      "label_en": "Humidity of the day",
+      "label_ur": "دن کی نمی",
+      "value_en": "Suits it fully up to {0}%, least from {1}%",
+      "value_ur": "{0}% تک پوری طرح سازگار، {1}% سے سب سے کم"
+    },
+    "pests.wheat_aphid.weather.washing_rain_mm": {
+      "label_en": "Rain that washes insects off",
+      "label_ur": "کیڑوں کو دھو دینے والی بارش",
+      "value_en": "{0} mm in a day or more",
+      "value_ur": "ایک دن میں {0} ملی میٹر یا زیادہ"
+    },
+    "pests.wheat_yellow_rust.report_measure": {
+      "label_en": "Figure taken from the weekly official report",
+      "label_ur": "ہفتہ وار سرکاری رپورٹ سے لیا گیا عدد",
+      "value_en": "",
+      "value_ur": ""
+    },
+    "pests.wheat_yellow_rust.report_scale": {
+      "label_en": "Official figure that counts as full pressure nearby",
+      "label_ur": "سرکاری عدد جو قریبی علاقے کا پورا دباؤ مانا جاتا ہے",
+      "value_en": "{0}% of the visited spots",
+      "value_ur": "دیکھی گئی جگہوں کا {0}%"
+    },
+    "pests.wheat_aphid.report_measure": {
+      "label_en": "Figure taken from the weekly official report",
+      "label_ur": "ہفتہ وار سرکاری رپورٹ سے لیا گیا عدد",
+      "value_en": "",
+      "value_ur": ""
+    },
+    "pests.wheat_aphid.report_scale": {
+      "label_en": "Official figure that counts as full pressure nearby",
+      "label_ur": "سرکاری عدد جو قریبی علاقے کا پورا دباؤ مانا جاتا ہے",
+      "value_en": "{0}% of the visited spots",
+      "value_ur": "دیکھی گئی جگہوں کا {0}%"
+    }
+  }
+}

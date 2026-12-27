@@ -7,16 +7,32 @@ settled before a public or commercial launch.
 
 | Data | Source | Licence or terms | How it is used |
 | --- | --- | --- | --- |
-| Weather forecast | [Open-Meteo](https://open-meteo.com/) | Data CC BY 4.0, credit required. The free service is for **non-commercial use only**. **Open question:** a commercial launch needs their paid plan or another provider (`WeatherProvider` in `services/weather.py`). | One 0.1° square per call, kept in PostgreSQL. Data older than 3 hours is refreshed; if that fails, the old forecast is shown and marked as out of date. |
+| Weather forecast | [Open-Meteo](https://open-meteo.com/) | Data CC BY 4.0, credit required. The free service is for **non-commercial use only**. **Open question:** a commercial launch needs their paid plan or another provider (`WeatherProvider` in `services/weather.py`). | One 0.1° square per place, kept in PostgreSQL. The 163 districts share 162 squares, fetched every 3 hours in 4 requests of up to 50 places: about 1,300 counted calls a day of the 10,000 allowed. Data older than 3 hours is refreshed; if that fails, the old forecast is shown and marked as out of date. |
 | Past weather | [Open-Meteo archive](https://open-meteo.com/en/docs/historical-weather-api) | As above | Only for the backtest |
 | Mandi rates | [AMIS Punjab](https://amis.pk/) | **Open question:** no permission to reuse the data yet | Only rows with price, unit and report date are stored. **Never read from the live site:** it could not be reached from the development PC on 2026-12-27. |
 | Satellite images | Copernicus Sentinel-2 L2A, from [Earth Search](https://earth-search.aws.element84.com/v1) on AWS. Fallback: [Copernicus Data Space](https://dataspace.copernicus.eu/) | Free and open, also for commercial use. Credit: "Contains modified Copernicus Sentinel data" | Greenness and leaf water per field, and small pictures with date and cloud share. The fallback needs free keys; its image reads are not verified. |
 | Satellite background | [EOxCloudless 2016](https://cloudless.eox.at) by EOX | CC BY 4.0, credit on the map. Later years are non-commercial and must not be used. | Finding a field on the map. From 2016, so not for judging a crop; the page says so. |
 | Street map | [OpenFreeMap](https://openfreemap.org/) with OpenStreetMap data | ODbL, credit on the map | The other background |
-| District borders | [geoBoundaries](https://www.geoboundaries.org) gbOpen, Pakistan ADM2, 2019 | Public domain, as stated in the file | 34 of 36 districts. Chiniot and Nankana Sahib have no border there and use the position of their main town. |
+| District borders | [UN OCHA Common Operational Dataset, Pakistan](https://data.humdata.org/dataset/cod-ab-pak), version 01, valid from 2024-09-11 | CC BY 3.0 IGO, credit required | 163 districts, simplified to about 300 m for fields and 2 km for maps by `scripts/build_districts.py`. The file codes Azad Kashmir and Gilgit-Baltistan as "Jammu and Kashmir" (XJK), not "Pakistan". It also has "Jammu and Kashmir" and "Siachen Glacier"; these are kept in the data file but are not districts in the app. **Open question:** how the public map draws Kashmir. |
+| Main town of each district | [GeoNames](https://www.geonames.org/) | CC BY 4.0, credit required | The place whose weather stands for the district. Six districts use a point inside their border instead. |
+| Urdu district names | Own spelling | Own work | 127 new names are marked `urdu_needs_check` in `data/pakistan-districts.json` until a native speaker has read them. |
+| Older Punjab borders | [geoBoundaries](https://www.geoboundaries.org) gbOpen, Pakistan ADM2, 2019 | Public domain, as stated in the file | Only for undoing the change to all of Pakistan |
+| Crop calendars | [FAO Crop Calendar](https://cropcalendar.apps.fao.org/) (Pakistan, 2021), read from its [data service](https://api-cropcalendar.apps.fao.org/api/v1/countries/PK/cropCalendar?language=en) | FAO allows non-commercial reuse with credit. **Open question:** ask FAO before a commercial launch. | Most rows of `data/crop-calendars.json`. All rows are **unchecked** until a crop expert has looked at them. |
+| Crop calendars, Sindh | [Agriculture Department, Sindh](https://agri.sindh.gov.pk/showing-period) | Official public page, no licence stated | Wheat, cotton, rice and sugarcane, by district. Its wheat harvest dates differ from FAO by about a month. |
+| Crop calendars, cotton in Punjab | [Agriculture Department, Punjab](https://agripunjab.punjab.gov.pk/node/9619) | Official public page, no licence stated | Sowing time of the registered varieties |
+| Crop calendars, maize in Khyber Pakhtunkhwa | [Field study in FAO AGRIS](https://agris.fao.org/search/en/records/65df0a077c7033e84beca47e) | Dates quoted from the summary | Recommended sowing time only |
 | Weekly pest reports | [Pest Warning wing, Punjab](https://agripunjab.punjab.gov.pk/) | **Open question:** published openly without a licence; ask for permission | Figures are read from the PDFs and used only after a person has approved them. Three reports from January and February 2026 are test files. |
 | Schemes | [Agriculture Department, Punjab](https://agripunjab.punjab.gov.pk/) | Official public notices, summarised with a link | `data/schemes.json`; each entry has its page and the day it was checked. |
 | Pest rules | The project's design document | Own work, **preview** | `data/pest-rules.json`. See the [backtest](BACKTEST.md). |
+
+## Pictures in `frontend/public/photos`
+
+| Picture | Source | Licence | What is recorded |
+| --- | --- | --- | --- |
+| Crops and fields: `hero`, `ears`, `green`, `sunrise`, `cotton`, `rice` | Shubham Patil on WordPress Photos, Michał Bielejewski on StockSnap, and rawpixel | CC0, no credit needed | **Open question:** which picture came from whom, and the address of each original. The photos show real crops, not a customer's farm. |
+| Satellite: `sat-oct`, `sat-dec` | Copernicus Sentinel-2 | Credit: "Contains modified Copernicus Sentinel data 2026" | Farmland near Sahiwal on 31 October 2026 and 15 December 2026. The Earth Search catalogue gives under 0.1% cloud for every scene over this land on the first day, and at most 1.5% on the second. |
+
+The About page names the sites that the photos come from. The photographers are named here only.
 
 ## Services that receive data
 
@@ -36,7 +52,7 @@ settled before a public or commercial launch.
 
 | Part | Licence |
 | --- | --- |
-| DM Sans, Manrope, Noto Nastaliq Urdu (hosted with the site) | SIL Open Font License 1.1 |
+| Anek Latin, Noto Nastaliq Urdu (hosted with the site) | SIL Open Font License 1.1 |
 | Lucide icons | ISC |
 | MapLibre GL | BSD 3-Clause |
 

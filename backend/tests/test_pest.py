@@ -20,6 +20,7 @@ from app.db.models import (
     Field,
     OfficialReport,
     RiskScore,
+    SystemSwitch,
     User,
 )
 from app.db.roles import set_role
@@ -41,7 +42,9 @@ from app.pest.rules import load_rules
 from app.pest.texts import HAZARDS, STAGES, alert_text
 from app.satellite.health import Health
 from app.services import weather
+from app.services.districts import crop_calendars
 from app.services.files import photo_path
+from app.services.push import PAUSE_SWITCH
 from app.services.weather import DailyWeather, HourlyWeather, WeatherUnavailable
 
 RULES = load_rules()
@@ -344,6 +347,9 @@ class Sky:
             [HourlyWeather(start + timedelta(hours=i), 14, 92, 0) for i in range(14 * 24)],
         )
 
+    def fetch_many(self, places):
+        return [self.fetch(*place) for place in places]
+
 
 @pytest.fixture
 def sky(monkeypatch):
@@ -374,7 +380,7 @@ def make_reviewer(call, name="rita"):
 def test_the_daily_run_scores_and_alerts_once(db, call, sky):
     field = add_field(call)
     counts = risk_job.run_risk(db)
-    assert (counts["fields"], counts["failed_fields"], counts["districts"]) == (1, 0, 36)
+    assert (counts["fields"], counts["failed_fields"], counts["districts"]) == (1, 0, 133)
     risks = call("GET", f"{FIELDS}/{field['id']}/risks", user="alice").json()
     levels = {item["pest"]["id"]: item["level"] for item in risks["risks"]}
     assert levels["wheat_yellow_rust"] == "watch"
@@ -587,9 +593,12 @@ def test_the_public_map_has_districts_only(db, call, sky):
     field = add_field(call)
     risk_job.run_risk(db)
     risk_map = call("GET", "/api/v1/pest/risk-map?pest=wheat_yellow_rust").json()
-    assert len(risk_map["features"]) == 36
-    assert sum(item["geometry"] is None for item in risk_map["features"]) == 2
-    assert db.scalar(select(func.count()).select_from(DistrictRisk)) == 72
+    # 133 of 163 districts have a wheat calendar. The others are named, and never look "low".
+    shown = {item["id"] for item in risk_map["features"]}
+    assert (len(shown), len(risk_map["withoutCalendar"])) == (133, 30)
+    assert "gilgit" in risk_map["withoutCalendar"] and not shown & {*risk_map["withoutCalendar"]}
+    assert all(item["geometry"] for item in risk_map["features"])
+    assert db.scalar(select(func.count()).select_from(DistrictRisk)) == 266
     assert field["id"] not in json.dumps(risk_map) and "North plot" not in json.dumps(risk_map)
     assert call("GET", "/api/v1/pest/risk-map?pest=nothing").status_code == 404
 
@@ -629,14 +638,59 @@ def test_a_deleted_reviewer_leaves_the_report_usable(db, call):
     assert rita and db.scalars(select(OfficialReport.reviewed_by)).one() is None
 
 
-def test_the_backtest_replays_reports_without_looking_ahead(names):
+def test_each_district_uses_the_sowing_date_of_its_own_calendar(db, sky, monkeypatch):
+    ages = {}
+
+    def note(pest, _rules, age, *_):
+        ages.setdefault(pest.id, set()).add(age)
+
+    monkeypatch.setattr(risk_job, "assess_risk", note)
+    risk_job.assess_districts(db, RULES, date(2027, 1, 20))
+    # Middles of the sowing periods: 23 and 3 November for Punjab, 10 November for south Sindh,
+    # 3 December for north Sindh, 23 October and 7 November for Balochistan, 25 November for KP.
+    middles = [(11, 23), (11, 2), (11, 10), (12, 3), (10, 23), (11, 7), (11, 25)]
+    expected = {(date(2027, 1, 20) - date(2026, *day)).days for day in middles}
+    assert ages[RUST.id] == expected
+
+
+def test_a_weather_failure_is_asked_once_for_all_districts(db, sky, monkeypatch):
+    calls = []
+
+    def down(places):
+        calls.append(len(places))
+        raise WeatherUnavailable("down")
+
+    monkeypatch.setattr(sky, "fetch_many", down)
+    risk_job.assess_districts(db, RULES, risk_job.today_in_pakistan())
+    assert len(calls) <= 2
+    # Without weather the engine only knows that a crop of the wrong age is not at risk.
+    assert set(db.scalars(select(DistrictRisk.score))) <= {0}
+
+
+def test_paused_alerts_are_not_made_but_scores_are(db, call, sky):
+    add_field(call)
+    switch = SystemSwitch(name=PAUSE_SWITCH, is_on=True, changed_at=NOW)
+    db.add(switch)
+    db.commit()
+    assert risk_job.run_new_risk(db)["alerts"] == 0
+    assert db.scalar(select(func.count()).select_from(Alert)) == 0
+    assert db.scalar(select(func.count()).select_from(RiskScore)) == 2
+    switch.is_on = False
+    db.commit()
+    assert risk_job.run_risk(db)["alerts"] > 0
+    assert db.scalar(select(func.count()).select_from(Alert)) > 0
+
+
+def test_the_backtest_replays_reports_without_looking_ahead(names, db):
     from app.pest.backtest import Case, brier, describe, measure_cases, replay
 
     files = ("wheat-2026-01-week3.pdf", "wheat-2026-02-week3.pdf")
     reports = [parse_report((FIXTURES / name).read_bytes(), names) for name in files]
     start = date(2026, 1, 1)
     calendar = [DayWeather(start + timedelta(days=i), 10, 19, 80, 92, 0) for i in range(80)]
-    cases = replay(RULES, reports, {name: calendar for name in names.values()})
+    sowing = {(name, "wheat"): crop_calendars(db, name, "wheat") for name in names.values()}
+    calendars = {key: rows[0] for key, rows in sowing.items() if rows}
+    cases = replay(RULES, reports, dict.fromkeys(names.values(), calendar), calendars)
     assert len(cases) == 2 * 36 * 2
     assert {case.day for case in cases} == {date(2026, 1, 15), date(2026, 2, 15)}
     # Neither week's own finding may raise that week's score.

@@ -1,0 +1,25 @@
+"""When each background job runs. The worker follows it; the API uses it to see what is late.
+
+A new job needs a line here and its function in app/jobs/worker.py.
+"""
+
+from apscheduler.triggers.base import BaseTrigger
+from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.interval import IntervalTrigger
+
+TIMEZONE = "Asia/Karachi"
+SCHEDULE: dict[str, BaseTrigger] = {
+    "purge_guest_chats": IntervalTrigger(hours=1, timezone=TIMEZONE),
+    "purge_orphan_pictures": CronTrigger(hour=3, timezone=TIMEZONE),
+    "ingest_mandi": CronTrigger(hour=18, timezone=TIMEZONE),
+    # Each day's images are published in the afternoon, Pakistan time.
+    "ingest_satellite": CronTrigger(hour="15,21", timezone=TIMEZONE),
+    "ingest_new_fields": IntervalTrigger(minutes=5, timezone=TIMEZONE),
+    "run_risk": CronTrigger(hour=5, timezone=TIMEZONE),
+    "run_outlook": CronTrigger(hour=5, minute=30, timezone=TIMEZONE),
+    "run_new_risk": IntervalTrigger(minutes=5, timezone=TIMEZONE),
+    "make_surveys": IntervalTrigger(minutes=5, timezone=TIMEZONE),
+    "deliver_alerts": IntervalTrigger(minutes=15, timezone=TIMEZONE),
+    "ingest_official_reports": CronTrigger(day_of_week="mon-wed", hour=10, timezone=TIMEZONE),
+    "refresh_weather": IntervalTrigger(hours=3, timezone=TIMEZONE),
+}

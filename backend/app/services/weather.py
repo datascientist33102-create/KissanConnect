@@ -22,6 +22,8 @@ PAKISTAN = ZoneInfo("Asia/Karachi")
 FRESH_FOR = timedelta(hours=3)
 FORECAST_DAYS = 7
 PAST_DAYS = 7
+BATCH = 50  # places in one request; the provider still counts every place
+Place = tuple[float, float]  # latitude, longitude
 
 
 class WeatherUnavailable(Exception):
@@ -57,6 +59,10 @@ class WeatherProvider(Protocol):
         self, latitude: float, longitude: float
     ) -> tuple[list[DailyWeather], list[HourlyWeather]]: ...
 
+    def fetch_many(
+        self, places: Sequence[Place]
+    ) -> list[tuple[list[DailyWeather], list[HourlyWeather]]]: ...
+
 
 class OpenMeteo:
     """Free for non-commercial use with attribution (CC BY 4.0)."""
@@ -83,9 +89,15 @@ class OpenMeteo:
     def fetch(
         self, latitude: float, longitude: float
     ) -> tuple[list[DailyWeather], list[HourlyWeather]]:
+        return self.fetch_many([(latitude, longitude)])[0]
+
+    def fetch_many(
+        self, places: Sequence[Place]
+    ) -> list[tuple[list[DailyWeather], list[HourlyWeather]]]:
+        """One forecast per place, in the same order."""
         params: dict[str, Any] = {
-            "latitude": latitude,
-            "longitude": longitude,
+            "latitude": ",".join(str(latitude) for latitude, _ in places),
+            "longitude": ",".join(str(longitude) for _, longitude in places),
             "daily": ",".join(self._daily.values()),
             "hourly": ",".join(self._hourly.values()),
             "timezone": "Asia/Karachi",
@@ -93,9 +105,14 @@ class OpenMeteo:
             "past_days": PAST_DAYS,
         }
         try:
-            response = httpx.get(self._endpoint, params=params, timeout=15)
+            response = httpx.get(self._endpoint, params=params, timeout=15 + len(places) / 2)
             response.raise_for_status()
-            return self.parse(response.json())
+            body = response.json()
+            # A single place comes back as an object, several as a list.
+            answers = body if isinstance(body, list) else [body]
+            if len(answers) != len(places):
+                raise ValueError("wrong number of forecasts")
+            return [self.parse(answer) for answer in answers]
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
             raise WeatherUnavailable(repr(exc)) from exc
 
@@ -140,7 +157,36 @@ def _upsert(db: Session, model: type, key: str, cell_id: int, rows: Sequence[Any
 def refresh_cell(db: Session, cell: WeatherCell, source: WeatherProvider | None = None) -> None:
     """Fetch and store one cell. Raises WeatherUnavailable and changes nothing on failure."""
     source = source or provider
-    days, hours = source.fetch(cell.lat10 / 10, cell.lon10 / 10)
+    _store(db, cell, source.name, *source.fetch(cell.lat10 / 10, cell.lon10 / 10))
+
+
+def refresh_cells(db: Session, cells: Sequence[WeatherCell]) -> dict[str, int]:
+    """Fetch many cells with few requests. Raises only if the provider seems to be down."""
+    counts = {"refreshed": 0, "failed": 0}
+    for start in range(0, len(cells), BATCH):
+        batch = cells[start : start + BATCH]
+        try:
+            answers = provider.fetch_many([(cell.lat10 / 10, cell.lon10 / 10) for cell in batch])
+        except WeatherUnavailable as exc:
+            logger.warning("weather batch failed", extra={"reason": str(exc)})
+            counts["failed"] += len(batch)
+            if not counts["refreshed"] and (start or len(cells) <= BATCH):
+                raise  # the provider is down; do not keep calling it
+            continue
+        for cell, (days, hours) in zip(batch, answers, strict=True):
+            _store(db, cell, provider.name, days, hours)
+        db.commit()  # keep finished cells if a later batch fails
+        counts["refreshed"] += len(batch)
+    return counts
+
+
+def _store(
+    db: Session,
+    cell: WeatherCell,
+    source_name: str,
+    days: list[DailyWeather],
+    hours: list[HourlyWeather],
+) -> None:
     now = datetime.now(UTC)
     _upsert(db, WeatherDaily, "day", cell.id, days)
     _upsert(db, WeatherHourly, "at", cell.id, hours)
@@ -151,7 +197,7 @@ def refresh_cell(db: Session, cell: WeatherCell, source: WeatherProvider | None 
             WeatherHourly.at < now - timedelta(days=PAST_DAYS + 1),
         )
     )
-    cell.provider = source.name
+    cell.provider = source_name
     cell.fetched_at = now
 
 

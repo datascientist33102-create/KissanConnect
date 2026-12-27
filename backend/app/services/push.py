@@ -23,7 +23,7 @@ from pywebpush import WebPushException, webpush
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.db.models import Alert, PushSubscription
+from app.db.models import Alert, PushSubscription, SystemSwitch, User
 from app.pest.texts import alert_text
 from app.settings import PROJECT_ROOT, settings
 
@@ -33,6 +33,7 @@ PAKISTAN = ZoneInfo("Asia/Karachi")
 QUIET_FROM, QUIET_UNTIL = 21, 6
 SEND_WITHIN = timedelta(hours=24)
 PUSH_LEVELS = ("warning", "alert")
+PAUSE_SWITCH = "alerts_paused"
 # The server sends requests to these addresses, so only real push services are accepted.
 PUSH_HOSTS = re.compile(
     r"(?:fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com"
@@ -93,6 +94,14 @@ def send_push(target: PushSubscription, message: str) -> None:
         raise
 
 
+def alerts_paused(session: Session) -> tuple[bool, datetime | None]:
+    """The administrator's switch, read fresh each time, and when it was last changed."""
+    row = session.execute(
+        select(SystemSwitch.is_on, SystemSwitch.changed_at).where(SystemSwitch.name == PAUSE_SWITCH)
+    ).one_or_none()
+    return (row.is_on, row.changed_at) if row else (False, None)
+
+
 def is_quiet(now: datetime) -> bool:
     hour = now.astimezone(PAKISTAN).hour
     return hour >= QUIET_FROM or hour < QUIET_UNTIL
@@ -115,12 +124,18 @@ def push_alerts(
     session: Session, now: datetime | None = None, send: Send | None = None
 ) -> dict[str, Any]:
     now = now or datetime.now(UTC)
+    paused, switched_at = alerts_paused(session)
+    if paused:
+        return {"skipped_push": "paused"}
     if send is None:
         if public_key() is None:
             return {"skipped_push": "no key"}
         send = send_push
     if is_quiet(now):
         return {"skipped_push": "quiet hours"}
+    oldest = now - SEND_WITHIN
+    if switched_at:  # alerts from before the restart may come from the wrong data
+        oldest = max(oldest, switched_at)
     waiting: dict[UUID, list[Alert]] = {}
     severity = {level: rank for rank, level in enumerate(PUSH_LEVELS)}
     for alert in session.scalars(
@@ -129,8 +144,10 @@ def push_alerts(
             Alert.level.in_(PUSH_LEVELS),
             Alert.pushed_at.is_(None),
             Alert.read_at.is_(None),
-            Alert.created_at > now - SEND_WITHIN,
-            Alert.user_id.in_(select(PushSubscription.user_id)),
+            Alert.created_at > oldest,
+            Alert.user_id.in_(
+                select(PushSubscription.user_id).join(User).where(User.paused_at.is_(None))
+            ),
         )
         .options(joinedload(Alert.field))
         .order_by(Alert.created_at.desc())
@@ -139,6 +156,8 @@ def push_alerts(
 
     counts = {"pushed": 0, "push_failed": 0, "push_gone": 0}
     for user_id, alerts in waiting.items():
+        if alerts_paused(session)[0]:  # switched on while this job was sending
+            break
         alerts.sort(key=lambda item: severity[item.level], reverse=True)
         delivered = False
         for target in session.scalars(select(PushSubscription).filter_by(user_id=user_id)).all():

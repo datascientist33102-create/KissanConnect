@@ -1,4 +1,5 @@
 import time
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, Header
@@ -62,8 +63,11 @@ def require_recent_identity(provider: Auth, authorization: Authorization = None)
     return identity
 
 
-def load_user(db: Db, identity: Identity) -> User:
-    """Find the account row, creating it on first use. Safe under parallel first requests."""
+def load_user(db: Db, identity: Identity, *, allow_paused: bool = False) -> User:
+    """Find the account row, creating it on first use. Safe under parallel first requests.
+
+    A paused account is refused everywhere, except where it may export or delete its own data.
+    """
     query = select(User).where(User.firebase_uid == identity.uid)
     user = db.scalar(query)
     if user is None:
@@ -78,6 +82,12 @@ def load_user(db: Db, identity: Identity) -> User:
     elif identity.email and user.email != identity.email:
         user.email = identity.email
         db.commit()
+    if user.paused_at is not None and not allow_paused:
+        raise ApiError(
+            403,
+            "account_paused",
+            "Your account is paused. You can still download or delete your data.",
+        )
     return user
 
 
@@ -87,5 +97,20 @@ def current_account(identity: Annotated[Identity, Depends(require_identity)], db
 
 
 CurrentUser = Annotated[User, Depends(current_account)]
+
+
+def require_role(role: str) -> Callable[[User], User]:
+    def check(user: CurrentUser) -> User:
+        if user.role != role:
+            # The same answer as for a page that does not exist.
+            raise ApiError(404, "not_found", "Not found.")
+        return user
+
+    return check
+
+
+# Exactly this role: an administrator sees no pest reports, and an expert sees no people.
+Reviewer = Annotated[User, Depends(require_role("reviewer"))]
+Administrator = Annotated[User, Depends(require_role("admin"))]
 OptionalIdentity = Annotated[Identity | None, Depends(optional_identity)]
 RecentIdentity = Annotated[Identity, Depends(require_recent_identity)]

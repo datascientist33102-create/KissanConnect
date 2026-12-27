@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from sqlalchemy import select
+from sqlalchemy.orm import defer
 
 from app.db.models import District
 from app.db.session import Db
@@ -20,7 +21,7 @@ Longitude = Annotated[float | None, Query(ge=60.8, le=77.9)]
 
 @router.get("/districts")
 def districts(db: Db):
-    rows = db.scalars(select(District).order_by(District.name_en))
+    rows = db.scalars(select(District).options(defer(District.boundary)).order_by(District.name_en))
     return {
         "districts": [
             {"id": d.id, "en": d.name_en, "ur": d.name_ur, "lat": d.latitude, "lon": d.longitude}

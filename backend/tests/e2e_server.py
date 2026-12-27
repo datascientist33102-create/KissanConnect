@@ -100,13 +100,15 @@ def add_satellite_route(app) -> None:
 
 
 def add_pest_routes(app) -> None:
-    """Steady weather, the morning run on demand, and the reviewer role."""
+    """Steady weather, the background work on demand, and the roles."""
     from test_pest import FIXTURES, Sky
 
     from app.db.roles import set_role
     from app.db.session import Db, new_session
+    from app.jobs.outlook import run_new_fields, run_outlook
     from app.jobs.reports import store_report
-    from app.jobs.risk import run_new_risk, run_risk
+    from app.jobs.risk import run_risk
+    from app.jobs.surveys import make_surveys
     from app.services import push, weather
 
     weather.provider = Sky()
@@ -115,17 +117,23 @@ def add_pest_routes(app) -> None:
     push.settings = SimpleNamespace(vapid_private_key=key, vapid_subject="mailto:a@example.com")
     with new_session() as db:
         run_risk(db)
+        run_outlook(db)
         name = "wheat-2026-02-week3.pdf"
         store_report(db, (FIXTURES / name).read_bytes(), "https://agripunjab.punjab.gov.pk/x.pdf")
         db.commit()
 
     @app.post("/api/e2e/morning-run", status_code=204)
     def morning_run(db: Db):
-        run_new_risk(db)
+        run_new_fields(db)
+        make_surveys(db)
 
     @app.post("/api/e2e/reviewers/{uid}", status_code=204)
     def make_reviewer(uid: str):
         set_role(f"{uid}@example.com", "reviewer")
+
+    @app.post("/api/e2e/admins/{uid}", status_code=204)
+    def make_admin(uid: str):
+        set_role(f"{uid}@example.com", "admin")
 
 
 def drop_leftovers(server: URL) -> None:

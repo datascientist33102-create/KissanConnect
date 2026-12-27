@@ -99,7 +99,7 @@ def regional_pressure(db: Session, pest: Pest, place, today: date) -> Pressure:
         .join(OfficialReport)
         .join(District, District.id == OfficialReportRow.district_id)
         .where(
-            OfficialReport.status == "approved",
+            OfficialReportRow.status == "approved",
             OfficialReport.crop == pest.crop,
             OfficialReport.week_end.between(since, today),
             distance <= REACH_M,
@@ -126,7 +126,7 @@ def regional_pressure(db: Session, pest: Pest, place, today: date) -> Pressure:
         ).where(
             FarmerReport.status == "approved",
             FarmerReport.confirmed_pest == pest.id,
-            func.date(FarmerReport.created_at) >= since,
+            func.date(FarmerReport.created_at).between(since, today),
             func.ST_DWithin(cast(FarmerReport.place, Geography), cast(place, Geography), REACH_M),
         )
     ).all()

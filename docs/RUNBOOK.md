@@ -40,12 +40,14 @@ Without the worker there are no new images, risks, alerts or notifications. Time
 | `purge_guest_chats` | every hour | Deletes guest chats older than 24 hours |
 | `purge_orphan_pictures` | 03:00 | Deletes satellite pictures of deleted fields |
 | `run_risk` | 05:00 | Risk and alerts for every field, and the district map |
-| `run_new_risk` | every 5 minutes | The same for fields without a score yet |
+| `run_outlook` | 05:30 | The seven-day outlook for every district and field |
+| `make_surveys` | every 5 minutes | Turns survey requests into reports |
+| `run_new_risk` | every 5 minutes | First risk score and outlook of new or changed fields |
 | `ingest_official_reports` | Mon–Wed 10:00 | Reads the PDFs in `PEST_REPORT_URLS` into the review list |
 | `ingest_satellite` | 15:00 and 21:00 | New satellite images of every field |
 | `ingest_new_fields` | every 5 minutes | Images of fields that were just added |
 | `ingest_mandi` | 18:00 | Mandi rates |
-| `refresh_weather` | every 3 hours | Weather of the 36 districts |
+| `refresh_weather` | every 3 hours | Weather of the 163 districts |
 | `deliver_alerts` | every 15 minutes | Words new alerts, then sends notifications |
 
 Run one job now, in `backend`:
@@ -54,7 +56,15 @@ Run one job now, in `backend`:
 ..\.venv\Scripts\python.exe -m app.jobs.worker run_risk
 ```
 
+An administrator can also ask for a job in the panel. The worker starts it within about 20 seconds;
+while the worker is off, the request waits. A new job needs a line in `app/jobs/schedule.py` and its
+function in `app/jobs/worker.py`.
+
 ### See how the jobs went
+
+The administrator panel shows the last success and failure of every job. A job is "late" half an
+hour after its next run was due, and "failing" after two failures in a row. The full error message
+is only in the database.
 
 Every run is a row in the table `job_runs`. First open a database connection in this window (used
 by the backup commands too). It reads the password from `.env` without showing it:
@@ -136,16 +146,27 @@ Tested on 2026-12-27: a backup of the development database was restored into a n
 tables had the same number of rows. That database held no farmers yet. Practise again with real
 data, and then once a season.
 
-## Reviewers
+## Roles
 
-A reviewer confirms farmers' reports and official reports on the page `/review`, which is linked
-from their account page. They must have signed in once. In `backend`:
+The roles are `farmer`, `reviewer` (the crop expert) and `admin`. The first administrator is made on
+the command line only. The person must have signed in once. In `backend`:
 
 ```powershell
-..\.venv\Scripts\python.exe -m app.db.roles person@example.com reviewer
+..\.venv\Scripts\python.exe -m app.db.roles person@example.com admin
 ```
 
-Use `farmer` instead of `reviewer` to take the right away. The change is noted in `audit_log`.
+After that, administrators change roles in their panel. Nobody can change their own role there, and
+the last administrator cannot be removed or delete the account: make another one first. A paused
+person can only export or delete their own data.
+
+Every change is in `audit_log`. The database refuses to change or delete its entries.
+
+## Pause all alerts
+
+Use this when the data behind the alerts is wrong: panel "Alerts sent", "Pause all alerts". It stops
+the wording of alerts and all notifications, also in the middle of a run and after a restart. Risk is
+still calculated, and new alerts still appear on the farmer's alerts page. After the restart of the
+alerts, only alerts made from then on are sent to phones, so nothing wrong arrives late.
 
 ## Official pest reports
 
@@ -157,8 +178,8 @@ Use `farmer` instead of `reviewer` to take the right away. The change is noted i
    ..\.venv\Scripts\python.exe -m app.jobs.reports C:\path\to\report.pdf
    ```
 
-3. A reviewer compares the figures with the PDF, chooses a district for unknown names, and approves
-   or rejects the report. Until then nothing uses it.
+3. A crop expert compares each row with the PDF, chooses a district for unknown names, and approves
+   or rejects the row. Only approved rows are used.
 
 "No report could be read" usually means that the layout of the PDF changed:
 `app/pest/official_reports.py` then needs an update, with the new file as a test.
@@ -168,7 +189,12 @@ Use `farmer` instead of `reviewer` to take the right away. The change is noted i
 The rules are in `backend/app/data/pest-rules.json`. Every score stores the rule version, so raise
 `version` with each change. Keep `status` at `preview` until an expert has signed the rules off;
 until then weather alone can never raise more than "watch". What farmers answered to alerts is
-counted on the review page. Go through the false alarms once a month.
+counted in the administrator panel. Go through the false alarms once a month.
+
+Crop experts confirm each value in their panel. The words they read are in `rule-labels.json`; a new
+value needs its words there. The cotton values that still need an expert are in
+`pink-bollworm-values.json`. A decision counts for one `version` only, so raising it asks the experts
+again. Their comments are in the table `rule_reviews`.
 
 ## Satellite images
 

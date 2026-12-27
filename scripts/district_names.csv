@@ -1,0 +1,164 @@
+source_name,id,name_en,name_ur,urdu,point
+Awaran,awaran,Awaran,آواران,new,1184205
+Barkhan,barkhan,Barkhan,بارکھان,new,1183307
+Chagai,chagai,Chagai,چاغی,new,1180729
+Chaman,chaman,Chaman,چمن,new,1181611
+Dera Bugti,dera-bugti,Dera Bugti,ڈیرہ بگٹی,new,1180295
+Duki,duki,Duki,دکی,new,1179515
+Gwadar,gwadar,Gwadar,گوادر,new,1177446
+Harnai,harnai,Harnai,ہرنائی,new,1177098
+Hub,hub,Hub,حب,new,12524485
+Jaffarabad,jaffarabad,Jaffarabad,جعفر آباد,new,1175873
+Jhal Magsi,jhal-magsi,Jhal Magsi,جھل مگسی,new,1179030
+Kachhi,kachhi,Kachhi (Bolan),کچھی (بولان),new,1180825
+Kalat,kalat,Kalat,قلات,new,1175296
+Kech,kech,Kech,کیچ,new,1163054
+Kharan,kharan,Kharan,خاران,new,1174062
+Khuzdar,khuzdar,Khuzdar,خضدار,new,1173664
+Killa Abdullah,killa-abdullah,Killa Abdullah,قلعہ عبداللہ,new,1167579
+Killa Saifullah,killa-saifullah,Killa Saifullah,قلعہ سیف اللہ,new,1167550
+Kohlu,kohlu,Kohlu,کوہلو,new,1173464
+Lasbela,lasbela,Lasbela,لسبیلہ,new,1162862
+Loralai,loralai,Loralai,لورالائی,new,1171868
+Mastung,mastung,Mastung,مستونگ,new,1170706
+Musakhel,musakhel,Musakhel,موسیٰ خیل,new,1169663
+Nasirabad,nasirabad,Nasirabad,نصیر آباد,new,1397479
+Nushki,nushki,Nushki,نوشکی,new,1168749
+Panjgur,panjgur,Panjgur,پنجگور,new,1168446
+Pishin,pishin,Pishin,پشین,new,1167821
+Quetta,quetta,Quetta,کوئٹہ,new,1167528
+Sherani,sherani,Sherani,شیرانی,new,centre
+Sibi,sibi,Sibi,سبی,new,1164896
+Sohbatpur,sohbatpur,Sohbatpur,صحبت پور,new,1164660
+Surab,surab,Surab,سوراب,new,1164306
+Usta Mohammad,usta-mohammad,Usta Mohammad,اوستہ محمد,new,1162868
+Washuk,washuk,Washuk,واشک,new,1162500
+Zhob,zhob,Zhob,ژوب,new,1162105
+Ziarat,ziarat,Ziarat,زیارت,new,1162094
+Islamabad,islamabad,Islamabad,اسلام آباد,new,1176615
+Abbottabad,abbottabad,Abbottabad,ایبٹ آباد,new,1185056
+Bajaur,bajaur,Bajaur,باجوڑ,new,1174089
+Bannu,bannu,Bannu,بنوں,new,1183460
+Batagram,batagram,Batagram,بٹگرام,new,1183105
+Buner,buner,Buner,بونیر,new,1180787
+Charsadda,charsadda,Charsadda,چارسدہ,new,1181439
+Chitral Lower,lower-chitral,Lower Chitral,لوئر چترال,new,1181065
+Chitral Upper,upper-chitral,Upper Chitral,اپر چترال,new,1182122
+D. I. Khan,dera-ismail-khan,Dera Ismail Khan,ڈیرہ اسماعیل خان,new,1180281
+Dir Lower,lower-dir,Lower Dir,لوئر دیر,new,1111188
+Dir Upper,upper-dir,Upper Dir,اپر دیر,new,1179757
+Hangu,hangu,Hangu,ہنگو,new,1177203
+Haripur,haripur,Haripur,ہری پور,new,1177107
+Karak,karak,Karak,کرک,new,1174074
+Khyber,khyber,Khyber,خیبر,new,1172208
+Kohat,kohat,Kohat,کوہاٹ,new,1173491
+Kohistan Lower,lower-kohistan,Lower Kohistan,لوئر کوہستان,new,1168288
+Kohistan Upper,upper-kohistan,Upper Kohistan,اپر کوہستان,new,7427390
+Kolai Palas Kohistan,kolai-palas,Kolai Palas,کولئی پالس,new,1173451
+Kurram,kurram,Kurram,کرم,new,1168394
+Lakki Marwat,lakki-marwat,Lakki Marwat,لکی مروت,new,1172339
+Malakand,malakand,Malakand,مالاکنڈ,new,1183090
+Mansehra,mansehra,Mansehra,مانسہرہ,new,1170951
+Mardan,mardan,Mardan,مردان,new,1170880
+Mohmand,mohmand,Mohmand,مہمند,new,1335025
+North Waziristan,north-waziristan,North Waziristan,شمالی وزیرستان,new,1170367
+Nowshera,nowshera,Nowshera,نوشہرہ,new,1168864
+Orakzai,orakzai,Orakzai,اورکزئی,new,1446360
+Peshawar,peshawar,Peshawar,پشاور,new,1168197
+Shangla,shangla,Shangla,شانگلہ,new,1482305
+South Waziristan Lower,lower-south-waziristan,Lower South Waziristan,لوئر جنوبی وزیرستان,new,1162634
+South Waziristan Upper,upper-south-waziristan,Upper South Waziristan,اپر جنوبی وزیرستان,new,1172503
+Swabi,swabi,Swabi,صوابی,new,1164216
+Swat,swat,Swat,سوات,new,1166475
+Tank,tank,Tank,ٹانک,new,1163905
+Tor Ghar,torghar,Torghar,تورغر,new,1482516
+Attock,attock,Attock,اٹک,old,33.77 72.36
+Bahawalnagar,bahawalnagar,Bahawalnagar,بہاولنگر,old,29.99 73.25
+Bahawalpur,bahawalpur,Bahawalpur,بہاولپور,old,29.40 71.68
+Bhakkar,bhakkar,Bhakkar,بھکر,old,31.63 71.06
+Chakwal,chakwal,Chakwal,چکوال,old,32.93 72.86
+Chiniot,chiniot,Chiniot,چنیوٹ,old,31.72 72.98
+Dera Ghazi Khan,dera-ghazi-khan,Dera Ghazi Khan,ڈیرہ غازی خان,old,30.06 70.63
+Faisalabad,faisalabad,Faisalabad,فیصل آباد,old,31.45 73.13
+Gujranwala,gujranwala,Gujranwala,گوجرانوالہ,old,32.19 74.19
+Gujrat,gujrat,Gujrat,گجرات,old,32.57 74.08
+Hafizabad,hafizabad,Hafizabad,حافظ آباد,old,32.07 73.69
+Jhang,jhang,Jhang,جھنگ,old,31.27 72.32
+Jhelum,jhelum,Jhelum,جہلم,old,32.94 73.73
+Kasur,kasur,Kasur,قصور,old,31.12 74.45
+Khanewal,khanewal,Khanewal,خانیوال,old,30.30 71.93
+Khushab,khushab,Khushab,خوشاب,old,32.30 72.35
+Lahore,lahore,Lahore,لاہور,old,31.52 74.36
+Layyah,layyah,Layyah,لیہ,old,30.96 70.94
+Lodhran,lodhran,Lodhran,لودھراں,old,29.54 71.63
+Mandi Bahauddin,mandi-bahauddin,Mandi Bahauddin,منڈی بہاؤالدین,old,32.59 73.49
+Mianwali,mianwali,Mianwali,میانوالی,old,32.58 71.54
+Multan,multan,Multan,ملتان,old,30.16 71.52
+Murree,murree,Murree,مری,new,1169684
+Muzaffargarh,muzaffargarh,Muzaffargarh,مظفر گڑھ,old,30.07 71.19
+Nankana Sahib,nankana-sahib,Nankana Sahib,ننکانہ صاحب,old,31.45 73.71
+Narowal,narowal,Narowal,نارووال,old,32.10 74.87
+Okara,okara,Okara,اوکاڑہ,old,30.81 73.45
+Pakpattan,pakpattan,Pakpattan,پاکپتن,old,30.34 73.39
+Rahim Yar Khan,rahim-yar-khan,Rahim Yar Khan,رحیم یار خان,old,28.42 70.30
+Rajanpur,rajanpur,Rajanpur,راجن پور,old,29.10 70.33
+Rawalpindi,rawalpindi,Rawalpindi,راولپنڈی,old,33.60 73.04
+Sahiwal,sahiwal,Sahiwal,ساہیوال,old,30.67 73.11
+Sargodha,sargodha,Sargodha,سرگودھا,old,32.08 72.67
+Sheikhupura,sheikhupura,Sheikhupura,شیخوپورہ,old,31.71 73.98
+Sialkot,sialkot,Sialkot,سیالکوٹ,old,32.49 74.53
+Toba Tek Singh,toba-tek-singh,Toba Tek Singh,ٹوبہ ٹیک سنگھ,old,30.97 72.48
+Vehari,vehari,Vehari,وہاڑی,old,30.04 72.35
+Badin,badin,Badin,بدین,new,1184055
+Central Karachi,karachi-central,Karachi Central,کراچی وسطی,new,1346827
+Dadu,dadu,Dadu,دادو,new,1180809
+East Karachi,karachi-east,Karachi East,کراچی شرقی,new,centre
+Ghotki,ghotki,Ghotki,گھوٹکی,new,1170294
+Hyderabad,hyderabad,Hyderabad,حیدر آباد,new,1176734
+Jacobabad,jacobabad,Jacobabad,جیکب آباد,new,1176515
+Jamshoro,jamshoro,Jamshoro,جامشورو,new,1176229
+Kambar Shahdad Kot,qambar-shahdadkot,Qambar Shahdadkot,قمبر شہدادکوٹ,new,1167622
+Kashmore,kashmore,Kashmore,کشمور,new,1175021
+Khairpur,khairpur,Khairpur,خیرپور,new,1162004
+Korangi Karachi,korangi,Korangi,کورنگی,new,1173418
+Larkana,larkana,Larkana,لاڑکانہ,new,1172128
+Malir Karachi,malir,Malir,ملیر,new,centre
+Matiari,matiari,Matiari,مٹیاری,new,1170677
+Mirpur Khas,mirpur-khas,Mirpur Khas,میرپور خاص,new,1170295
+Naushahro Feroze,naushahro-feroze,Naushahro Feroze,نوشہرو فیروز,new,1169143
+Sanghar,sanghar,Sanghar,سانگھڑ,new,1166164
+Shaheed Benazir Abad,shaheed-benazirabad,Shaheed Benazirabad,شہید بینظیر آباد,new,1169116
+Shikarpur,shikarpur,Shikarpur,شکارپور,new,1165108
+South Karachi,karachi-south,Karachi South,کراچی جنوبی,new,1174872
+Sujawal,sujawal,Sujawal,سجاول,new,8300491
+Sukkur,sukkur,Sukkur,سکھر,new,1164408
+Tando Allahyar,tando-allahyar,Tando Allahyar,ٹنڈو الہ یار,new,1163965
+Tando Muhammad Khan,tando-muhammad-khan,Tando Muhammad Khan,ٹنڈو محمد خان,new,1163952
+Tharparkar,tharparkar,Tharparkar,تھرپارکر,new,1170219
+Thatta,thatta,Thatta,ٹھٹہ,new,1163582
+Umer Kot,umerkot,Umerkot,عمرکوٹ,new,1162959
+West Karachi,karachi-west,Karachi West,کراچی غربی,new,centre
+Bagh,bagh,Bagh,باغ,new,1183992
+Bhimber,bhimber,Bhimber,بھمبر,new,1182637
+Haveli,haveli,Haveli,حویلی,new,1175435
+Jhelum Valley,jhelum-valley,Jhelum Valley,جہلم ویلی,new,1177009
+Kotli,kotli,Kotli,کوٹلی,new,1173055
+Mirpur,mirpur,Mirpur,میرپور,new,1169027
+Muzaffarabad,muzaffarabad,Muzaffarabad,مظفر آباد,new,1169607
+Neelum,neelum,Neelum,نیلم,new,7536245
+Poonch,poonch,Poonch,پونچھ,new,1161983
+Sudhnoti,sudhnoti,Sudhnoti,سدھنوتی,new,1168544
+Astore,astore,Astore,استور,new,7423730
+Darel,darel,Darel,داریل,new,centre
+Diamir,diamer,Diamer,دیامر,new,1181138
+Ghanche,ghanche,Ghanche,گانچھے,new,1174094
+Ghizer,ghizer,Ghizer,غذر,new,1179082
+Gilgit,gilgit,Gilgit,گلگت,new,1178338
+Gupis-Yasin,gupis-yasin,Gupis-Yasin,گوپس یاسین,new,1177521
+Hunza,hunza,Hunza,ہنزہ,new,1184701
+Kharmang,kharmang,Kharmang,کھرمنگ,new,1163237
+Nagar,nagar,Nagar,نگر,new,1169544
+Rondu,rondu,Rondu,روندو,new,7419667
+Shigar,shigar,Shigar,شگر,new,1165119
+Skardu,skardu,Skardu,اسکردو,new,1164709
+Tangir,tangir,Tangir,تانگیر,new,centre

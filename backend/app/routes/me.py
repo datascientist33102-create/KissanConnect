@@ -15,6 +15,8 @@ from app.db.models import (
     AuditLog,
     FarmerReport,
     PushSubscription,
+    RiskOutlook,
+    RuleReview,
     User,
 )
 from app.db.models import Field as FieldRow
@@ -23,11 +25,14 @@ from app.dependencies import Auth, CurrentUser, RecentIdentity, load_user
 from app.errors import ApiError
 from app.routes.alerts import alert_json
 from app.routes.pest import report_json
+from app.services.admin import refuse_losing_last_admin
 from app.services.advisor_store import user_key
+from app.services.audit import record
 from app.services.field_health import observations_json
 from app.services.fields import field_json, own_fields
 from app.services.files import delete_field_files, delete_photos
 from app.services.legacy_firestore import delete_legacy_chats
+from app.services.surveys import exported_surveys
 
 logger = logging.getLogger("app.account")
 router = APIRouter(prefix="/api/v1/me", tags=["account"])
@@ -79,6 +84,26 @@ def account_json(user: User) -> dict:
     }
 
 
+def _outlooks_json(db: Db, user: User) -> list[dict]:
+    rows = db.scalars(
+        select(RiskOutlook)
+        .join(FieldRow)
+        .where(FieldRow.user_id == user.id)
+        .order_by(RiskOutlook.made_on, RiskOutlook.valid_on, RiskOutlook.id)
+    )
+    return [
+        {
+            "fieldId": str(row.field_id),
+            "pest": row.pest,
+            "madeOn": row.made_on.isoformat(),
+            "date": row.valid_on.isoformat(),
+            "score": row.score,
+            "level": row.level,
+        }
+        for row in rows
+    ]
+
+
 def _chats_json(db: Db, user: User) -> list[dict]:
     chats = db.scalars(
         select(AdvisorChat)
@@ -123,11 +148,14 @@ def update_account(changes: AccountUpdate, user: CurrentUser, db: Db):
 
 @router.post("/export")
 def export_account(identity: RecentIdentity, db: Db):
-    """Everything stored about this person, as JSON."""
-    user = load_user(db, identity)
+    """Everything stored about this person, as JSON. A paused account may do this too."""
+    user = load_user(db, identity, allow_paused=True)
     data = {
         "exportedAt": datetime.now(UTC).isoformat(),
-        "account": account_json(user),
+        "account": {
+            **account_json(user),
+            "pausedAt": user.paused_at.isoformat() if user.paused_at else None,
+        },
         "fields": [
             {**field_json(field), "satellite": observations_json(db, field)}
             for field in own_fields(db, user)
@@ -140,27 +168,50 @@ def export_account(identity: RecentIdentity, db: Db):
             report_json(report)
             for report in db.scalars(select(FarmerReport).where(FarmerReport.user_id == user.id))
         ],
+        "surveys": exported_surveys(db, user),
+        "riskOutlooks": _outlooks_json(db, user),
         "notificationDevices": [
             {"language": device.language, "since": device.created_at.isoformat()}
             for device in db.scalars(select(PushSubscription).filter_by(user_id=user.id))
         ],
         "advisorChats": _chats_json(db, user),
+        "ruleReviews": [
+            {
+                "rule": review.rule_id,
+                "version": review.rule_version,
+                "decision": review.decision,
+                "comment": review.comment,
+                "at": review.reviewed_at.isoformat(),
+            }
+            for review in db.scalars(select(RuleReview).where(RuleReview.reviewed_by == user.id))
+        ],
+        "activity": [
+            {"at": entry.at.isoformat(), "action": entry.action}
+            for entry in db.scalars(
+                select(AuditLog).where(AuditLog.actor_id == user.id).order_by(AuditLog.id)
+            )
+        ],
     }
-    db.add(AuditLog(actor_id=user.id, action="account.export"))
+    record(db, user, "account.export")
     db.commit()
     return data
 
 
 @router.delete("", status_code=204)
 def delete_account(identity: RecentIdentity, provider: Auth, db: Db):
-    """Delete stored data first and the sign-in last, so a failure can simply be retried."""
-    user = load_user(db, identity)
+    """Delete stored data first and the sign-in last, so a failure can simply be retried.
+
+    A paused account may do this too. The last administrator must choose another one first.
+    """
+    user = load_user(db, identity, allow_paused=True)
+    if user.role == "admin":
+        refuse_losing_last_admin(db, user.id)
     photos = db.scalars(select(FarmerReport.id).where(FarmerReport.user_id == user.id)).all()
     field_ids = db.scalars(select(FieldRow.id).where(FieldRow.user_id == user.id)).all()
     try:
         delete_legacy_chats(identity.uid)
         db.execute(delete(AdvisorUsage).where(AdvisorUsage.client == user_key(user.id)))
-        db.add(AuditLog(actor_id=user.id, action="account.delete"))
+        record(db, user, "account.delete")
         db.delete(user)
         db.flush()
         provider.delete_user(identity.uid)

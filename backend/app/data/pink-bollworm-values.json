@@ -1,0 +1,61 @@
+{
+  "version": "pink-bollworm-guide-1",
+  "group_en": "Pink bollworm",
+  "group_ur": "گلابی سنڈی",
+  "values": [
+    {
+      "id": "base_temperature",
+      "label_en": "Base temperature",
+      "label_ur": "بنیادی درجہ حرارت",
+      "value_en": "12.8 to 13 °C",
+      "value_ur": "12.8 تا 13 °C",
+      "settle_en": "One value",
+      "settle_ur": "ایک قدر"
+    },
+    {
+      "id": "upper_limit",
+      "label_en": "Upper limit",
+      "label_ur": "بالائی حد",
+      "value_en": "30 to 34 °C",
+      "value_ur": "30 تا 34 °C",
+      "settle_en": "One value, and how it is applied",
+      "settle_ur": "ایک قدر، اور اس کے استعمال کا طریقہ"
+    },
+    {
+      "id": "first_generation",
+      "label_en": "First generation",
+      "label_ur": "پہلی نسل",
+      "value_en": "About 278 degree days",
+      "value_ur": "تقریباً 278 ڈگری دن",
+      "settle_en": "A source",
+      "settle_ur": "ماخذ"
+    },
+    {
+      "id": "later_generation",
+      "label_en": "Each later generation",
+      "label_ur": "ہر اگلی نسل",
+      "value_en": "450 to 500 degree days",
+      "value_ur": "450 تا 500 ڈگری دن",
+      "settle_en": "The guide’s own end point, 3,556, needs about 546",
+      "settle_ur": "گائیڈ کی اپنی آخری حد 3,556 کے لیے تقریباً 546 چاہیے"
+    },
+    {
+      "id": "start_of_counting",
+      "label_en": "Start of counting",
+      "label_ur": "گنتی کا آغاز",
+      "value_en": "Sowing date or 1 January",
+      "value_ur": "بوائی کی تاریخ یا یکم جنوری",
+      "settle_en": "One rule; the two give very different totals",
+      "settle_ur": "ایک قاعدہ؛ دونوں کے نتیجے بہت مختلف ہیں"
+    },
+    {
+      "id": "warning_limits",
+      "label_en": "Warning limits",
+      "label_ur": "خبردار کرنے کی حد",
+      "value_en": "8 moths per trap or 10% damage",
+      "value_ur": "فی پھندا 8 پروانے یا 10% نقصان",
+      "settle_en": "Number of nights and plants counted",
+      "settle_ur": "کتنی راتیں اور کتنے پودے گنے جائیں"
+    }
+  ]
+}

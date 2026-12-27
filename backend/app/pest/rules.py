@@ -93,6 +93,16 @@ class Rules(_Model):
         return next((s for s in reversed(self.stages.get(crop, [])) if age >= s.from_day), None)
 
 
+def pest_json(pest: Pest) -> dict:
+    return {
+        "id": pest.id,
+        "crop": pest.crop,
+        "kind": pest.kind,
+        "name": {"en": pest.name_en, "ur": pest.name_ur},
+        "signs": {"en": pest.signs_en, "ur": pest.signs_ur},
+    }
+
+
 @cache
 def load_rules() -> Rules:
     return Rules.model_validate_json(RULES_FILE.read_text(encoding="utf-8"))

@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from geoalchemy2 import Geometry, WKBElement
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -47,6 +48,8 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(30))
     language: Mapped[str] = mapped_column(String(2), server_default="en")
     role: Mapped[str] = mapped_column(String(16), server_default="farmer")
+    # Set while the account is paused. It may then only export or delete its own data.
+    paused_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
@@ -84,10 +87,13 @@ class ContactMessage(Base):
 
 class JobRun(Base):
     __tablename__ = "job_runs"
-    __table_args__ = (CheckConstraint("status IN ('running','succeeded','failed')", name="status"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('running','succeeded','failed')", name="status"),
+        Index("ix_job_runs_job_id", "job", "id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    job: Mapped[str] = mapped_column(String(64), index=True)
+    job: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(16))
     started_at: Mapped[datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime | None]
@@ -95,14 +101,48 @@ class JobRun(Base):
     error: Mapped[str | None] = mapped_column(String(500))
 
 
+class JobRequest(Base):
+    """An administrator asked for a job. The worker starts it; the API never does."""
+
+    __tablename__ = "job_requests"
+    __table_args__ = (
+        Index(
+            "uq_job_requests_open",
+            "job",
+            unique=True,
+            postgresql_where=text("finished_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job: Mapped[str] = mapped_column(String(64))
+    requested_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    started_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+
+
+class SystemSwitch(Base):
+    """Settings an administrator changes while the system runs, such as pausing all alerts."""
+
+    __tablename__ = "system_switches"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    is_on: Mapped[bool]
+    changed_at: Mapped[datetime]
+
+
 class AuditLog(Base):
-    """Security-relevant actions. Holds internal IDs only, never names, emails or phones."""
+    """Security-relevant actions. Holds internal IDs only, never names, emails or phones.
+
+    A database trigger refuses every UPDATE and DELETE.
+    """
 
     __tablename__ = "audit_log"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
     actor_id: Mapped[UUID | None]  # no foreign key: the entry outlives a deleted account
+    actor_role: Mapped[str | None] = mapped_column(String(16))  # the role at that moment
     action: Mapped[str] = mapped_column(String(64))
     detail: Mapped[dict[str, Any]] = mapped_column(server_default="{}")
 
@@ -111,15 +151,55 @@ class District(Base):
     """Seeded by a migration. The point is the district headquarters."""
 
     __tablename__ = "districts"
-    __table_args__ = {"info": {"reference": True}}
+    __table_args__ = (
+        CheckConstraint(
+            "province IN ('punjab','sindh','khyber-pakhtunkhwa','balochistan','islamabad',"
+            "'gilgit-baltistan','azad-kashmir')",
+            name="province",
+        ),
+        CheckConstraint("support_level IN ('basic','preview','full')", name="support_level"),
+        {"info": {"reference": True}},
+    )
 
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     name_en: Mapped[str] = mapped_column(String(80))
     name_ur: Mapped[str] = mapped_column(String(80))
     latitude: Mapped[float]
     longitude: Mapped[float]
-    # Empty for districts created after the 2019 source map.
+    province: Mapped[str] = mapped_column(String(20))
+    # Basic: weather and crop health. Preview: also pest risk. Full: approved by an expert.
+    support_level: Mapped[str] = mapped_column(String(10), server_default="basic")
     boundary: Mapped[WKBElement | None] = mapped_column(Geometry("MULTIPOLYGON", srid=4326))
+
+
+class CropCalendar(Base):
+    """Usual sowing and harvest dates, as "MM-DD". Filled by a migration, each with its source."""
+
+    __tablename__ = "crop_calendars"
+    __table_args__ = (
+        UniqueConstraint("province", "crop", "planting", "area", name="uq_crop_calendars_row"),
+        CheckConstraint("(harvest_start IS NULL) = (harvest_end IS NULL)", name="harvest"),
+        CheckConstraint("source_url LIKE 'https://%'", name="source_url"),
+        CheckConstraint("status IN ('unchecked','checked')", name="status"),
+        {"info": {"reference": True}},
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    province: Mapped[str] = mapped_column(String(20))
+    crop: Mapped[str] = mapped_column(String(20))
+    planting: Mapped[str] = mapped_column(String(10))  # main, second, spring, summer or autumn
+    area: Mapped[str] = mapped_column(String(80))  # the area the source describes
+    districts: Mapped[list[str]] = mapped_column(JSONB)  # empty: the whole province
+    sowing_start: Mapped[str] = mapped_column(String(5))
+    sowing_end: Mapped[str] = mapped_column(String(5))
+    harvest_start: Mapped[str | None] = mapped_column(String(5))
+    harvest_end: Mapped[str | None] = mapped_column(String(5))
+    source_name: Mapped[str] = mapped_column(String(160))
+    source_url: Mapped[str] = mapped_column(String(400))
+    note: Mapped[str | None] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(10), server_default="unchecked")
+    checked_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    checked_at: Mapped[datetime | None]
 
 
 class WeatherCell(Base):
@@ -251,6 +331,7 @@ class Scheme(Base):
     source_url: Mapped[str] = mapped_column(String(400))
     last_verified_at: Mapped[date]
     closes_on: Mapped[date | None]
+    shown: Mapped[bool] = mapped_column(server_default=text("true"))
 
 
 class Field(Base):
@@ -397,6 +478,119 @@ class DistrictRisk(Base):
     rule_version: Mapped[str] = mapped_column(String(20))
 
 
+class RiskOutlook(Base):
+    """One pest on one coming day, for a district or for a field.
+
+    `made_on` and `valid_on` let every forecast be compared with what was found later.
+    """
+
+    __tablename__ = "risk_outlooks"
+    __table_args__ = (
+        CheckConstraint("(district_id IS NULL) <> (field_id IS NULL)", name="owner"),
+        CheckConstraint("valid_on >= made_on", name="days"),
+        CheckConstraint("score BETWEEN 0 AND 100", name="score"),
+        CheckConstraint("level IN ('low','watch','warning','alert')", name="level"),
+        CheckConstraint("missing IN ('no_weather','not_sown')", name="missing"),
+        CheckConstraint(
+            "(score IS NULL) = (missing IS NOT NULL) AND (score IS NULL) = (level IS NULL)",
+            name="complete",
+        ),
+        UniqueConstraint(
+            "district_id", "pest", "made_on", "valid_on", name="uq_risk_outlooks_district"
+        ),
+        UniqueConstraint("field_id", "pest", "made_on", "valid_on", name="uq_risk_outlooks_field"),
+        Index("ix_risk_outlooks_made_on", "made_on", "pest"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    district_id: Mapped[str | None] = mapped_column(ForeignKey("districts.id"))
+    field_id: Mapped[UUID | None] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    pest: Mapped[str] = mapped_column(String(40))
+    made_on: Mapped[date]
+    valid_on: Mapped[date]
+    # The farmer's date for a field, the calendar's date for a district.
+    sowing_date: Mapped[date]
+    score: Mapped[int | None]
+    level: Mapped[str | None] = mapped_column(String(10))
+    missing: Mapped[str | None] = mapped_column(String(16))  # why there is no score
+    confidence: Mapped[float | None]
+    components: Mapped[dict[str, Any]]
+    rule_version: Mapped[str] = mapped_column(String(20))
+    made_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class OfficialAlert(Base):
+    """An alert of a public office. A person enters it: python -m app.db.official_alerts"""
+
+    __tablename__ = "official_alerts"
+    __table_args__ = (
+        CheckConstraint(
+            "province IN ('punjab','sindh','khyber-pakhtunkhwa','balochistan','islamabad',"
+            "'gilgit-baltistan','azad-kashmir')",
+            name="province",
+        ),
+        CheckConstraint("source_url LIKE 'https://%'", name="source_url"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    province: Mapped[str | None] = mapped_column(String(20))  # empty: the whole country
+    issued_on: Mapped[date] = mapped_column(index=True)
+    summary_en: Mapped[str] = mapped_column(String(500))
+    summary_ur: Mapped[str] = mapped_column(String(500))
+    source_name: Mapped[str] = mapped_column(String(160))
+    source_url: Mapped[str] = mapped_column(String(400))
+    added_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class SurveyRequest(Base):
+    """A farmer's wish to have a field looked at. A cancelled request is deleted."""
+
+    __tablename__ = "survey_requests"
+    __table_args__ = (
+        CheckConstraint("kind IN ('space','visit')", name="kind"),
+        CheckConstraint("status IN ('received','planned','done','not_possible')", name="status"),
+        CheckConstraint("status <> 'not_possible' OR reason IS NOT NULL", name="reason"),
+        Index(
+            "uq_survey_requests_open",
+            "field_id",
+            "kind",
+            unique=True,
+            postgresql_where=text("status IN ('received','planned')"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(8))
+    worry: Mapped[str | None] = mapped_column(String(500))
+    contact_allowed: Mapped[bool]
+    status: Mapped[str] = mapped_column(String(16), server_default="received")
+    reason: Mapped[str | None] = mapped_column(String(32))  # why it waits or is not possible
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+    field: Mapped[Field] = relationship()
+    result: Mapped["SurveyResult | None"] = relationship(passive_deletes=True)
+
+
+class SurveyResult(Base):
+    """The report as codes and numbers, frozen on the day it was made.
+
+    The pictures are copies: the originals disappear when the farmer redraws the field.
+    """
+
+    __tablename__ = "survey_results"
+
+    request_id: Mapped[UUID] = mapped_column(
+        ForeignKey("survey_requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    facts: Mapped[dict[str, Any]]
+    picture_rgb: Mapped[bytes | None] = mapped_column(deferred=True)
+    picture_ndvi: Mapped[bytes | None] = mapped_column(deferred=True)
+    made_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 ALERT_CATEGORIES = (
     "pest_forecast",
     "disease_forecast",
@@ -497,7 +691,10 @@ REVIEW_STATES = "status IN ('pending','approved','rejected')"
 
 
 class OfficialReport(Base):
-    """A weekly report of the Punjab Pest Warning wing. Unused until a person approves it."""
+    """A weekly report of the Punjab Pest Warning wing. Only its approved rows are used.
+
+    The report itself stays pending until every row is decided.
+    """
 
     __tablename__ = "official_pest_reports"
     __table_args__ = (CheckConstraint(REVIEW_STATES, name="status"),)
@@ -521,6 +718,7 @@ class OfficialReport(Base):
 
 class OfficialReportRow(Base):
     __tablename__ = "official_pest_report_rows"
+    __table_args__ = (CheckConstraint(REVIEW_STATES, name="status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     report_id: Mapped[int] = mapped_column(
@@ -529,13 +727,36 @@ class OfficialReportRow(Base):
     district_name: Mapped[str] = mapped_column(String(60))
     district_id: Mapped[str | None] = mapped_column(ForeignKey("districts.id"))
     values: Mapped[dict[str, Any]]
+    status: Mapped[str] = mapped_column(String(10), server_default="pending")
+    reviewed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reviewed_at: Mapped[datetime | None]
+
+
+class RuleReview(Base):
+    """An expert's decision on one rule value. It counts only for the version it was made for."""
+
+    __tablename__ = "rule_reviews"
+    __table_args__ = (
+        CheckConstraint("decision IN ('confirmed','needs_change')", name="decision"),
+        Index("ix_rule_reviews_rule", "rule_id", "rule_version"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rule_id: Mapped[str] = mapped_column(String(120))
+    rule_version: Mapped[str] = mapped_column(String(40))
+    decision: Mapped[str] = mapped_column(String(16))
+    comment: Mapped[str | None] = mapped_column(String(500))
+    reviewed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reviewed_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class FarmerReport(Base):
     """What a farmer saw in a field. The place and the photo are personal data."""
 
     __tablename__ = "farmer_reports"
-    __table_args__ = (CheckConstraint(REVIEW_STATES, name="status"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','approved','rejected','needs_photo')", name="status"),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -545,8 +766,10 @@ class FarmerReport(Base):
     symptoms: Mapped[str] = mapped_column(String(1000))
     has_photo: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
-    status: Mapped[str] = mapped_column(String(10), server_default="pending")
+    status: Mapped[str] = mapped_column(String(16), server_default="pending")
     # Set by the reviewer, never taken from the farmer's guess.
     confirmed_pest: Mapped[str | None] = mapped_column(String(40))
+    # Written by the reviewer for the farmer.
+    review_note: Mapped[str | None] = mapped_column(String(200))
     reviewed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None]

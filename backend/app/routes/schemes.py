@@ -14,7 +14,7 @@ def schemes(db: Db):
     today = datetime.now(UTC).date()
     rows = db.scalars(
         select(Scheme)
-        .where(or_(Scheme.closes_on.is_(None), Scheme.closes_on >= today))
+        .where(Scheme.shown, or_(Scheme.closes_on.is_(None), Scheme.closes_on >= today))
         .order_by(Scheme.last_verified_at.desc(), Scheme.title_en)
     )
     return {

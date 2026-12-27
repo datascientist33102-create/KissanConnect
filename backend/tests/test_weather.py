@@ -1,12 +1,19 @@
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from sqlalchemy import func, select, update
 
-from app.db.models import District, WeatherCell, WeatherHourly
+from app.db.models import WeatherCell, WeatherHourly
 from app.jobs.maintenance import refresh_weather
 from app.services import weather
-from app.services.weather import DailyWeather, HourlyWeather, OpenMeteo, WeatherUnavailable
+from app.services.weather import (
+    BATCH,
+    DailyWeather,
+    HourlyWeather,
+    OpenMeteo,
+    WeatherUnavailable,
+)
 
 PATH = "/api/v1/weather"
 
@@ -18,7 +25,9 @@ class FakeProvider:
 
     def __init__(self):
         self.calls = []
+        self.batches = []
         self.down = False
+        self.broken_batch = None
 
     def fetch(self, latitude, longitude):
         self.calls.append((latitude, longitude))
@@ -31,6 +40,12 @@ class FakeProvider:
         ]
         return days, [HourlyWeather(now + timedelta(hours=n), 12.0, 80.0, 0.0) for n in range(24)]
 
+    def fetch_many(self, places):
+        self.batches.append(len(places))
+        if len(self.batches) == self.broken_batch:
+            raise WeatherUnavailable("one bad answer")
+        return [self.fetch(*place) for place in places]
+
 
 @pytest.fixture
 def provider(monkeypatch):
@@ -39,9 +54,10 @@ def provider(monkeypatch):
     return fake
 
 
-def test_all_36_districts_have_both_names(db, call):
+def test_all_districts_have_both_names(db, call):
     districts = call("GET", f"{PATH}/districts").json()["districts"]
-    assert len(districts) == 36
+    assert len(districts) == 163
+    assert set(districts[0]) == {"id", "en", "ur", "lat", "lon"}
     assert all(item["en"] and item["ur"] for item in districts)
 
 
@@ -92,20 +108,64 @@ def test_bad_locations_never_reach_the_provider(db, call, provider, params, stat
 def test_job_refreshes_districts_and_is_repeatable(db, provider):
     first = refresh_weather(db)
     hours = db.scalar(select(func.count()).select_from(WeatherHourly))
-    assert refresh_weather(db) == first == {"refreshed": 36, "failed": 0}
+    cells = db.scalar(select(func.count()).select_from(WeatherCell))
+    assert refresh_weather(db) == first == {"refreshed": cells, "failed": 0}
     assert db.scalar(select(func.count()).select_from(WeatherHourly)) == hours
+    assert max(provider.batches) == BATCH and len(provider.batches) == 2 * -(-cells // BATCH)
+
+
+def test_all_districts_stay_far_below_the_free_daily_limit(db, provider):
+    """The provider allows 10,000 calls a day and counts every place in a request."""
+    refresh_weather(db)
+    assert 8 * len(provider.calls) < 1500
 
 
 def test_job_stops_early_when_the_provider_is_down(db, provider):
     provider.down = True
     with pytest.raises(WeatherUnavailable):
         refresh_weather(db)
-    assert len(provider.calls) == 3
+    assert len(provider.batches) == 2
 
 
-def test_district_points_are_in_pakistan(db):
-    for district in db.scalars(select(District)):
-        assert 27.7 < district.latitude < 34.1 and 69.3 < district.longitude < 75.4
+def test_one_failed_batch_does_not_stop_the_others(db, provider):
+    provider.broken_batch = 1
+    counts = refresh_weather(db)
+    assert counts["failed"] == BATCH and counts["refreshed"] > BATCH
+    stored = select(func.count()).where(WeatherCell.fetched_at.is_not(None))
+    assert db.scalar(stored) == counts["refreshed"]
+
+
+def answer(day):
+    daily = {name: [1] for name in OpenMeteo._daily.values()}
+    hourly = {name: [1] for name in OpenMeteo._hourly.values()}
+    return {"daily": {**daily, "time": [day]}, "hourly": {**hourly, "time": [f"{day}T00:00"]}}
+
+
+def test_open_meteo_reads_one_place_and_several(monkeypatch):
+    asked = []
+
+    def get(url, params, timeout):
+        asked.append((params["latitude"], params["longitude"]))
+        days = [answer(f"2026-12-0{n + 1}") for n in range(params["latitude"].count(",") + 1)]
+        body = days if len(days) > 1 else days[0]
+        return httpx.Response(200, json=body, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(weather.httpx, "get", get)
+    days, _ = OpenMeteo().fetch(31.5, 74.4)
+    assert days[0].day.day == 1
+    several = OpenMeteo().fetch_many([(31.5, 74.4), (24.9, 67.0)])
+    assert [days[0].day.day for days, _ in several] == [1, 2]
+    assert asked == [("31.5", "74.4"), ("31.5,24.9", "74.4,67.0")]
+
+
+def test_open_meteo_refuses_an_incomplete_answer(monkeypatch):
+    def get(url, params, timeout):
+        body = [answer("2026-12-01")]
+        return httpx.Response(200, json=body, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(weather.httpx, "get", get)
+    with pytest.raises(WeatherUnavailable):
+        OpenMeteo().fetch_many([(31.5, 74.4), (24.9, 67.0)])
 
 
 def test_open_meteo_rejects_an_empty_forecast():

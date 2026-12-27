@@ -90,6 +90,7 @@ def test_engine():
 @pytest.fixture
 def db(test_engine, monkeypatch):
     """A session on empty tables. Reference tables filled by migrations are kept."""
+    from sqlalchemy import text
     from sqlalchemy.orm import Session
 
     from app.db import session as session_module
@@ -98,9 +99,12 @@ def db(test_engine, monkeypatch):
     monkeypatch.setattr(session_module, "get_engine", lambda: test_engine)
     with test_engine.begin() as connection:
         # Much faster on Windows than TRUNCATE, which recreates every table's files.
+        # The activity log refuses deletion, so its trigger rests while the tables are emptied.
+        connection.execute(text("ALTER TABLE audit_log DISABLE TRIGGER USER"))
         for table in reversed(Base.metadata.sorted_tables):
             if not table.info.get("reference"):
                 connection.execute(table.delete())
+        connection.execute(text("ALTER TABLE audit_log ENABLE TRIGGER USER"))
     with Session(test_engine, expire_on_commit=False) as session:
         yield session
 

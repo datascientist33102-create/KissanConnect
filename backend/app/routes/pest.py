@@ -15,7 +15,8 @@ from app.db.models import District, DistrictRisk, FarmerReport
 from app.db.session import Db
 from app.dependencies import CurrentUser
 from app.errors import ApiError
-from app.pest.rules import Pest, load_rules
+from app.pest.outlook import districts_with_calendar
+from app.pest.rules import load_rules, pest_json
 from app.services.fields import get_own_field, lock_account
 from app.services.files import delete_photos, photo_path, save_photo
 from app.services.weather import provider
@@ -25,16 +26,6 @@ MAX_PIXELS = 50_000_000
 PHOTO_SIDE = 1600
 REPORTS_PER_DAY = 10
 MAP_DETAIL = 0.01  # degrees, about one kilometre: enough for a map of the whole province
-
-
-def pest_json(pest: Pest) -> dict:
-    return {
-        "id": pest.id,
-        "crop": pest.crop,
-        "kind": pest.kind,
-        "name": {"en": pest.name_en, "ur": pest.name_ur},
-        "signs": {"en": pest.signs_en, "ur": pest.signs_ur},
-    }
 
 
 @router.get("/catalog")
@@ -67,6 +58,10 @@ def read_risk_map(db: Db, pest: str, day: date | None = None):
         "pest": pest_json(known),
         "day": day.isoformat() if day else None,
         "preview": load_rules().status == "preview",
+        # No calendar means no answer. It must never look like a low risk.
+        "withoutCalendar": sorted(
+            set(db.scalars(select(District.id))) - districts_with_calendar(db, known.crop)
+        ),
         "source": {"name": provider.attribution, "url": provider.url},
         "features": [
             {
@@ -100,6 +95,7 @@ def report_json(report: FarmerReport) -> dict:
         "createdAt": report.created_at.isoformat(),
         "status": report.status,
         "confirmedPest": pest_json(pest)["name"] if pest else None,
+        "reviewNote": report.review_note,
     }
 
 
@@ -195,10 +191,10 @@ def delete_report(report_id: UUID, user: CurrentUser, db: Db):
 
 @router.get("/reports/{report_id}/photo", response_class=FileResponse)
 def read_photo(report_id: UUID, user: CurrentUser, db: Db):
-    """For the farmer who sent it, and for reviewers."""
+    """For the farmer who sent it, and for crop experts. Administrators only see counts."""
     report = (
         db.get(FarmerReport, report_id)
-        if user.role in ("reviewer", "admin")
+        if user.role == "reviewer"
         else _own_report(db, user, report_id)
     )
     path = photo_path(report_id)

@@ -9,7 +9,7 @@ from uuid import UUID
 from geoalchemy2.shape import to_shape
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, defer, selectinload
 
 from app.db.models import (
     Alert,
@@ -37,19 +37,20 @@ from app.pest.engine import Risk, assess_risk
 from app.pest.features import cell_weather, regional_pressure, verified_nearby
 from app.pest.rules import Rules, load_rules
 from app.satellite.health import Health
+from app.services.districts import crop_calendars, last_sowing
 from app.services.field_health import field_health
 from app.services.fields import days_since_sowing
+from app.services.push import alerts_paused
 from app.services.weather import (
     FRESH_FOR,
     PAKISTAN,
     WeatherUnavailable,
     cell_for,
     refresh_cell,
+    refresh_cells,
 )
 
 logger = logging.getLogger("app.risk")
-# The map has no field behind it, so it assumes a common sowing date for wheat in Punjab.
-MAP_SOWING = {"wheat": (11, 15)}
 SATELLITE_STRESS = {"good": 0.0, "watch": 0.5, "stress": 1.0}
 
 
@@ -119,6 +120,36 @@ def fresh_cell(session: Session, latitude: float, longitude: float) -> tuple[Wea
     except WeatherUnavailable as exc:
         logger.warning("weather not refreshed", extra={"reason": str(exc)})
         return cell, True
+
+
+def district_cells(session: Session) -> dict[str, int]:
+    """The weather square of every district. Old ones are fetched together, not one by one."""
+    districts = session.scalars(select(District).options(defer(District.boundary))).all()
+    cells = {d.id: cell_for(session, d.latitude, d.longitude) for d in districts}
+    now = datetime.now(UTC)
+    old = {
+        cell.id: cell
+        for cell in cells.values()
+        if cell.fetched_at is None or now - cell.fetched_at >= FRESH_FOR
+    }
+    ids = {district: cell.id for district, cell in cells.items()}
+    session.commit()
+    if old:
+        try:
+            refresh_cells(session, list(old.values()))
+        except WeatherUnavailable as exc:
+            logger.warning("weather not refreshed", extra={"reason": str(exc)})
+    return ids
+
+
+def district_place(district_id: str):
+    """The outline of a district, or its main town, as a column expression."""
+    point = func.ST_SetSRID(func.ST_Point(District.longitude, District.latitude), 4326)
+    return (
+        select(func.coalesce(District.boundary, point))
+        .where(District.id == district_id)
+        .scalar_subquery()
+    )
 
 
 def assess_field(session: Session, field: Field, rules: Rules, today: date) -> tuple[bool, int]:
@@ -197,6 +228,8 @@ def _send(
     rules: Rules,
     outbreaks: dict[str, int],
 ) -> int:
+    if alerts_paused(session)[0]:  # an administrator doubts the data; scores are still kept
+        return 0
     now = datetime.now(UTC)
     sent = 0
     for candidate in candidates:
@@ -234,27 +267,23 @@ def _send(
 
 
 def assess_districts(session: Session, rules: Rules, today: date) -> int:
-    done = 0
-    for district in session.scalars(select(District).order_by(District.id)).all():
-        cell, _ = fresh_cell(session, district.latitude, district.longitude)
-        weather = cell_weather(session, cell.id, today)
-        point = func.ST_SetSRID(func.ST_Point(District.longitude, District.latitude), 4326)
-        place = (
-            select(func.coalesce(District.boundary, point))
-            .where(District.id == district.id)
-            .scalar_subquery()
-        )
+    """Returns how many districts have a score. One without a crop calendar gets none."""
+    scored = 0
+    for district_id, cell_id in sorted(district_cells(session).items()):
+        weather = cell_weather(session, cell_id, today)
+        place = district_place(district_id)
+        saved = False
         for pest in rules.pests:
-            month, day = MAP_SOWING[pest.crop]
-            sowing = date(today.year, month, day)
-            if sowing > today:
-                sowing = date(today.year - 1, month, day)
-            age = (today - sowing).days
+            calendars = crop_calendars(session, district_id, pest.crop)
+            if not calendars:
+                continue
+            age = (today - last_sowing(calendars[0], today)).days
             pressure = regional_pressure(session, pest, place, today)
             risk = assess_risk(pest, rules, age, weather, pressure.value, None, pressure.reports)
             if risk is not None:
-                _save(session, DistrictRisk, {"district_id": district.id}, risk, rules, today)
-        done += 1
+                _save(session, DistrictRisk, {"district_id": district_id}, risk, rules, today)
+                saved = True
+        scored += saved
     # A little over a year is enough to compare with the season before.
     session.execute(delete(DistrictRisk).where(DistrictRisk.day < today - timedelta(days=400)))
-    return done
+    return scored

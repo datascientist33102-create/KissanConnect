@@ -17,8 +17,8 @@ MIN_HECTARES = 0.2
 MAX_HECTARES = 200.0
 MAX_FIELDS = 20
 MAX_CORNERS = 200
-# The boundary map is approximate, so do not reject farms right on the province's edge.
-EDGE_TOLERANCE_M = 3000
+# Stored outlines are simplified to about 300 m, so do not reject farms right on the border.
+EDGE_TOLERANCE_M = 500
 ACRES_PER_HECTARE = 2.47105
 MAX_SEASONS = 20
 MAX_SEASON_DAYS = 550  # sugarcane can stand for 18 months
@@ -56,7 +56,7 @@ def locate(db: Session, polygon: Polygon) -> tuple[WKBElement, float, str]:
         .limit(1)
     ).one()
     if nearest[1] > EDGE_TOLERANCE_M:
-        raise ApiError(422, "field_outside_region", "The field must be inside Punjab, Pakistan.")
+        raise ApiError(422, "field_outside_region", "The field must be inside Pakistan.")
     return from_shape(polygon, srid=4326), hectares, nearest[0]
 
 
