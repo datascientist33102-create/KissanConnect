@@ -15,6 +15,30 @@ export const pages: Page[] = [
   { path: "advisor", title: "advisor", component: lazy(() => import("../pages/Advisor/Advisor")) },
   { path: "sign-in", title: "signIn", component: lazy(() => import("../pages/SignIn/SignIn")) },
   {
+    path: "my-farm",
+    title: "myFarm",
+    component: lazy(() => import("../pages/MyFarm/MyFarm")),
+    signedIn: true,
+  },
+  {
+    path: "my-farm/new",
+    title: "fieldNew",
+    component: lazy(() => import("../pages/FieldEdit/FieldEdit")),
+    signedIn: true,
+  },
+  {
+    path: "my-farm/:id",
+    title: "fieldDetail",
+    component: lazy(() => import("../pages/FieldDetail/FieldDetail")),
+    signedIn: true,
+  },
+  {
+    path: "my-farm/:id/edit",
+    title: "fieldEdit",
+    component: lazy(() => import("../pages/FieldEdit/FieldEdit")),
+    signedIn: true,
+  },
+  {
     path: "account",
     title: "account",
     component: lazy(() => import("../pages/Account/Account")),

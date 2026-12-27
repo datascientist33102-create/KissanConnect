@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "firebase/auth";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import { useMe, useUpdateMe, type Me } from "../../app/useMe";
 import {
@@ -212,13 +211,11 @@ export default function Account() {
   const { user } = useAuth();
   const me = useMe();
   const client = useQueryClient();
-  const navigate = useNavigate();
   if (!user) return null;
 
   async function signOut() {
     const { leave } = await import("../../lib/firebase");
-    navigate("/");
-    await leave();
+    await leave(); // the route guard then opens the home page
     // The next person on this phone must not see cached personal data.
     client.clear();
     sessionStorage.clear();

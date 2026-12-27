@@ -24,5 +24,8 @@
   "newChat": "New chat",
   "noChats": "Your chats will appear here.",
   "deleteChat": "Delete the chat: {{title}}",
-  "untitled": "Chat"
+  "untitled": "Chat",
+  "about": "Ask about",
+  "general": "No particular field",
+  "aboutHint": "Sends the crop, size, district and crop age. The field's name and exact place are not sent."
 }

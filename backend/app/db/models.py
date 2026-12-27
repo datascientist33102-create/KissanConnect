@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from geoalchemy2 import Geometry, WKBElement
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -116,6 +118,8 @@ class District(Base):
     name_ur: Mapped[str] = mapped_column(String(80))
     latitude: Mapped[float]
     longitude: Mapped[float]
+    # Empty for districts created after the 2019 source map.
+    boundary: Mapped[WKBElement | None] = mapped_column(Geometry("MULTIPOLYGON", srid=4326))
 
 
 class WeatherCell(Base):
@@ -247,3 +251,50 @@ class Scheme(Base):
     source_url: Mapped[str] = mapped_column(String(400))
     last_verified_at: Mapped[date]
     closes_on: Mapped[date | None]
+
+
+class Field(Base):
+    """A farmer's field. The boundary is personal data: only its owner may see it."""
+
+    __tablename__ = "fields"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    notes: Mapped[str | None] = mapped_column(String(500))
+    boundary: Mapped[WKBElement] = mapped_column(Geometry("POLYGON", srid=4326))
+    area_ha: Mapped[float]
+    district_id: Mapped[str] = mapped_column(ForeignKey("districts.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+    seasons: Mapped[list["FieldSeason"]] = relationship(
+        order_by="FieldSeason.id.desc()", passive_deletes=True, back_populates="field"
+    )
+
+    @property
+    def season(self) -> "FieldSeason":
+        """The current season. Every field has exactly one that has not ended."""
+        return next(season for season in self.seasons if season.ended_on is None)
+
+
+class FieldSeason(Base):
+    __tablename__ = "field_seasons"
+    __table_args__ = (
+        Index(
+            "uq_field_seasons_current",
+            "field_id",
+            unique=True,
+            postgresql_where=text("ended_on IS NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"), index=True)
+    crop: Mapped[str] = mapped_column(String(20))
+    sowing_date: Mapped[date | None]
+    ended_on: Mapped[date | None]
+    estimate: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    field: Mapped[Field] = relationship(back_populates="seasons")

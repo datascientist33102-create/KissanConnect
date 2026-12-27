@@ -15,7 +15,8 @@
     "about": "About",
     "account": "My account",
     "signIn": "Sign in",
-    "schemes": "Schemes"
+    "schemes": "Schemes",
+    "myFarm": "My farm"
   },
   "footer": {
     "label": "More pages",
@@ -35,7 +36,11 @@
     "terms": "Terms",
     "notFound": "Page not found",
     "schemes": "Government schemes",
-    "community": "Community"
+    "community": "Community",
+    "myFarm": "My farm",
+    "fieldNew": "Add a field",
+    "fieldEdit": "Edit field",
+    "fieldDetail": "Field"
   },
   "notFound": {
     "title": "There is nothing planted here",
@@ -61,6 +66,20 @@
     "captcha_unavailable": "The human check is not available. Please try again.",
     "recent_sign_in_required": "Please enter your password again.",
     "deletion_incomplete": "Your account could not be fully deleted. Please try again.",
-    "not_found": "This was not found. It may have been removed."
+    "not_found": "This was not found. It may have been removed.",
+    "field_shape": "The outline is not a closed shape. Its lines must not cross.",
+    "field_too_small": "The field is too small. It must be at least half an acre.",
+    "field_too_large": "The field is too large. The limit is 200 hectares (494 acres).",
+    "field_outside_region": "The field must be inside Punjab, Pakistan.",
+    "too_many_fields": "You have saved the maximum of 20 fields."
+  },
+  "crops": {
+    "wheat": "Wheat",
+    "cotton": "Cotton",
+    "rice": "Rice",
+    "maize": "Maize",
+    "sugarcane": "Sugarcane",
+    "potato": "Potato",
+    "other": "Other crop"
   }
 }

@@ -1,5 +1,6 @@
 """${message}"""
 
+import geoalchemy2
 import sqlalchemy as sa
 ${imports if imports else ""}
 

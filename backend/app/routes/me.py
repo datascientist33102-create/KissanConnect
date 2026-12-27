@@ -13,6 +13,7 @@ from app.db.session import Db
 from app.dependencies import Auth, CurrentUser, RecentIdentity, load_user
 from app.errors import ApiError
 from app.services.advisor_store import user_key
+from app.services.fields import field_json, own_fields
 from app.services.legacy_firestore import delete_legacy_chats
 
 logger = logging.getLogger("app.account")
@@ -114,6 +115,7 @@ def export_account(identity: RecentIdentity, db: Db):
     data = {
         "exportedAt": datetime.now(UTC).isoformat(),
         "account": account_json(user),
+        "fields": [field_json(field) for field in own_fields(db, user)],
         "advisorChats": _chats_json(db, user),
     }
     db.add(AuditLog(actor_id=user.id, action="account.export"))

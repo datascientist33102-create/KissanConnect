@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "./api";
 
-export type District = { id: string; en: string; ur: string };
+export type District = { id: string; en: string; ur: string; lat: number; lon: number };
 export type ForecastDay = {
   date: string;
   minC: number | null;
@@ -33,7 +33,7 @@ export function useDistricts() {
   });
   const language = i18n.language === "ur" ? "ur" : "en";
   const list = (query.data?.districts ?? [])
-    .map((district) => ({ id: district.id, name: district[language] }))
+    .map((district) => ({ id: district.id, name: district[language], lat: district.lat, lon: district.lon }))
     .sort((a, b) => a.name.localeCompare(b.name, language));
   return { list, nameOf: (id: string) => list.find((item) => item.id === id)?.name ?? "" };
 }

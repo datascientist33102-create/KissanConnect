@@ -8,7 +8,7 @@ import { ErrorBoundary, Skeleton } from "../components/ui";
 import { useAuth } from "./auth";
 import "./layout.css";
 
-const links = ["weather", "mandi", "calculator", "advisor", "schemes"];
+const links = ["my-farm", "weather", "mandi", "calculator", "advisor", "schemes"];
 
 function Brand() {
   const { t } = useTranslation();
@@ -45,7 +45,7 @@ export default function Layout() {
           <nav id="site-nav" className={open ? "site-nav is-open" : "site-nav"} aria-label={t("nav.label")}>
             {links.map((name) => (
               <NavLink key={name} to={`/${name}`}>
-                {t(`nav.${name}`)}
+                {t(`nav.${name === "my-farm" ? "myFarm" : name}`)}
               </NavLink>
             ))}
             <NavLink className="nav-account" to={user ? "/account" : "/sign-in"}>

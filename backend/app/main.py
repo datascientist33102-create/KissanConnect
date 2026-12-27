@@ -9,6 +9,7 @@ from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
 from app.routes.advisor import router as advisor_router
 from app.routes.contact import router as contact_router
+from app.routes.fields import router as fields_router
 from app.routes.mandi import router as mandi_router
 from app.routes.me import router as me_router
 from app.routes.schemes import router as schemes_router
@@ -63,6 +64,7 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(me_router)
     app.include_router(contact_router)
     app.include_router(schemes_router)
+    app.include_router(fields_router)
     return app
 
 

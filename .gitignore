@@ -28,3 +28,6 @@ dist/
 *.log
 firebase-debug.log
 .DS_Store
+dist-e2e/
+test-results/
+playwright-report/

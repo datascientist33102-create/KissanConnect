@@ -72,7 +72,7 @@ export function useAdvisorChat(enabled = true) {
   const blocked = signInRequired || (captchaRequired && !captchaToken);
 
   const sendQuestion = useCallback(
-    async (question: string) => {
+    async (question: string, fieldId = "") => {
       const text = question.trim();
       if (!text || loading || blocked) return false;
       const previous = messages;
@@ -87,6 +87,7 @@ export function useAdvisorChat(enabled = true) {
           body: {
             question: text,
             sessionId,
+            ...(user && fieldId && { fieldId }),
             ...(captchaRequired && { turnstileToken: captchaToken }),
           },
         });

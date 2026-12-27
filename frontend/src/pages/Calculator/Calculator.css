@@ -9,3 +9,5 @@
 .calculator-result dd { font-weight: 650; text-align: end; }
 @media (max-width: 860px) { .calculator { grid-template-columns: 1fr; } .calculator-result { position: static; } }
 @media print { .calculator-result { background: none; color: #000; } .calculator-result h2 { color: #000; } }
+.calculator-save { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.75rem; margin-block-start: 1.25rem; padding-block-start: 1.25rem; border-block-start: 1px solid #ffffff2e; }
+.calculator-save select { color: var(--ink); }

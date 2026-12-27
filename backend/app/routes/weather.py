@@ -21,7 +21,12 @@ Longitude = Annotated[float | None, Query(ge=60.8, le=77.9)]
 @router.get("/districts")
 def districts(db: Db):
     rows = db.scalars(select(District).order_by(District.name_en))
-    return {"districts": [{"id": d.id, "en": d.name_en, "ur": d.name_ur} for d in rows]}
+    return {
+        "districts": [
+            {"id": d.id, "en": d.name_en, "ur": d.name_ur, "lat": d.latitude, "lon": d.longitude}
+            for d in rows
+        ]
+    }
 
 
 @router.get("")

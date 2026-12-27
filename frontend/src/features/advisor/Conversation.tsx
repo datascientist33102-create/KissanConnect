@@ -13,9 +13,9 @@ export function AnswerText({ text }: { text: string }) {
     .map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : part));
 }
 
-type Props = { compact?: boolean; chat: AdvisorChat };
+type Props = { compact?: boolean; chat: AdvisorChat; fieldId?: string };
 
-export default function Conversation({ compact = false, chat }: Props) {
+export default function Conversation({ compact = false, chat, fieldId }: Props) {
   const { t } = useTranslation("advisor");
   const { messages, loading, error, blocked } = chat;
   const [question, setQuestion] = useState("");
@@ -28,7 +28,7 @@ export default function Conversation({ compact = false, chat }: Props) {
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (await chat.sendQuestion(question)) setQuestion("");
+    if (await chat.sendQuestion(question, fieldId)) setQuestion("");
     input.current?.focus();
   }
 

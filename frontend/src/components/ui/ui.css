@@ -33,3 +33,5 @@
 .empty-state .empty-sprout { fill: var(--green-100); stroke: var(--green-700); }
 .empty-state h2 { font-size: var(--text-l); }
 .empty-state p { max-width: 34rem; color: var(--muted); }
+.confirm-dialog { width: min(30rem, 100% - 2rem); padding: 1.5rem; border: 0; border-radius: var(--radius); }
+.confirm-dialog::backdrop { background: rgb(15 46 33 / 60%); }

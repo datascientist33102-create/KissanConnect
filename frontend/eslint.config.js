@@ -24,6 +24,6 @@ export default [
       "no-undef": "error",
     },
   },
-  ...tseslint.configs.recommended.map((config) => ({ ...config, files: ["src/**/*.{ts,tsx}"] })),
+  ...tseslint.configs.recommended.map((config) => ({ ...config, files: ["{src,e2e}/**/*.{ts,tsx}", "*.ts"] })),
   { ...shared, files: ["src/**/*.{ts,tsx}"], languageOptions: { globals: globals.browser } },
 ];
