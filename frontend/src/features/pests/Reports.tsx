@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, ErrorNotice, Field, Notice } from "../../components/ui";
+import { ApiError } from "../../lib/api";
 import { useFormat } from "../../lib/format";
 import { shrinkPhoto } from "./photo";
-import { useChangeReport, useLanguage, usePestReports, type PestReport } from "./usePests";
+import { useChangeReport, useLanguage, usePestReports, useReportPhoto, type PestReport } from "./usePests";
 import "./Reports.css";
 
 type NamedField = { id: string; name: string };
@@ -34,17 +35,17 @@ function PhotoField({ label, photo, onChange }: PhotoProps) {
   );
 }
 
-/** Makes the photo small, then sends the report. */
+/** Makes the photo small, then sends the report, or only the new photo of a report. */
 function useSendReport() {
   const change = useChangeReport();
   const [preparing, setPreparing] = useState(false);
-  async function send(values: FormData, photo?: File, replaces?: string) {
+  async function send(values: FormData, photo?: File, of?: string) {
     if (photo) {
       setPreparing(true);
       values.set("photo", await shrinkPhoto(photo), "photo.jpg");
       setPreparing(false);
     }
-    return change.mutateAsync({ form: values, replaces });
+    return change.mutateAsync(of ? { photo: values, of } : { form: values });
   }
   return { send, change, busy: change.isPending || preparing };
 }
@@ -112,25 +113,21 @@ export function ReportForm({ fields }: { fields: NamedField[] }) {
   );
 }
 
-/** The server cannot change a sent report, so the same words go again with the new photo. */
-function BetterPhoto({ report }: { report: PestReport }) {
+const PHOTO_REFUSALS = ["photo_not_requested", "rate_limited"];
+
+function BetterPhoto({ busy, onSend }: { busy: boolean; onSend: (photo: File) => void }) {
   const { t } = useTranslation("alerts");
-  const { send, change, busy } = useSendReport();
   const [photo, setPhoto] = useState<File>();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = new FormData();
-    values.set("fieldId", report.fieldId);
-    values.set("symptoms", report.symptoms);
-    send(values, photo, report.id).catch(() => undefined); // shown below
+    if (photo) onSend(photo);
   }
 
   return (
     <form className="form" onSubmit={submit}>
       <PhotoField label={t("report.betterPhoto")} photo={photo} onChange={setPhoto} />
       <p>{t("report.betterPhotoHint")}</p>
-      {change.isError && <ErrorNotice error={change.error} />}
       <div>
         <Button type="submit" busy={busy} disabled={!photo}>
           {t("report.sendPhoto")}
@@ -140,11 +137,83 @@ function BetterPhoto({ report }: { report: PestReport }) {
   );
 }
 
-/** What the farmer sent and what the expert said about it. */
-export function ReportList({ fields }: { fields: NamedField[] }) {
+function OwnPhoto({ report }: { report: PestReport }) {
+  const { t } = useTranslation(["alerts", "common"]);
+  const { data, isError, refetch } = useReportPhoto(report.id, report.status);
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!data) return undefined;
+    const made = URL.createObjectURL(data);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [data]);
+  if (isError)
+    return (
+      <Notice kind="error">
+        {t("report.photoFailed")}{" "}
+        <button type="button" className="link-button" onClick={() => void refetch()}>
+          {t("common:retry")}
+        </button>
+      </Notice>
+    );
+  return url ? <img className="report-photo" src={url} alt={t("report.photoAlt")} /> : <p role="status">{t("common:loading")}</p>;
+}
+
+type ItemProps = { report: PestReport; fieldName?: string; deleting: boolean; onDelete: () => void };
+
+function ReportItem({ report, fieldName, deleting, onDelete }: ItemProps) {
   const { t } = useTranslation("alerts");
   const format = useFormat();
   const language = useLanguage();
+  // Kept here and not in the form: the form goes away as soon as the report no longer needs a photo.
+  const { send, change, busy } = useSendReport();
+  const { error } = change;
+  const [open, setOpen] = useState(false);
+  const refusal = error instanceof ApiError && PHOTO_REFUSALS.includes(error.code) && t(`report.refused.${error.code}`);
+  return (
+    <li>
+      <strong>
+        {t(`report.status.${report.status}`)}
+        {report.confirmedPest && `: ${report.confirmedPest[language]}`}
+      </strong>
+      <p className="report-meta">
+        {fieldName && (
+          <>
+            <bdi>{fieldName}</bdi>,{" "}
+          </>
+        )}
+        {format.date(report.createdAt)}
+      </p>
+      <p dir="auto">{report.symptoms}</p>
+      {report.hasPhoto && (
+        <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+          <summary>{t("report.showPhoto")}</summary>
+          {open && <OwnPhoto report={report} />}
+        </details>
+      )}
+      {report.reviewNote && (
+        <Notice kind={report.status === "needs_photo" ? "warning" : "info"}>
+          {t("report.note")} <bdi>{report.reviewNote}</bdi>
+        </Notice>
+      )}
+      {report.status === "needs_photo" && (
+        <BetterPhoto
+          busy={busy}
+          onSend={(photo) => void send(new FormData(), photo, report.id).catch(() => undefined) /* shown below */}
+        />
+      )}
+      {refusal ? <Notice kind="error">{refusal}</Notice> : error && <ErrorNotice error={error} />}
+      <div role="status">{change.isSuccess && <Notice kind="success">{t("report.photoSent")}</Notice>}</div>
+      <button type="button" className="link-button" disabled={deleting} onClick={onDelete}>
+        {t("report.delete")}
+      </button>
+    </li>
+  );
+}
+
+/** What the farmer sent and what the expert said about it. */
+export function ReportList({ fields }: { fields: NamedField[] }) {
+  const { t } = useTranslation("alerts");
   const change = useChangeReport();
   const query = usePestReports();
   if (query.isError) return <ErrorNotice error={query.error} onRetry={() => void query.refetch()} />;
@@ -157,35 +226,13 @@ export function ReportList({ fields }: { fields: NamedField[] }) {
       {change.isError && <ErrorNotice error={change.error} />}
       <ul className="plain-list">
         {reports.map((report) => (
-          <li key={report.id}>
-            <strong>
-              {t(`report.status.${report.status}`)}
-              {report.confirmedPest && `: ${report.confirmedPest[language]}`}
-            </strong>
-            <p className="report-meta">
-              {fields.length > 1 && (
-                <>
-                  <bdi>{nameOf(report.fieldId)}</bdi>,{" "}
-                </>
-              )}
-              {format.date(report.createdAt)}
-            </p>
-            <p dir="auto">{report.symptoms}</p>
-            {report.reviewNote && (
-              <Notice kind={report.status === "needs_photo" ? "warning" : "info"}>
-                {t("report.note")} <bdi>{report.reviewNote}</bdi>
-              </Notice>
-            )}
-            {report.status === "needs_photo" && <BetterPhoto report={report} />}
-            <button
-              type="button"
-              className="link-button"
-              disabled={change.isPending}
-              onClick={() => change.mutate({ remove: report.id })}
-            >
-              {t("report.delete")}
-            </button>
-          </li>
+          <ReportItem
+            key={report.id}
+            report={report}
+            fieldName={fields.length > 1 ? nameOf(report.fieldId) : undefined}
+            deleting={change.isPending}
+            onDelete={() => change.mutate({ remove: report.id })}
+          />
         ))}
       </ul>
     </div>

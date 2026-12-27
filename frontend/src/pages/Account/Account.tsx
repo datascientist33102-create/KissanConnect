@@ -1,10 +1,8 @@
-import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "firebase/auth";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
-import { useSignedApi } from "../../app/useSignedApi";
 import { useMe, useUpdateMe, type Me } from "../../app/useMe";
 import {
   Button,
@@ -16,11 +14,13 @@ import {
   Skeleton,
   TextField,
 } from "../../components/ui";
-import { stopPush } from "../../features/alerts/usePush";
 import { api, ApiError } from "../../lib/api";
 import DistrictOptions from "../../components/DistrictOptions";
+import { PANEL_OF } from "../../components/panel/roles";
+import { useSignOut } from "../../components/panel/useSignOut";
 import { useDistricts } from "../../lib/district";
 import { isLanguage, setLanguage } from "../../lib/i18n";
+import { saveFile } from "../../lib/saveFile";
 import { authErrorKey } from "../SignIn/authErrors";
 import "./Account.css";
 
@@ -112,9 +112,11 @@ function ProfileForm({ me }: { me: Me }) {
       </div>
       {update.isError && <ErrorNotice error={update.error} />}
       {update.isSuccess && <Notice kind="success">{t("saved")}</Notice>}
-      <Button type="submit" busy={update.isPending}>
-        {t("save")}
-      </Button>
+      <div>
+        <Button type="submit" busy={update.isPending}>
+          {t("save")}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -143,14 +145,7 @@ function DataControls({ user, onDeleted }: { user: User; onDeleted: () => Promis
       const token = await confirmPassword(user, password);
       if (action === "export") {
         const data = await api<object>("/v1/me/export", { method: "POST", token });
-        const url = URL.createObjectURL(
-          new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-        );
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "kissanconnect-data.json";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        saveFile("kissanconnect-data.json", JSON.stringify(data, null, 2), "application/json");
         dialog.current?.close();
       } else {
         await api("/v1/me", { method: "DELETE", token });
@@ -175,6 +170,9 @@ function DataControls({ user, onDeleted }: { user: User; onDeleted: () => Promis
           {t("delete")}
         </Button>
       </div>
+      <p>
+        <Link to="/privacy">{t("privacy")}</Link>
+      </p>
       <dialog ref={dialog} className="confirm-dialog" aria-labelledby="confirm-title">
         <form className="form" onSubmit={confirm}>
           <h2 id="confirm-title">{t(action === "delete" ? "delete" : "export")}</h2>
@@ -206,43 +204,36 @@ function DataControls({ user, onDeleted }: { user: User; onDeleted: () => Promis
   );
 }
 
+/** The page /account, and the tab "My details" of the farmer panel. */
 export default function Account() {
   const { t } = useTranslation("account");
   const { user } = useAuth();
   const me = useMe();
-  const client = useQueryClient();
-  const call = useSignedApi();
+  const signOut = useSignOut();
   if (!user) return null;
-
-  async function signOut() {
-    await stopPush(call).catch(() => undefined);
-    const { leave } = await import("../../lib/firebase");
-    await leave(); // the route guard then opens the home page
-    // The next person on this phone must not see cached personal data.
-    client.clear();
-    sessionStorage.clear();
-  }
 
   return (
     <PageShell title={t("title")} intro={t("signedInAs", { email: user.email })}>
       <div className="account">
-        <EmailCheck user={user} />
-        {me.data && me.data.role !== "farmer" && (
-          <Link className="button button-soft" to="/review">
-            {t("review")}
-          </Link>
-        )}
-        <Card className="form">
-          <h2>{t("profile")}</h2>
+        <section className="form" aria-labelledby="profile-title">
+          <EmailCheck user={user} />
+          <h2 id="profile-title">{t("profile")}</h2>
           <p>{t("profileHint")}</p>
           {me.isPending && <Skeleton lines={5} />}
           {me.isError && <ErrorNotice error={me.error} onRetry={() => me.refetch()} />}
           {me.data && <ProfileForm me={me.data} />}
-        </Card>
+          <div className="actions">
+            {me.data && me.data.role !== "farmer" && (
+              <Link className="button button-soft" to={`/panel/${PANEL_OF[me.data.role]}`}>
+                {t("openPanel")}
+              </Link>
+            )}
+            <Button look="soft" onClick={() => void signOut()}>
+              {t("signOut")}
+            </Button>
+          </div>
+        </section>
         <DataControls user={user} onDeleted={signOut} />
-        <Button look="soft" onClick={() => void signOut()}>
-          {t("signOut")}
-        </Button>
       </div>
     </PageShell>
   );

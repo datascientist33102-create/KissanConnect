@@ -3,3 +3,5 @@
 .reports { margin-block-start: 1.5rem; overflow-wrap: anywhere; }
 .reports .plain-list { margin-block-start: 0.75rem; }
 .report-meta { color: var(--soft); font-size: var(--text-s); }
+.reports summary { min-height: 44px; align-content: center; }
+.report-photo { display: block; max-inline-size: min(100%, 24rem); border-radius: var(--radius); }

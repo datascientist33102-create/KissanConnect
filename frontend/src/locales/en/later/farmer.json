@@ -68,7 +68,7 @@
     "advisor": "Ask the advisor about a field"
   },
   "records": {
-    "intro": "Your estimates and past seasons in one place.",
+    "intro": "Your trap counts, estimates and past seasons in one place.",
     "estimates": "Saved estimates",
     "noEstimates": "No estimate is saved yet. Work one out in the calculator and save it to a field.",
     "calculator": "Open the calculator",
@@ -98,6 +98,29 @@
       "revenue": "Estimated income (Rs)",
       "expenses": "Estimated cost (Rs)",
       "net": "Estimated profit (Rs)"
+    }
+  },
+  "traps": {
+    "title": "Trap counts this season",
+    "add": "Add a count",
+    "empty": "No count is saved for this field this season.",
+    "download": "Download these counts",
+    "more": "The newest {{shown}} of {{total}} counts. The file holds them all.",
+    "flowers": "flowers",
+    "bolls": "bolls",
+    "limit": "The newest count reaches the limit of the guide ({{moths}} moths per trap, or {{percent}}% damaged flowers or bolls). Check five places and call your extension officer.",
+    "unconfirmed": "A cotton expert has not confirmed these limits yet.",
+    "column": {
+      "field": "Field",
+      "date": "Date",
+      "traps": "Traps",
+      "moths": "Moths",
+      "nights": "Nights",
+      "perTrap": "Per trap",
+      "part": "Checked part",
+      "checked": "Checked",
+      "damaged": "Damaged",
+      "percent": "Damaged %"
     }
   }
 }

@@ -24,6 +24,6 @@
   .panel-side { z-index: 5; display: block; height: auto; padding: 0.5rem 0; }
   .panel-who, .panel-out, .panel-tabs svg { display: none; }
   .panel-tabs { display: flex; gap: 4px; padding-inline: 0.75rem; overflow-x: auto; }
-  .panel-tabs a { flex: none; white-space: nowrap; }
+  .panel-tabs a { flex: none; justify-content: center; min-width: 48px; white-space: nowrap; }
   .panel-foot { display: flex; }
 }

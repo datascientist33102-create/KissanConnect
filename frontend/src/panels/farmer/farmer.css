@@ -1,0 +1,35 @@
+.today-lead { display: grid; grid-template-columns: minmax(0, 1fr) 300px; overflow: hidden; border-radius: var(--radius); background: var(--leaf); color: #fff; }
+.today-lead > div { display: grid; align-content: center; justify-items: start; gap: 0.75rem; padding: 1.5rem 1.75rem; overflow-wrap: anywhere; }
+.today-lead .photo-frame { block-size: 100%; max-block-size: 260px; border-radius: 0; }
+.today-level { padding-inline: 0.75rem; border-radius: 8px; background: #fff; color: var(--ink); }
+.today-parts { margin-block-start: 1.75rem; }
+.today-parts > section { min-inline-size: 0; }
+.today-parts > .card, .today-parts > .card .actions { display: grid; justify-items: start; gap: 0.75rem; }
+.today-list > li { display: flex; align-items: center; gap: 0.75rem; padding-block: 0.5rem; }
+.today-list label { display: flex; flex: 1; align-items: center; gap: 0.75rem; min-inline-size: 0; min-block-size: 44px; overflow-wrap: anywhere; cursor: pointer; }
+.today-list input { flex: none; inline-size: 20px; block-size: 20px; margin: 0; }
+.today-list input:checked + span { color: var(--soft); text-decoration: line-through; }
+.today-list li > div { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.today-list li p { color: var(--soft); }
+.today-list .field-outline { flex: none; inline-size: 60px; block-size: 45px; }
+.today-link { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; }
+.today-list li > div .today-link { font-weight: 600; }
+.today-weather { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.today-weather li > * { display: block; }
+.today-high { font-size: 1.5rem; font-weight: 600; }
+.trap-counts { display: grid; justify-items: start; gap: 0.5rem; min-inline-size: 0; margin-block-start: 1rem; overflow-wrap: anywhere; }
+.trap-counts > :is(.table-scroll, .notice, .skeleton) { inline-size: 100%; margin-block: 0; }
+.records-more { margin-block-start: 1rem; }
+.panel-farmer .plain-list .source { margin-block-start: 0; }
+@media (max-width: 860px) {
+  .today-lead { grid-template-columns: minmax(0, 1fr); }
+  .today-lead > div { padding: 1.125rem 1.25rem; }
+  .today-lead .photo { order: -1; }
+  .today-lead .photo-frame { block-size: 150px; }
+}
+/* Beside the side menu there is less room than the window says. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .panel-farmer .my-farm li { grid-template-columns: 104px minmax(0, 1fr); }
+  .panel-farmer :is(.farm-risk, .my-farm li .button) { grid-column: 2; justify-self: start; }
+  .panel-farmer :is(.survey-top, .advisor-page, .account) { grid-template-columns: minmax(0, 1fr); }
+}
