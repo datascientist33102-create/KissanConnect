@@ -1,0 +1,2 @@
+.sign-in { max-width: 30rem; }
+.sign-in-switch { display: grid; justify-items: start; margin-block-start: 1rem; color: var(--green-900); }

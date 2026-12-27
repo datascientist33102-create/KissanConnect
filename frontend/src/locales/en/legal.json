@@ -1,0 +1,47 @@
+{
+  "draft": "Draft, pending legal review.",
+  "privacy": {
+    "title": "Privacy",
+    "intro": "What we store, why, and how to remove it.",
+    "account": {
+      "title": "Your account",
+      "body": "Google Firebase handles your email and password. We store your email, language and any details you add to your profile. The profile is optional."
+    },
+    "advisor": {
+      "title": "Advisor questions",
+      "body": "Your question and the recent chat go to an approved AI model through OpenRouter, or to Anthropic as a backup. These companies are outside Pakistan. Guest chats are deleted from our server after about a day. If you sign in, recent chats are saved until you delete your account. Do not write passwords or bank details."
+    },
+    "location": {
+      "title": "Location",
+      "body": "Weather uses your location only when you press the button. It is rounded to about 11 km first and is not linked to your account."
+    },
+    "abuse": {
+      "title": "Preventing misuse",
+      "body": "We count guest questions by network address and store that address only as a scrambled code for one day. Cloudflare Turnstile may check that a guest is human. There is no advertising or analytics."
+    },
+    "rights": {
+      "title": "Your choices",
+      "body": "You can download or delete your data from the account page. Messages sent through the contact form are kept so that we can reply."
+    }
+  },
+  "terms": {
+    "title": "Terms of use",
+    "intro": "How to use this information safely.",
+    "advice": {
+      "title": "Advice only",
+      "body": "Forecasts, prices, estimates and AI answers can be wrong, late or missing. They do not replace your own inspection or an agriculture extension officer."
+    },
+    "pesticide": {
+      "title": "Pesticides and fertilizer",
+      "body": "Never treat a crop because of an AI answer alone. Follow the product label and your extension officer."
+    },
+    "noPromise": {
+      "title": "No guarantee",
+      "body": "We do not promise a yield, a price, an income or that the service is always available."
+    },
+    "account": {
+      "title": "Your account",
+      "body": "Keep your password private. Do not try to break, overload or misuse the service."
+    }
+  }
+}

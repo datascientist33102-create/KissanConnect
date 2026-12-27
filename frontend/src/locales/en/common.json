@@ -1,0 +1,62 @@
+{
+  "brand": "Kissan Connect",
+  "skip": "Skip to content",
+  "loading": "Loading",
+  "retry": "Try again",
+  "reload": "Reload the page",
+  "nav": {
+    "label": "Main",
+    "open": "Open menu",
+    "close": "Close menu",
+    "weather": "Weather",
+    "mandi": "Mandi rates",
+    "calculator": "Profit calculator",
+    "advisor": "Farm advisor",
+    "about": "About",
+    "account": "My account",
+    "signIn": "Sign in"
+  },
+  "footer": {
+    "label": "More pages",
+    "note": "Prices and forecasts change. Check the source and date before you decide."
+  },
+  "titles": {
+    "home": "Farm tools for Punjab",
+    "weather": "Weather",
+    "mandi": "Mandi rates",
+    "calculator": "Profit calculator",
+    "advisor": "Farm advisor",
+    "signIn": "Sign in",
+    "account": "My account",
+    "about": "About",
+    "contact": "Contact",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "notFound": "Page not found"
+  },
+  "notFound": {
+    "title": "There is nothing planted here",
+    "body": "This page does not exist or has moved.",
+    "home": "Go to the home page"
+  },
+  "errors": {
+    "unknown": "Something went wrong. Please try again.",
+    "page": "This page could not be shown.",
+    "network": "No connection to the server. Check your internet and try again.",
+    "unauthenticated": "Your sign-in has expired. Please sign in again.",
+    "auth_unavailable": "Sign-in is not available right now.",
+    "rate_limited": "Too many requests. Please wait a little.",
+    "invalid_request": "Some of the information is not valid. Please check it.",
+    "database_unavailable": "This feature is not available right now.",
+    "storage_unavailable": "This feature is not available right now.",
+    "weather_unavailable": "The weather service is not answering. Please try again soon.",
+    "advisor_unavailable": "The advisor could not answer. Your question was not counted.",
+    "daily_limit_reached": "You have used today's questions. Come back tomorrow.",
+    "sign_in_required": "Please sign in to ask the advisor.",
+    "captcha_required": "Please complete the human check first.",
+    "captcha_failed": "The human check expired. Please try again.",
+    "captcha_unavailable": "The human check is not available. Please try again.",
+    "recent_sign_in_required": "Please enter your password again.",
+    "deletion_incomplete": "Your account could not be fully deleted. Please try again."
+  }
+}

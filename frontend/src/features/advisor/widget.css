@@ -1,0 +1,7 @@
+.chat-launcher { position: fixed; z-index: 40; inset-block-end: max(1rem, env(safe-area-inset-bottom)); inset-inline-end: 1rem; display: grid; justify-items: end; gap: 0.75rem; }
+.chat-launch { display: inline-flex; align-items: center; gap: 0.6rem; min-width: 56px; min-height: 56px; padding: 0 1rem; border: 2px solid #fff; border-radius: 28px; background: var(--green-900); color: #fff; font-weight: 650; box-shadow: 0 8px 24px rgb(15 46 33 / 35%); }
+.chat-launch:hover { background: var(--green-700); }
+.chat-popover { display: flex; flex-direction: column; width: min(400px, 100vw - 2rem); height: min(600px, 100dvh - 190px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: 0 20px 60px rgb(15 46 33 / 30%); overflow: hidden; animation: page-in 0.18s ease; }
+.chat-popover > header { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding-inline: 1.25rem 0.5rem; background: var(--green-950); color: #fff; }
+.chat-popover > header a { display: grid; place-items: center; width: 44px; height: 44px; color: #fff; }
+@media (max-width: 560px) { .chat-launch span { display: none; } }

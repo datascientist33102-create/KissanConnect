@@ -1,0 +1,11 @@
+.calculator { display: grid; grid-template-columns: 1.6fr 1fr; align-items: start; gap: 1.5rem; }
+.calculator h2 { font-size: var(--text-l); }
+.calculator-result { position: sticky; inset-block-start: 96px; padding: 1.75rem; border-radius: var(--radius); background: var(--green-950); color: #fff; }
+.calculator-result h2 { color: #fff; }
+.result-amount { margin-block: 0.25rem 1rem; font: 800 clamp(1.9rem, 4vw, 2.6rem)/1.4 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.result-amount.is-loss { color: #ffc2b0; }
+.calculator-result dl { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; margin: 0 0 1.25rem; }
+.calculator-result dt, .calculator-result dd { margin: 0; padding-block: 0.55rem; border-block-start: 1px solid #ffffff2e; }
+.calculator-result dd { font-weight: 650; text-align: end; }
+@media (max-width: 860px) { .calculator { grid-template-columns: 1fr; } .calculator-result { position: static; } }
+@media print { .calculator-result { background: none; color: #000; } .calculator-result h2 { color: #000; } }

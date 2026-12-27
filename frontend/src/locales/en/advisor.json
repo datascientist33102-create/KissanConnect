@@ -1,0 +1,23 @@
+{
+  "title": "Farm advisor",
+  "intro": "Ask about your crop in Urdu or English. Say which crop, where, and what you can see.",
+  "guestNote": "You can ask without an account. <a>Sign in</a> to keep your chats.",
+  "emptyTitle": "What did you notice in the field?",
+  "emptyBody": "Do not share passwords or bank details.",
+  "suggest": {
+    "rust": "How do I check wheat for yellow rust?",
+    "water": "What decides when wheat needs water?",
+    "scout": "How do I scout a field for pests?"
+  },
+  "you": "You",
+  "advisor": "Advisor",
+  "thinking": "Preparing an answer",
+  "question": "Your question",
+  "send": "Send",
+  "disclaimer": "AI can be wrong. Check important advice with your local agriculture extension officer.",
+  "open": "Ask the advisor",
+  "close": "Close the advisor",
+  "fullPage": "Open full page",
+  "signInRequired": "<a>Sign in</a> to ask the advisor a question.",
+  "checkFailed": "The human check could not load. Reload the page or <a>sign in</a>."
+}

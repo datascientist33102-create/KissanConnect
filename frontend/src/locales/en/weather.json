@@ -1,0 +1,38 @@
+{
+  "title": "Weather",
+  "intro": "The next seven days for your district or your location.",
+  "district": "District",
+  "useLocation": "Use my location",
+  "locating": "Finding you",
+  "myLocation": "Your location",
+  "locationHint": "Your position is rounded to about 11 km before it is sent.",
+  "locationFailed": "Your location is not available. Choose a district instead.",
+  "outside": "We only cover Pakistan for now. Choose a district instead.",
+  "stale": "The weather service is not answering. This is the last forecast we received.",
+  "today": "Today",
+  "rainChance": "Rain chance",
+  "rainAmount": "Rain",
+  "wind": "Wind",
+  "mm": "{{value}} mm",
+  "kmh": "{{value}} km/h",
+  "high": "High",
+  "low": "Low",
+  "hintsTitle": "What this means for field work",
+  "hints": {
+    "frost": "{{day}}: night temperature near {{value}}°C. Frost is possible. Check young crops.",
+    "heat": "{{day}}: up to {{value}}°C. Crops may need water sooner. Rest in the shade at midday.",
+    "rain": "{{day}}: about {{value}} mm of rain is forecast. Check drainage and think about delaying irrigation.",
+    "wind": "{{day}}: wind up to {{value}} km/h. Tall crops may lodge after irrigation.",
+    "dry": "No meaningful rain is forecast this week. Plan irrigation from your soil."
+  },
+  "source": "Source: <a>{{name}}</a> (CC BY 4.0), updated {{time}}. A forecast is an estimate.",
+  "sky": {
+    "clear": "Clear",
+    "cloud": "Cloudy",
+    "fog": "Fog",
+    "rain": "Rain",
+    "storm": "Thunderstorm",
+    "snow": "Snow",
+    "unknown": "Not reported"
+  }
+}

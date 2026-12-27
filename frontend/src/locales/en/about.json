@@ -1,0 +1,22 @@
+{
+  "title": "About Kissan Connect",
+  "intro": "A set of farm tools for Punjab that says plainly what it knows and what it does not.",
+  "now": {
+    "title": "What works today",
+    "body": "Weather for every district, a profit calculator, and a farm advisor in Urdu and English. Mandi prices appear when the official source is reachable."
+  },
+  "next": {
+    "title": "What we are building",
+    "body": "Crop health for your own field from Sentinel-2 satellite images, and early warnings for wheat rust and aphids. These are not ready yet."
+  },
+  "limits": {
+    "title": "What we will not do",
+    "body": "We do not diagnose a disease for certain, name pesticides or doses, or promise a yield or a price."
+  },
+  "sources": {
+    "title": "Where the data comes from",
+    "weather": "Weather: Open-Meteo (CC BY 4.0)",
+    "mandi": "Mandi prices: AMIS, Punjab Agriculture Department",
+    "ai": "Advisor: approved AI models through OpenRouter and Anthropic"
+  }
+}

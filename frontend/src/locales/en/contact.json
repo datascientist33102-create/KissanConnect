@@ -1,0 +1,12 @@
+{
+  "title": "Contact us",
+  "intro": "Tell us what is wrong, missing or useful.",
+  "name": "Name",
+  "email": "Email",
+  "message": "Message",
+  "messageHint": "At least 10 characters. Do not include passwords.",
+  "send": "Send message",
+  "sent": "Message received. Thank you.",
+  "emailInstead": "You can also write to <a>{{email}}</a>.",
+  "urgent": "For an urgent crop problem, contact your local agriculture extension office. We cannot give emergency advice."
+}

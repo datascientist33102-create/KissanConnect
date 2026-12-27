@@ -1,0 +1,39 @@
+/* The palette and scale. Every text/background pair used in the app meets 4.5:1. */
+:root {
+  --green-950: #0f2e21;
+  --green-900: #174d38;
+  --green-700: #2a6b4a;
+  --green-100: #dfebd6;
+  --green-50: #eff4e9;
+  --gold: #e8a020;
+  --gold-100: #fbeecb;
+  --cream: #fbf9f2;
+  --paper: #fff;
+  --ink: #1c2f27;
+  --muted: #4d5d54;
+  --line: #d9e0d2;
+  --red: #96301f;
+  --red-100: #fdece7;
+
+  --text-s: 0.9375rem;
+  --text-m: 1.0625rem;
+  --text-l: 1.25rem;
+  --radius: 12px;
+  --shadow: 0 10px 30px rgb(23 60 40 / 9%);
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+  --font-display: "Manrope Variable", var(--font-body);
+  --leading: 1.6;
+}
+
+/* Nastaliq is tall and slopes, so it needs more line height and no tight tracking. */
+:lang(ur) {
+  --font-body: "Noto Nastaliq Urdu Variable", "Jameel Noori Nastaleeq", serif;
+  --font-display: var(--font-body);
+  --leading: 2.2;
+}
+/* Custom properties are resolved where they are set, so English inside Urdu needs its own. */
+:lang(en) {
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+  --font-display: "Manrope Variable", var(--font-body);
+  --leading: 1.6;
+}

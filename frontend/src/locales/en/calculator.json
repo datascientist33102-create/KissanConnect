@@ -1,0 +1,33 @@
+{
+  "title": "Profit calculator",
+  "intro": "Enter your own numbers. This is arithmetic, not a price forecast.",
+  "crop": "Your crop",
+  "acres": "Land (acres)",
+  "unit": "Unit you sell in",
+  "units": {
+    "maund": "Maund (40 kg)",
+    "kg": "Kilogram"
+  },
+  "yield": "Yield per acre",
+  "price": "Price per unit (Rs)",
+  "costs": "Costs per acre (Rs)",
+  "cost": {
+    "seed": "Seed",
+    "fertilizer": "Fertilizer",
+    "labor": "Labour",
+    "water": "Water",
+    "transport": "Transport",
+    "other": "Other"
+  },
+  "profit": "Estimated profit",
+  "loss": "Estimated loss",
+  "waiting": "Enter land, yield and price to see the result.",
+  "revenue": "Income from the crop",
+  "expenses": "Total cost",
+  "costPerAcre": "Cost per acre",
+  "breakEven": "Price needed to cover costs",
+  "share": "Share",
+  "copied": "Copied. You can paste it in a message.",
+  "print": "Print",
+  "shareText": "Farm estimate for {{acres}} acres: {{label}} {{amount}}. Based on numbers I entered."
+}
