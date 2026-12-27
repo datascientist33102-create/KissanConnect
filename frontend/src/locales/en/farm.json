@@ -63,6 +63,60 @@
     "district": "District",
     "area": "Area",
     "notes": "Notes",
-    "ask": "Ask the advisor"
+    "ask": "Ask the advisor",
+    "addPast": "Add an earlier season",
+    "addPastHint": "With last year's dates for the same crop, we can tell what is normal for this field.",
+    "harvested": "Harvest date",
+    "savePast": "Save season",
+    "pastSaved": "Season saved. Its images are fetched in the background."
+  },
+  "health": {
+    "title": "Crop condition from space",
+    "waiting": "We are fetching satellite images of this field. The first ones usually take a few minutes; you can leave this page.",
+    "noImages": "No satellite image has been taken of this field since sowing. They arrive about every five days.",
+    "badge": {
+      "good": "Good",
+      "watch": "Watch",
+      "stress": "Possible stress",
+      "unknown": "Not enough to judge"
+    },
+    "reason": {
+      "within_normal": "The crop is as green as is normal for it.",
+      "below_normal": "The crop is less green than is normal for it.",
+      "far_below_normal": "Two clear images in a row show the crop far less green than normal.",
+      "falling": "Greenness has fallen quickly in the last ten days.",
+      "no_recent_image": "Clouds or fog have hidden the field for more than two weeks.",
+      "no_comparison": "There is nothing to compare with yet. Add last year's season below “Earlier seasons” so we can."
+    },
+    "percent": "Greenness is {{value}}% below normal.",
+    "scout": "Walk through the field and look closely at the plants. The cause may be water, nutrients, pests, disease or harvest.",
+    "last": "Last clear image: {{date}}",
+    "chart": "Greenness this season",
+    "chartHelp": "NDVI goes from 0 for bare soil to about 0.9 for a dense, healthy crop.",
+    "chartLabel": "Greenness from {{count}} clear images: {{first}} on {{from}}, {{last}} on {{to}}. The table below has every value.",
+    "key": {
+      "image": "Clear satellite image",
+      "normal": "Normal range for this field"
+    },
+    "pictures": "Before and now",
+    "compare": "Compare with",
+    "cloud": "{{value}}% cloud in the whole scene",
+    "alt": {
+      "rgb": "The field and its surroundings in natural colour on {{date}}",
+      "ndvi": "Greenness map of the field on {{date}}"
+    },
+    "pictureLoading": "Loading picture",
+    "pictureFailed": "This picture could not load.",
+    "bare": "Bare",
+    "dense": "Dense green",
+    "table": "All images as a table",
+    "column": {
+      "date": "Date",
+      "clear": "Field visible",
+      "ndvi": "Greenness (NDVI)",
+      "ndre": "Leaf colour (NDRE)",
+      "ndmi": "Leaf water (NDMI)"
+    },
+    "limits": "One pixel is 10 metres wide, so satellites show stress but never its cause."
   }
 }

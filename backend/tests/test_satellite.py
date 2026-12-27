@@ -16,7 +16,15 @@ from rasterio.warp import transform_geom
 from shapely.geometry import box, mapping, shape
 from sqlalchemy import func, select
 
-from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason, SatelliteScene
+from app.db.models import (
+    EvidenceAsset,
+    FarmerProfile,
+    Field,
+    FieldObservation,
+    FieldSeason,
+    SatelliteScene,
+    User,
+)
 from app.jobs import satellite as job
 from app.jobs.maintenance import purge_orphan_pictures
 from app.satellite import catalog
@@ -24,6 +32,7 @@ from app.satellite.catalog import Band, Scene, best_per_day
 from app.satellite.chips import MAX_BYTES, SIZE, draw_chip
 from app.satellite.reader import read_fields
 from app.satellite.storage import chips_folder, field_folder
+from app.services.fields import locate
 
 FIELDS = "/api/v1/fields"
 UTM = "EPSG:32643"
@@ -289,6 +298,21 @@ def test_the_job_stores_numbers_and_pictures_once(db, call, field, sky, make_sce
     assert len(exported["fields"][0]["satellite"]) == 3
 
 
+def test_a_shape_made_in_this_session_counts_as_unchanged(db, sky, make_scene):
+    """Its bytes differ from what the database returns, although the shape is the same."""
+    user = User(firebase_uid="same-session", profile=FarmerProfile())
+    db.add(user)
+    db.flush()
+    boundary, hectares, district = locate(db, PLOT)
+    plot = Field(user_id=user.id, name="x", boundary=boundary, area_ha=hectares)
+    plot.district_id = district
+    plot.seasons = [FieldSeason(crop="wheat", sowing_date=ago(30))]
+    db.add(plot)
+    db.commit()
+    sky[0].append(make_scene())
+    assert job.ingest_new_fields(db)["clear"] == 1
+
+
 def test_a_scene_that_cannot_be_read_is_tried_again(db, field, sky, make_scene):
     scenes, _ = sky
     good, broken = make_scene(ago(12)), make_scene(ago(4))
@@ -351,7 +375,7 @@ def test_a_field_redrawn_during_the_run_gets_no_old_numbers(
         return read(work)
 
     monkeypatch.setattr(job, "_read", read_while_moving)
-    job.ingest_new_fields(db)
+    assert job.ingest_new_fields(db)["outdated"] == 1
     assert db.scalar(select(func.count()).select_from(FieldObservation)) == 0
     db.expire_all()
     assert db.scalars(select(FieldSeason.images_checked_until)).one() is None

@@ -1,4 +1,4 @@
-import { addField, expect, SQUARE, test } from "./fixtures";
+import { addField, addImages, expect, SQUARE, test } from "./fixtures";
 
 test("signed-out visitors return to the page they asked for", async ({ page, texts }) => {
   await page.goto("/my-farm");
@@ -91,6 +91,34 @@ test("an estimate is saved to a field and opens again from it", async ({ page, t
   await expect(page.getByText(/1,207,/)).toBeVisible();
   await page.getByRole("link", { name: farm.detail.openCalculator }).click();
   await expect(page.getByLabel(calculator.price)).toHaveValue("3000");
+});
+
+test("a field shows its condition with pictures that prove it", async ({ page, texts, farmer }) => {
+  const { health, detail, form } = texts.farm;
+  const id = await addField(page, farmer);
+  await page.goto(`/my-farm/${id}`);
+  await expect(page.getByText(health.waiting)).toBeVisible();
+  await addImages(page, id);
+  await page.reload();
+  const section = page.getByRole("region", { name: health.title });
+  await expect(section.getByText(health.badge.stress)).toBeVisible();
+  await expect(section.getByText(health.reason.far_below_normal)).toBeVisible();
+  await expect(section.getByText("Copernicus Sentinel")).toBeVisible();
+  const pictures = section.locator(".field-picture img");
+  await expect(pictures).toHaveCount(4);
+  await expect(pictures.first()).toHaveJSProperty("naturalWidth", 512);
+  await section.getByLabel(health.compare).selectOption({ index: 3 });
+  await expect(pictures).toHaveCount(4);
+  await section.getByText(health.table).click();
+  await expect(section.getByRole("row")).toHaveCount(8);
+
+  // An earlier season is what the comparison needs, so it can be added here.
+  await page.getByText(detail.history, { exact: true }).click();
+  const past = page.locator("form", { has: page.getByText(detail.addPast) });
+  await past.getByLabel(form.sowing).fill("2024-11-10");
+  await past.getByLabel(detail.harvested).fill("2025-04-20");
+  await past.getByRole("button", { name: detail.savePast }).click();
+  await expect(past.getByText(detail.pastSaved)).toBeVisible();
 });
 
 test("saved chats can be reopened and deleted", async ({ page, texts, farmer }) => {

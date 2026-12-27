@@ -39,7 +39,6 @@ class Target:
 
     season_id: int
     field_id: UUID
-    boundary: bytes
     shape: BaseGeometry
     start: date
     end: date
@@ -82,7 +81,8 @@ def _run(session: Session, only_new: bool) -> dict[str, Any]:
                 if scene.day not in known[target.field_id]:
                     wanted.setdefault(scene.id, (scene, {}))[1][target.field_id] = target
 
-    counts = {"seasons": len(targets), "scenes": 0, "clear": 0, "cloudy": 0, "failed_scenes": 0}
+    counts = {"seasons": len(targets), "scenes": 0, "clear": 0, "cloudy": 0}
+    counts |= {"outdated": 0, "failed_scenes": 0}
     failed: dict[UUID, list[date]] = defaultdict(list)
     work = [(scene, list(fields.values())) for scene, fields in wanted.values()]
     # Newest first: a farmer wants to know about today before last year.
@@ -107,8 +107,7 @@ def _run(session: Session, only_new: bool) -> dict[str, Any]:
                 .on_conflict_do_nothing()
             )
             for target, field_pixels in zip(fields, pixels, strict=True):
-                clear = _store(session, scene, target, field_pixels)
-                counts["clear" if clear else "cloudy"] += 1
+                counts[_store(session, scene, target, field_pixels)] += 1
             session.commit()  # keep finished scenes if a later one fails
 
     for target in targets:
@@ -138,9 +137,8 @@ def _targets(session: Session, only_new: bool, today: date) -> list[Target]:
             start = max(start, checked - timedelta(days=RECHECK_DAYS))
         if start > end:  # not sown yet
             continue
-        boundary = season.field.boundary
         targets.append(
-            Target(season.id, season.field_id, bytes(boundary.data), to_shape(boundary), start, end)
+            Target(season.id, season.field_id, to_shape(season.field.boundary), start, end)
         )
     return targets
 
@@ -178,13 +176,14 @@ def _unchanged(session: Session, target: Target) -> bool:
     boundary = session.scalar(
         select(Field.boundary).where(Field.id == target.field_id).with_for_update()
     )
-    return boundary is not None and bytes(boundary.data) == target.boundary
+    return boundary is not None and to_shape(boundary) == target.shape
 
 
-def _store(session: Session, scene: Scene, target: Target, pixels: FieldPixels) -> bool:
+def _store(session: Session, scene: Scene, target: Target, pixels: FieldPixels) -> str:
+    """Returns "clear", "cloudy", or "outdated" when the field is no longer the same."""
     stats = pixels.statistics()
     if not _unchanged(session, target):
-        return False
+        return "outdated"
     means = {name: stats[name]["mean"] for name in stats} if stats else {}
     session.execute(
         insert(FieldObservation)
@@ -209,4 +208,4 @@ def _store(session: Session, scene: Scene, target: Target, pixels: FieldPixels) 
                 draw_chip(pixels, kind, scene.day, scene.cloud_pct),
             )
             session.add(asset)
-    return stats is not None
+    return "clear" if stats else "cloudy"

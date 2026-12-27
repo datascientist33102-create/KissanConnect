@@ -17,6 +17,87 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conftest  # noqa: E402  blanks real credentials before the app is imported
 
 
+def add_satellite_route(app) -> None:
+    """Lets a browser test place made-up satellite images on a field it has just drawn."""
+    from datetime import UTC, datetime, timedelta
+    from uuid import UUID
+
+    import numpy as np
+    from geoalchemy2.shape import to_shape
+    from rasterio.crs import CRS
+
+    from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason, SatelliteScene
+    from app.db.session import Db
+    from app.satellite.chips import KINDS, draw_chip
+    from app.satellite.reader import FieldPixels, view_of
+    from app.satellite.storage import save_chip
+
+    @app.post("/api/e2e/fields/{field_id}/images", status_code=204)
+    def add_images(field_id: UUID, db: Db):
+        now = datetime.now(UTC)
+        field = db.get(Field, field_id)
+        sowing = now.date() - timedelta(days=60)
+        field.season.sowing_date = sowing
+        field.season.images_checked_until = now.date()
+        year = timedelta(days=365)
+        old = FieldSeason(field_id=field_id, crop=field.season.crop, sowing_date=sowing - year)
+        old.ended_on = old.images_checked_until = sowing - timedelta(days=200)
+        db.add(old)
+        view = view_of(to_shape(field.boundary), CRS.from_epsg(32643))
+        everywhere = np.ones((view.size, view.size), dtype=bool)
+        slope = np.linspace(-0.15, 0.15, view.size)
+        for i, ndvi in enumerate((0.2, 0.3, 0.42, None, 0.55, 0.38, 0.36)):
+            taken = now - timedelta(days=56 - 9 * i)
+            last_year = taken - year
+            for at, value in (
+                (taken, ndvi),
+                (last_year, 0.2 + 0.08 * i),
+                (last_year + timedelta(days=4), 0.23 + 0.08 * i),
+            ):
+                scene = SatelliteScene(
+                    id=f"{field_id}-{at.date()}",
+                    provider="test",
+                    tile="43RCP",
+                    acquired_at=at,
+                    cloud_pct=12,
+                )
+                numbers = (
+                    {}
+                    if value is None
+                    else {
+                        "ndvi": value,
+                        "ndre": value / 2,
+                        "ndmi": value / 3,
+                        "stats": {},
+                    }
+                )
+                db.add(scene)
+                db.flush()
+                db.add(
+                    FieldObservation(
+                        field_id=field_id,
+                        scene_id=scene.id,
+                        day=at.date(),
+                        valid_fraction=1 if value else 0.1,
+                        **numbers,
+                    )
+                )
+                if value is None or at is not taken:
+                    continue
+                image = np.tile(value + slope, (view.size, 1))
+                visual = np.stack([70 - 40 * image, 50 + 40 * image, 40 - 10 * image])
+                pixels = FieldPixels(
+                    view, everywhere, everywhere, {"ndvi": image}, visual.astype(np.uint8)
+                )
+                for kind in KINDS:
+                    asset = EvidenceAsset(
+                        field_id=field_id, scene_id=scene.id, day=at.date(), kind=kind
+                    )
+                    save_chip(field_id, asset.filename, draw_chip(pixels, kind, at.date(), 12))
+                    db.add(asset)
+        db.commit()
+
+
 def main() -> None:
     if not conftest.DATABASE_SERVER:
         raise SystemExit("Start PostgreSQL first: .\\scripts\\db.ps1 start")
@@ -50,6 +131,7 @@ def main() -> None:
         app.dependency_overrides[auth_provider] = lambda: auth
         advisor.complete_chat = canned_answer  # type: ignore[assignment]
         me.delete_legacy_chats = lambda _uid: None
+        add_satellite_route(app)
         port = int(sys.argv[1]) if len(sys.argv) > 1 else 8001
         uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
     finally:

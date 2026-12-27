@@ -13,11 +13,57 @@ import {
   useFields,
   type Field as SavedField,
 } from "../../features/fields/useFields";
+import FieldHealth from "../../features/fields/FieldHealth";
 import LazyFieldMap from "../../features/map/LazyFieldMap";
 import { useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
 import NotFound from "../NotFound/NotFound";
 import "./FieldDetail.css";
+
+function CropSelect({ id }: { id: string }) {
+  const { t } = useTranslation("common");
+  return (
+    <select id={id} name="crop">
+      {CROPS.map((crop) => (
+        <option key={crop} value={crop}>
+          {t(`crops.${crop}`)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function PastSeasonForm({ fieldId }: { fieldId: string }) {
+  const { t } = useTranslation("farm");
+  const change = useChangeField();
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = Object.fromEntries(new FormData(form));
+    change.mutate(
+      { path: `/${fieldId}/past-seasons`, method: "POST", body },
+      { onSuccess: () => form.reset() },
+    );
+  }
+
+  return (
+    <form className="form" onSubmit={save}>
+      <h3>{t("detail.addPast")}</h3>
+      <p>{t("detail.addPastHint")}</p>
+      <div className="form-grid">
+        <Field label={t("form.crop")}>{(id) => <CropSelect id={id} />}</Field>
+        <TextField label={t("form.sowing")} name="sowingDate" type="date" min="2017-01-01" required />
+        <TextField label={t("detail.harvested")} name="endedOn" type="date" min="2017-01-01" required />
+      </div>
+      {change.isError && <ErrorNotice error={change.error} />}
+      {change.isSuccess && <p role="status">{t("detail.pastSaved")}</p>}
+      <Button type="submit" look="soft" busy={change.isPending}>
+        {t("detail.savePast")}
+      </Button>
+    </form>
+  );
+}
 
 function SeasonCard({ field }: { field: SavedField }) {
   const { t } = useTranslation(["farm", "common", "calculator"]);
@@ -69,15 +115,7 @@ function SeasonCard({ field }: { field: SavedField }) {
           <p>{t("detail.newSeasonHint")}</p>
           <div className="form-grid">
             <Field label={t("form.crop")}>
-              {(id) => (
-                <select id={id} name="crop">
-                  {CROPS.map((crop) => (
-                    <option key={crop} value={crop}>
-                      {t(`common:crops.${crop}`)}
-                    </option>
-                  ))}
-                </select>
-              )}
+              {(id) => <CropSelect id={id} />}
             </Field>
             <TextField label={t("form.sowing")} name="sowingDate" type="date" min="2017-01-01" />
           </div>
@@ -87,9 +125,9 @@ function SeasonCard({ field }: { field: SavedField }) {
           </Button>
         </form>
       </details>
-      {past.length > 0 && (
-        <details>
-          <summary>{t("detail.history")}</summary>
+      <details>
+        <summary>{t("detail.history")}</summary>
+        {past.length > 0 && (
           <ul>
             {past.map((item) => (
               <li key={item.id}>
@@ -99,8 +137,9 @@ function SeasonCard({ field }: { field: SavedField }) {
               </li>
             ))}
           </ul>
-        </details>
-      )}
+        )}
+        <PastSeasonForm fieldId={field.id} />
+      </details>
     </Card>
   );
 }
@@ -168,6 +207,7 @@ function FieldView({ field }: { field: SavedField }) {
         <SeasonCard field={field} />
         <LazyFieldMap label={t("map.view")} fields={shapes} start={shapes[0].corners[0]} />
       </div>
+      <FieldHealth fieldId={field.id} />
       <dl className="field-facts">
         <div>
           <dt>{t("detail.area")}</dt>

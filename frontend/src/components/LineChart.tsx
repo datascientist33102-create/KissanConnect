@@ -7,6 +7,8 @@ export type ChartBand = { date: string; low: number; high: number };
 type Props = {
   points: ChartPoint[];
   band?: ChartBand[];
+  /** A smoothed line to draw instead of joining the points. It breaks where the value is null. */
+  curve?: { date: string; value: number | null }[];
   label: string; // the full text alternative
   formatValue: (value: number) => string;
   formatDate: (date: string) => string;
@@ -18,7 +20,7 @@ const HEIGHT = 240;
 const PAD = { top: 16, right: 16, bottom: 30, left: 64 };
 
 /** One series over time, drawn left to right in both languages, with pointer and key inspection. */
-export default function LineChart({ points, band = [], label, formatValue, formatDate, domain }: Props) {
+export default function LineChart({ points, band = [], curve, label, formatValue, formatDate, domain }: Props) {
   const [active, setActive] = useState<number | null>(null);
   const clip = useId();
   const time = (date: string) => Date.parse(date);
@@ -35,7 +37,14 @@ export default function LineChart({ points, band = [], label, formatValue, forma
   const y = (value: number) =>
     PAD.top + (1 - (value - bottom) / (top - bottom || 1)) * (HEIGHT - PAD.top - PAD.bottom);
   const ticks = [0, 0.5, 1].map((part) => bottom + (top - bottom) * part);
-  const path = points.map((point, i) => `${i ? "L" : "M"}${x(point.date)} ${y(point.value)}`).join("");
+  const line = curve ?? points;
+  const path = line
+    .map(({ date, value }, i) => {
+      if (value === null) return "";
+      const joined = i > 0 && line[i - 1].value !== null;
+      return `${joined ? "L" : "M"}${x(date)} ${y(value)}`;
+    })
+    .join("");
   const area = band.length
     ? `M${band.map((b) => `${x(b.date)} ${y(b.high)}`).join("L")}L${[...band]
         .reverse()

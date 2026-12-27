@@ -1,4 +1,4 @@
-.line-chart { margin: 0; }
+.line-chart { max-inline-size: 48rem; margin: 0; }
 .line-chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
 .line-chart text { fill: var(--muted); font: 15px "Manrope Variable", "Noto Nastaliq Urdu Variable", sans-serif; }
 .line-chart-grid { stroke: var(--line); }

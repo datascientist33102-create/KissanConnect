@@ -11,6 +11,13 @@ export class ApiError extends Error {
 
 type Options = { method?: string; token?: string; body?: unknown; signal?: AbortSignal };
 
+/** A private picture. An <img> tag cannot send the sign-in token, so it is fetched here. */
+export async function apiPicture(url: string, token?: string): Promise<Blob> {
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!response.ok) throw new ApiError("Picture not available.", response.status, "picture");
+  return response.blob();
+}
+
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const headers = new Headers();
   if (options.body !== undefined) headers.set("Content-Type", "application/json");

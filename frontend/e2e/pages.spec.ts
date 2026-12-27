@@ -1,4 +1,4 @@
-import { addField, checkPage, expect, test } from "./fixtures";
+import { addField, addImages, checkPage, expect, test } from "./fixtures";
 
 const open = {
   "": "home",
@@ -30,6 +30,7 @@ test("signed-in pages meet the page rules", async ({ page, language, texts, farm
   await expect(page.getByRole("heading", { name: texts.farm.emptyTitle })).toBeVisible();
   await checkPage(page, language);
   const id = await addField(page, farmer);
+  await addImages(page, id);
   for (const path of ["my-farm", `my-farm/${id}`, `my-farm/${id}/edit`, "my-farm/new", "account"]) {
     await page.goto(`/${path}`);
     await checkPage(page, language);

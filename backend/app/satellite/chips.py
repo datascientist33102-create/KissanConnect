@@ -15,8 +15,9 @@ KINDS: tuple[Kind, ...] = ("rgb", "ndvi")
 SIZE = 512
 FOOTER = 44
 MAX_BYTES = 80_000
-# The same gain for every date, so that two pictures can be compared by eye.
-BRIGHTNESS = 1.5
+# Lifts dark crops without washing out bright soil. The same for every date, so that two
+# pictures can be compared by eye.
+GAMMA = 0.7
 # Fixed colours for fixed values, again so that dates can be compared.
 NDVI_STOPS = (0.0, 0.2, 0.4, 0.6, 0.8)
 NDVI_COLOURS = ((165, 0, 38), (244, 109, 67), (254, 224, 139), (102, 189, 99), (0, 104, 55))
@@ -35,7 +36,7 @@ def _ndvi_picture(pixels: FieldPixels) -> np.ndarray:
 
 
 def _rgb_picture(visual: np.ndarray) -> np.ndarray:
-    return np.moveaxis((visual * BRIGHTNESS).clip(0, 255), 0, -1).astype(np.uint8)
+    return np.moveaxis(255 * (visual / 255) ** GAMMA, 0, -1).astype(np.uint8)
 
 
 def _encode(image: Image.Image) -> bytes:
