@@ -433,8 +433,7 @@ The current tables for accounts, fields, seasons, weather, images, risk, alerts,
 | `schemes` (changed) | Shown or hidden | 1 |
 | `rule_reviews` | An expert’s decision on each rule value, with date | 1 |
 | `audit_log` (used more) | Every important change by an expert or administrator | 1 |
-| `generation_rules` | Versioned heat limits for each bollworm generation | 2 |
-| `field_heat` | Heat added each day for a cotton field | 2 |
+| `weather_history` | Daily high and low of past years where cotton grows; heat is worked out from it, and the limits stay in a versioned file | 2 |
 | `trap_counts` | Moths, traps, nights and date | 2 |
 | `field_seasons` (changed) | Crop variety and irrigation type | 2 |
 | `field_checks` | “Found” or “not found” for a warning or an ordinary visit | 3 |

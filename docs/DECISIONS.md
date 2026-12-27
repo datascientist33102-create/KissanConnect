@@ -116,3 +116,12 @@ Decision 2 ended with M5: chats and quotas are in PostgreSQL now, and Firestore 
 | --- | --- | --- |
 | 63 | [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md) is the only plan. Its approved design is in [design/](design). | One document from start to finish, so nothing contradicts it. |
 | 64 | The tested server, accounts and satellite reading stay; the website is rebuilt page by page. | Starting again would cost hundreds of tests and bring farmers nothing. |
+| 65 | 163 districts with borders from UN OCHA replace the 36 classic ones (changes 23, 27 and 37). A district without a wheat calendar is "Basic": weather and crop health, no pest risk. | The site is for all of Pakistan, and an unknown risk must never look like a low one. |
+| 66 | Sowing dates come from crop calendars by province, each with a source and marked "unchecked" until an expert confirms it. | One date for the whole country would be wrong in most provinces. |
+| 67 | Without a finding in the area no score passes 49, "Watch". The rule is in one place, `assess_risk`. | Good weather and a weak field name no pest. |
+| 68 | A part of a field is weak from 0.10 NDVI below the field's middle, with at least 5 joined dots and 5% of the visible field; at least 15 dots must be visible. | Our own assumptions, all in `satellite/weak_areas.py`. If half the field is weak, the middle drops too and it can be missed. |
+| 69 | An administrator cannot change their own role, and the last one can neither leave nor be paused. The activity log refuses every change, also in the database. | Nobody can lock the project out or hide what they did. |
+| 70 | Cotton alerts stay off until an expert has confirmed all eight bollworm values of the present version. Changing one value closes the gate again. | The guide names no sources. |
+| 71 | The cotton preview uses 546 degree days for each later generation, outside the guide's 450 to 500. | Only 546 reaches the guide's own end point of 3,556. The page shows this open point. |
+| 72 | Generation limits stay in a data file and heat is worked out on request. The planned tables `generation_rules` and `field_heat` were not needed. | A corrected sowing date shows at once, and no copy can go stale. |
+| 73 | A large page or panel loads its own words. | The start page would otherwise carry the text of every panel. |

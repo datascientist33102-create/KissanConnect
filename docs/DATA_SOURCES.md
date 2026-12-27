@@ -8,7 +8,7 @@ settled before a public or commercial launch.
 | Data | Source | Licence or terms | How it is used |
 | --- | --- | --- | --- |
 | Weather forecast | [Open-Meteo](https://open-meteo.com/) | Data CC BY 4.0, credit required. The free service is for **non-commercial use only**. **Open question:** a commercial launch needs their paid plan or another provider (`WeatherProvider` in `services/weather.py`). | One 0.1° square per place, kept in PostgreSQL. The 163 districts share 162 squares, fetched every 3 hours in 4 requests of up to 50 places: about 1,300 counted calls a day of the 10,000 allowed. Data older than 3 hours is refreshed; if that fails, the old forecast is shown and marked as out of date. |
-| Past weather | [Open-Meteo archive](https://open-meteo.com/en/docs/historical-weather-api) | As above | Only for the backtest |
+| Past weather | [Open-Meteo archive](https://open-meteo.com/en/docs/historical-weather-api) | As above | The backtest, and every day the high and low of places where cotton grows |
 | Mandi rates | [AMIS Punjab](https://amis.pk/) | **Open question:** no permission to reuse the data yet | Only rows with price, unit and report date are stored. **Never read from the live site:** it could not be reached from the development PC on 2026-12-27. |
 | Satellite images | Copernicus Sentinel-2 L2A, from [Earth Search](https://earth-search.aws.element84.com/v1) on AWS. Fallback: [Copernicus Data Space](https://dataspace.copernicus.eu/) | Free and open, also for commercial use. Credit: "Contains modified Copernicus Sentinel data" | Greenness and leaf water per field, and small pictures with date and cloud share. The fallback needs free keys; its image reads are not verified. |
 | Satellite background | [EOxCloudless 2016](https://cloudless.eox.at) by EOX | CC BY 4.0, credit on the map. Later years are non-commercial and must not be used. | Finding a field on the map. From 2016, so not for judging a crop; the page says so. |
@@ -39,7 +39,7 @@ The About page names the sites that the photos come from. The photographers are 
 | Service | What it receives | What it never receives |
 | --- | --- | --- |
 | Firebase Authentication | Email address and password for sign-in | Fields, chats, alerts |
-| OpenRouter, or Anthropic as backup (advisor) | The question and recent messages. With a chosen field also its crop, size, district and crop age | Field name, notes, position, account details |
+| OpenRouter, or Anthropic as backup (advisor) | The question and recent messages. With a chosen field also its crop, size, district and crop age, and for cotton its heat, generation and last trap count | Field name, notes, position, account details |
 | The maker of the browser, such as Google, Microsoft or Apple (spoken questions) | The sound of the question, sent by the browser itself; some reading voices also get the answer | Nothing passes through our server |
 | The model that words alerts | Alert facts such as crop, pest, level, weather figures and image date | Field name, notes, position, district, farmers' reports |
 | Open-Meteo | The centre of a 0.1° square (about 10 km) | The field's outline |
