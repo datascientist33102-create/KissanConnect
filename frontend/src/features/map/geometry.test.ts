@@ -1,4 +1,4 @@
-import { acresOf, boundsOf, type Corner } from "./geometry";
+import { acresOf, boundsOf, readCorner, type Corner } from "./geometry";
 
 const square: Corner[] = [
   [73.1, 30.66],
@@ -19,4 +19,18 @@ test("bounds cover every corner", () => {
     [73.1, 30.66],
     [73.102, 30.662],
   ]);
+});
+
+test.each([
+  ["30.66", "73.10", [73.1, 30.66]],
+  [" 30.66° ", "73.1", [73.1, 30.66]],
+  ["30.6612, 73.1034", "", [73.1034, 30.6612]],
+  ["۳۰٫۶۶", "۷۳٫۱۰", [73.1, 30.66]],
+  ["73.10", "30.66", null], // the wrong way round
+  ["28.61", "77.95", null], // India
+  ["30.66", "", null],
+  ["", "", null],
+  ["north", "73.1", null],
+])("typed coordinates %s and %s give %s", (latitude, longitude, corner) => {
+  expect(readCorner(latitude, longitude)).toEqual(corner);
 });

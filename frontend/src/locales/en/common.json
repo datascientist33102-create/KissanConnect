@@ -23,10 +23,10 @@
   "footer": {
     "label": "More pages",
     "note": "Prices and forecasts change. Check the source and date before you decide.",
-    "credits": "Weather: Open-Meteo (CC BY 4.0). Contains modified Copernicus Sentinel data. The photos show real crops, not a customer’s farm. Photos (CC0): Shubham Patil on WordPress Photos, Michał Bielejewski on StockSnap, and rawpixel."
+    "credits": "Weather: Open-Meteo (CC BY 4.0). Contains modified Copernicus Sentinel data. Districts: UN OCHA (CC BY 3.0 IGO) and GeoNames (CC BY 4.0). Crop calendars: FAO. The photos (CC0) show real crops, not a customer’s farm. <a>All sources</a>"
   },
   "titles": {
-    "home": "Farm tools for Punjab",
+    "home": "Farm tools for Pakistan",
     "weather": "Weather",
     "mandi": "Mandi rates",
     "calculator": "Profit calculator",
@@ -66,6 +66,7 @@
     "database_unavailable": "This feature is not available right now.",
     "storage_unavailable": "This feature is not available right now.",
     "weather_unavailable": "The weather service is not answering. Please try again soon.",
+    "unknown_location": "This district is not in our list. Choose another one.",
     "advisor_unavailable": "The advisor could not answer. Your question was not counted.",
     "daily_limit_reached": "You have used today's questions. Come back tomorrow.",
     "sign_in_required": "Please sign in to ask the advisor.",
@@ -117,6 +118,15 @@
     "site": "Kissan Connect"
   },
   "showTable": "Show as a table",
+  "provinces": {
+    "punjab": "Punjab",
+    "sindh": "Sindh",
+    "khyber-pakhtunkhwa": "Khyber Pakhtunkhwa",
+    "balochistan": "Balochistan",
+    "gilgit-baltistan": "Gilgit-Baltistan",
+    "azad-kashmir": "Azad Kashmir",
+    "islamabad": "Islamabad"
+  },
   "building": {
     "title": "We are still building this",
     "body": "Nothing is shown here until it works with real information.",

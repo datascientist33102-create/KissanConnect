@@ -11,7 +11,6 @@
   "sortLow": "Lowest price first",
   "crop": "Crop",
   "price": "Price",
-  "unit": "Unit",
   "date": "Reported",
   "trend": "Trend",
   "showTrend": "Show price trend for {{crop}} in {{market}}",
@@ -24,7 +23,6 @@
   "trendIntro": "Last 90 days, {{unit}}",
   "trendShort": "A trend needs prices from at least two dates.",
   "trendLabel": "Price moved from {{first}} on {{from}} to {{last}} on {{to}}.",
-  "close": "Close",
   "more": "Show more",
   "source": "Source: <a>AMIS Punjab</a>. Collected {{time}}.",
   "sourceNever": "Source: <a>AMIS Punjab</a>."

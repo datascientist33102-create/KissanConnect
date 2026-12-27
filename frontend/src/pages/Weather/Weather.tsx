@@ -1,13 +1,15 @@
-import { Droplets, LocateFixed, Umbrella, Wind } from "lucide-react";
+import { LocateFixed } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Button, Card, ErrorNotice, Field, Notice, PageShell, Skeleton } from "../../components/ui";
+import DistrictOptions from "../../components/DistrictOptions";
+import { Button, ErrorNotice, Field, Notice, PageHeader, PhotoFigure, Section, Skeleton } from "../../components/ui";
 import {
   saveDistrict,
   savedDistrict,
   useDistricts,
   useForecast,
   type Forecast,
+  type ForecastDay,
   type Place,
 } from "../../lib/district";
 import { useFormat } from "../../lib/format";
@@ -15,97 +17,84 @@ import { skyOf } from "../../lib/sky";
 import { farmHints } from "./hints";
 import "./Weather.css";
 
-function ForecastView({ forecast, name }: { forecast: Forecast; name: string }) {
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date());
+
+function Day({ day }: { day: ForecastDay }) {
   const { t } = useTranslation("weather");
   const format = useFormat();
-  const highs = forecast.days.map((day) => day.maxC ?? 0);
-  const lows = forecast.days.map((day) => day.minC ?? 0);
-  const floor = Math.min(...lows);
-  const span = Math.max(1, Math.max(...highs) - floor);
-
+  const degrees = (value: number | null) => <bdi dir="ltr">{value === null ? "–" : `${format.number(value)}°`}</bdi>;
   return (
-    <>
-      {forecast.stale && <Notice kind="warning">{t("stale")}</Notice>}
-      <h2>{name}</h2>
-      <ol className="forecast">
-        {forecast.days.map((day, index) => {
-          const { key, Icon } = skyOf(day.code);
-          const start = (((day.minC ?? floor) - floor) / span) * 100;
-          const end = 100 - (((day.maxC ?? floor) - floor) / span) * 100;
-          return (
-            <li key={day.date}>
-              <div className="forecast-day">
-                <strong>{index === 0 ? t("today") : format.weekday(day.date)}</strong>
-                <span>{format.day(day.date)}</span>
-              </div>
-              <div className="forecast-sky">
-                <Icon size={26} aria-hidden="true" />
-                {t(`sky.${key}`)}
-              </div>
-              <div className="forecast-temp" dir="ltr">
-                <span aria-label={t("low")}>{day.minC === null ? "–" : `${Math.round(day.minC)}°`}</span>
-                <span className="forecast-range" aria-hidden="true">
-                  <span style={{ insetInlineStart: `${start}%`, insetInlineEnd: `${end}%` }} />
-                </span>
-                <strong aria-label={t("high")}>{day.maxC === null ? "–" : `${Math.round(day.maxC)}°`}</strong>
-              </div>
-              <dl>
-                <div>
-                  <dt>
-                    <Umbrella size={18} aria-hidden="true" /> {t("rainChance")}
-                  </dt>
-                  <dd>{day.rainChance === null ? "–" : `${day.rainChance}%`}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <Droplets size={18} aria-hidden="true" /> {t("rainAmount")}
-                  </dt>
-                  <dd>{day.rainMm === null ? "–" : t("mm", { value: format.number(day.rainMm, 1) })}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <Wind size={18} aria-hidden="true" /> {t("wind")}
-                  </dt>
-                  <dd>{day.windKmh === null ? "–" : t("kmh", { value: format.number(day.windKmh) })}</dd>
-                </div>
-              </dl>
-            </li>
-          );
-        })}
-      </ol>
-      <Card className="hints">
-        <h2>{t("hintsTitle")}</h2>
-        <ul>
-          {farmHints(forecast.days).map((hint) => (
-            <li key={hint.key}>
-              {t(`hints.${hint.key}`, {
-                day: hint.day && format.weekday(hint.day),
-                value: hint.value !== undefined && format.number(hint.value),
-              })}
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <p className="source">
-        <Trans
-          t={t}
-          i18nKey="source"
-          values={{ name: forecast.source.name, time: format.dateTime(forecast.fetchedAt) }}
-          components={{ a: <a href={forecast.source.url} target="_blank" rel="noreferrer" /> }}
-        />
+    <li>
+      <div>
+        <strong>{day.date === today() ? t("today") : format.weekday(day.date)}</strong>
+        <small>{format.day(day.date)}</small>
+      </div>
+      <p className="week-high">
+        <span className="visually-hidden">{t("high")} </span>
+        {degrees(day.maxC)}
       </p>
-    </>
+      <div className="week-more">
+        <span>
+          {t("low")} {degrees(day.minC)}
+        </span>
+        <span>{t(`sky.${skyOf(day.code)}`)}</span>
+        <span>
+          {t("rainChance")} <bdi dir="ltr">{day.rainChance === null ? "–" : `${day.rainChance}%`}</bdi>
+        </span>
+        <span>
+          {t("rainAmount")} {day.rainMm === null ? "–" : t("mm", { value: format.number(day.rainMm, 1) })}
+        </span>
+        <span>
+          {t("wind")} {day.windKmh === null ? "–" : t("kmh", { value: format.number(day.windKmh) })}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function FieldWork({ forecast }: { forecast: Forecast }) {
+  const { t } = useTranslation("weather");
+  const format = useFormat();
+  const hints = farmHints(forecast.days);
+  return (
+    <Section quiet>
+      <div className="columns weather-work">
+        <div>
+          <h2>{t("hintsTitle")}</h2>
+          <ul className="plain-list">
+            {hints.map((hint) => (
+              <li key={hint.key}>
+                {t(`hints.${hint.key}`, {
+                  day: hint.day && format.weekday(hint.day),
+                  value: hint.value !== undefined && format.number(hint.value),
+                })}
+              </li>
+            ))}
+          </ul>
+          <p className="source">
+            <Trans
+              t={t}
+              i18nKey="source"
+              values={{ name: forecast.source.name, time: format.dateTime(forecast.fetchedAt) }}
+              components={{ a: <a href={forecast.source.url} target="_blank" rel="noreferrer" /> }}
+            />
+          </p>
+        </div>
+        <PhotoFigure name="sunrise" alt="" ratio={2} />
+      </div>
+    </Section>
   );
 }
 
 export default function Weather() {
   const { t } = useTranslation("weather");
-  const { list, nameOf } = useDistricts();
+  const { nameOf, error: listError, retry } = useDistricts();
   const [place, setPlace] = useState<Place>({ district: savedDistrict() });
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
   const forecast = useForecast(place);
   const districtId = "district" in place ? place.district : "";
+  const name = districtId ? nameOf(districtId) : t("myLocation");
 
   function choose(id: string) {
     saveDistrict(id);
@@ -137,32 +126,47 @@ export default function Weather() {
   }
 
   return (
-    <PageShell title={t("title")} intro={t("intro")}>
-      <div className="toolbar">
-        <Field label={t("district")}>
-          {(id) => (
-            <select id={id} value={districtId} onChange={(event) => choose(event.target.value)}>
-              {!districtId && <option value="">{t("myLocation")}</option>}
-              {list.map((district) => (
-                <option key={district.id} value={district.id}>
-                  {district.name}
-                </option>
+    <>
+      <Section>
+        <PageHeader title={t("title")} intro={t("intro")} />
+        <div className="weather-place">
+          <Field label={t("district")}>
+            {(id) => (
+              <select id={id} value={districtId} onChange={(event) => choose(event.target.value)}>
+                {/* The place in use when the list below does not hold it. */}
+                {!nameOf(districtId) && (
+                  <option value={districtId} disabled>
+                    {districtId ? t("choose") : t("myLocation")}
+                  </option>
+                )}
+                <DistrictOptions />
+              </select>
+            )}
+          </Field>
+          <Button look="soft" onClick={locate} busy={locating}>
+            <LocateFixed size={20} aria-hidden="true" />
+            {t(locating ? "locating" : "useLocation")}
+          </Button>
+        </div>
+        <p className="source">{t("locationHint")}</p>
+        {locationError && <Notice kind="warning">{locationError}</Notice>}
+        {listError && !forecast.isError && <ErrorNotice error={listError} onRetry={retry} />}
+        {forecast.isPending && <Skeleton lines={7} />}
+        {forecast.isError && <ErrorNotice error={forecast.error} onRetry={() => forecast.refetch()} />}
+        {forecast.data?.stale && <Notice kind="warning">{t("stale")}</Notice>}
+        {forecast.data?.days.length === 0 && <Notice>{t("empty")}</Notice>}
+        {forecast.data && (
+          <>
+            <h2 className="visually-hidden">{name || t("title")}</h2>
+            <ol className="week">
+              {forecast.data.days.map((day) => (
+                <Day key={day.date} day={day} />
               ))}
-            </select>
-          )}
-        </Field>
-        <Button look="soft" onClick={locate} busy={locating}>
-          <LocateFixed size={20} aria-hidden="true" />
-          {t(locating ? "locating" : "useLocation")}
-        </Button>
-      </div>
-      <p className="weather-privacy">{t("locationHint")}</p>
-      {locationError && <Notice kind="warning">{locationError}</Notice>}
-      {forecast.isPending && <Skeleton lines={7} />}
-      {forecast.isError && <ErrorNotice error={forecast.error} onRetry={() => forecast.refetch()} />}
-      {forecast.data && (
-        <ForecastView forecast={forecast.data} name={districtId ? nameOf(districtId) : t("myLocation")} />
-      )}
-    </PageShell>
+            </ol>
+          </>
+        )}
+      </Section>
+      {forecast.data && forecast.data.days.length > 0 && <FieldWork forecast={forecast.data} />}
+    </>
   );
 }

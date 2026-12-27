@@ -29,9 +29,11 @@
   "share": "Share",
   "copied": "Copied. You can paste it in a message.",
   "print": "Print",
-  "shareText": "Farm estimate for {{acres}} acres: {{label}} {{amount}}. Based on numbers I entered.",
+  "shareText": "Farm estimate for {{crop}}, {{acres}} acres: {{label}} {{amount}}. Based on numbers I entered.",
   "saveTo": "Save to a field",
   "choose": "Choose a field",
   "save": "Save",
-  "saved": "Saved to this field's current season."
+  "saved": "Saved to this field's current season.",
+  "guest": "<a>Sign in</a> to save an estimate to a field. Note your numbers first: they are not kept.",
+  "addField": "Add a field to save this estimate"
 }

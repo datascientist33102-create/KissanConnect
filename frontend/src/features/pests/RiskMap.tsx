@@ -49,7 +49,7 @@ export default function RiskMap() {
           <button
             key={item.id}
             type="button"
-            className="chip"
+            className="button button-soft"
             aria-pressed={item.id === pest}
             onClick={() => setChosen(item.id)}
           >

@@ -1,6 +1,6 @@
 import { Suspense, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { Outlet, useLocation } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { ErrorBoundary, Skeleton } from "../components/ui";
 import ChatWidget from "../features/advisor/ChatWidget";
 import AppBar from "./AppBar";
@@ -52,7 +52,9 @@ export default function Layout() {
           </nav>
           <div className="wrap">
             <p>{t("footer.note")}</p>
-            <p>{t("footer.credits")}</p>
+            <p>
+              <Trans t={t} i18nKey="footer.credits" components={{ a: <Link className="link-button" to="/about" /> }} />
+            </p>
           </div>
         </footer>
       )}

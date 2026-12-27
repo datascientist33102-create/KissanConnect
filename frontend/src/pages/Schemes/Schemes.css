@@ -1,5 +1,4 @@
-.schemes { display: grid; max-width: 52rem; }
-.schemes article { display: grid; justify-items: start; gap: 0.35rem; padding-block: 1.5rem; border-block-end: 1px solid var(--line); }
-.schemes h2 { font-size: var(--text-l); }
-.schemes a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 600; }
-.schemes .scheme-checked { color: var(--muted); font-size: var(--text-s); }
+.schemes li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 2.5rem; }
+.schemes li > div { flex: 1 1 26rem; min-width: 0; }
+.schemes p { max-width: 38em; }
+.schemes .source { margin-block-start: 0.25rem; }

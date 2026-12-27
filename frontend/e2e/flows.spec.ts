@@ -104,7 +104,7 @@ test("a field shows its condition with pictures that prove it", async ({ page, t
   await expect(section.getByText(health.badge.stress)).toBeVisible();
   await expect(section.getByText(health.reason.far_below_normal)).toBeVisible();
   await expect(section.getByText("Copernicus Sentinel")).toBeVisible();
-  const pictures = section.locator(".field-picture img");
+  const pictures = section.locator(".field-pictures img");
   await expect(pictures).toHaveCount(4);
   await expect(pictures.first()).toHaveJSProperty("naturalWidth", 512);
   await section.getByLabel(health.compare).selectOption({ index: 3 });
@@ -143,14 +143,14 @@ test("the risk map answers by click, by list and by table", async ({ page, texts
   await page.goto("/alerts");
   await expect(page.getByText(alerts.signedOut)).toBeVisible();
   const map = page.locator(".risk-columns svg");
-  await expect(map.locator("path:not(.risk-selected)")).toHaveCount(34);
+  await expect(map.locator("path:not(.risk-selected)")).toHaveCount(133);
   const district = page.getByLabel(alerts.map.district, { exact: true });
   await district.selectOption("multan");
   await expect(page.locator(".district-detail strong")).toHaveText(/Multan|ملتان/);
   await map.locator("path").nth(3).click();
   await expect(district).not.toHaveValue("multan");
   await page.getByText(alerts.map.table).click();
-  await expect(page.locator(".risk-map tbody tr")).toHaveCount(36);
+  await expect(page.locator(".risk-map tbody tr")).toHaveCount(133);
 });
 
 test("a report with a photo is reviewed by an expert", async ({ page, texts, farmer }) => {

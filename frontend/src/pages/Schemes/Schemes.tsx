@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { EmptyState, ErrorNotice, Notice, PageShell, Skeleton } from "../../components/ui";
+import { EmptyState, ErrorNotice, PageShell, Skeleton } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useFormat } from "../../lib/format";
 import "./Schemes.css";
@@ -31,7 +31,7 @@ export default function Schemes() {
 
   return (
     <PageShell title={t("title")} intro={t("intro")}>
-      <Notice kind="warning">{t("check")}</Notice>
+      <p className="source">{t("check")}</p>
       {query.isPending && <Skeleton lines={6} />}
       {query.isError && <ErrorNotice error={query.error} onRetry={() => query.refetch()} />}
       {schemes?.length === 0 && (
@@ -39,26 +39,36 @@ export default function Schemes() {
           <p>{t("emptyBody")}</p>
         </EmptyState>
       )}
-      <div className="schemes">
-        {schemes?.map((scheme) => {
-          const age = (Date.now() - Date.parse(scheme.lastVerifiedAt)) / 86_400_000;
-          return (
-            <article key={scheme.id}>
-              <h2>{scheme.title[language]}</h2>
-              <p>{scheme.summary[language]}</p>
-              {scheme.closesOn && <p>{t("closes", { date: format.date(scheme.closesOn) })}</p>}
-              <a href={scheme.source.url} target="_blank" rel="noreferrer">
-                {t("source")} <ExternalLink size={16} aria-hidden="true" />
-              </a>
-              <p className="scheme-checked">
-                {t(age > OLD_AFTER_DAYS ? "old" : "verified", {
-                  date: format.date(scheme.lastVerifiedAt),
-                })}
-              </p>
-            </article>
-          );
-        })}
-      </div>
+      {schemes && schemes.length > 0 && (
+        <ul className="plain-list schemes">
+          {schemes.map((scheme) => {
+            const age = (Date.now() - Date.parse(scheme.lastVerifiedAt)) / 86_400_000;
+            return (
+              <li key={scheme.id}>
+                <div>
+                  <h2>{scheme.title[language]}</h2>
+                  <p className="lead-text">{scheme.summary[language]}</p>
+                  {scheme.closesOn && (
+                    <p>
+                      <strong>{t("closes", { date: format.date(scheme.closesOn) })}</strong>
+                    </p>
+                  )}
+                  <p className="source">
+                    {t(age > OLD_AFTER_DAYS ? "old" : "verified", {
+                      date: format.date(scheme.lastVerifiedAt),
+                    })}
+                  </p>
+                </div>
+                <a className="button button-soft" href={scheme.source.url} target="_blank" rel="noreferrer">
+                  {t("source")}
+                  <span className="visually-hidden">: {scheme.title[language]}</span>
+                  <ExternalLink size={16} aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </PageShell>
   );
 }

@@ -11,7 +11,6 @@
   "sortLow": "سستا پہلے",
   "crop": "فصل",
   "price": "قیمت",
-  "unit": "اکائی",
   "date": "تاریخ",
   "trend": "رجحان",
   "showTrend": "{{market}} میں {{crop}} کی قیمت کا رجحان دیکھیں",
@@ -24,7 +23,6 @@
   "trendIntro": "پچھلے 90 دن، {{unit}}",
   "trendShort": "رجحان کے لیے کم از کم دو تاریخوں کے ریٹ چاہئیں۔",
   "trendLabel": "قیمت {{from}} کو {{first}} سے بدل کر {{to}} کو {{last}} ہوئی۔",
-  "close": "بند کریں",
   "more": "مزید دکھائیں",
   "source": "ماخذ: <a>AMIS پنجاب</a>۔ حاصل کردہ {{time}}۔",
   "sourceNever": "ماخذ: <a>AMIS پنجاب</a>۔"

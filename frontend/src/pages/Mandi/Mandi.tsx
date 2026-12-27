@@ -5,12 +5,14 @@ import { Trans, useTranslation } from "react-i18next";
 import LineChart from "../../components/LineChart";
 import {
   Button,
+  Card,
   EmptyState,
   ErrorNotice,
   Field,
   Notice,
   PageShell,
   Skeleton,
+  Table,
   TextField,
 } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -21,10 +23,9 @@ import "./Mandi.css";
 const PAGE_SIZE = 25;
 const rowKey = (rate: MandiRate) => `${rate.market}|${rate.crop}|${rate.unit}`;
 
-function TrendDialog({ rate, onClose }: { rate: MandiRate; onClose: () => void }) {
+function Trend({ rate }: { rate: MandiRate }) {
   const { t } = useTranslation("mandi");
   const format = useFormat();
-  const dialog = useRef<HTMLDialogElement>(null);
   const query = new URLSearchParams({ market: rate.market, crop: rate.crop, unit: rate.unit });
   const history = useQuery({
     queryKey: ["mandi-history", rowKey(rate)],
@@ -33,33 +34,36 @@ function TrendDialog({ rate, onClose }: { rate: MandiRate; onClose: () => void }
   const points = history.data?.points ?? [];
   const first = points[0];
   const last = points.at(-1);
-
-  useEffect(() => dialog.current?.showModal(), []);
+  const summary =
+    first && last && points.length >= 2
+      ? t("trendLabel", {
+          first: format.rupees(first.price),
+          from: format.day(first.date),
+          last: format.rupees(last.price),
+          to: format.day(last.date),
+        })
+      : "";
 
   return (
-    <dialog ref={dialog} className="trend-dialog" onClose={onClose} aria-labelledby="trend-title">
-      <h2 id="trend-title">{t("trendTitle", { crop: rate.crop, market: rate.market })}</h2>
-      <p>{t("trendIntro", { unit: rate.unit })}</p>
+    <>
+      <h2>{t("trendTitle", { crop: rate.crop, market: rate.market })}</h2>
+      <p className="lead-text">{t("trendIntro", { unit: rate.unit })}</p>
       {history.isPending && <Skeleton />}
       {history.isError && <ErrorNotice error={history.error} onRetry={() => history.refetch()} />}
-      {history.data && points.length < 2 && <Notice>{t("trendShort")}</Notice>}
-      {first && last && points.length >= 2 && (
-        <LineChart
-          points={points.map((point) => ({ date: point.date, value: point.price }))}
-          label={t("trendLabel", {
-            first: format.rupees(first.price),
-            from: format.day(first.date),
-            last: format.rupees(last.price),
-            to: format.day(last.date),
-          })}
-          formatValue={(value) => format.number(value)}
-          formatDate={format.day}
-        />
+      {history.data && !summary && <Notice>{t("trendShort")}</Notice>}
+      {summary && (
+        <>
+          <LineChart
+            points={points.map((point) => ({ date: point.date, value: point.price }))}
+            label={summary}
+            formatValue={(value) => format.number(value)}
+            formatDate={format.day}
+            table={{ date: t("date"), value: t("price") }}
+          />
+          <p>{summary}</p>
+        </>
       )}
-      <Button look="soft" onClick={() => dialog.current?.close()}>
-        {t("close")}
-      </Button>
-    </dialog>
+    </>
   );
 }
 
@@ -71,6 +75,7 @@ export default function Mandi() {
   const [sort, setSort] = useState("market");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<MandiRate | null>(null);
+  const trend = useRef<HTMLDivElement>(null);
   const query = useQuery({ queryKey: ["mandi"], queryFn: () => api<MandiSnapshot>("/v1/mandi") });
   const rates = query.data?.rates;
 
@@ -90,6 +95,15 @@ export default function Mandi() {
   }, [market, rates, search, sort]);
 
   useEffect(() => setVisible(PAGE_SIZE), [market, search, sort]);
+
+  // The first row answers the question "how did it move?" before anybody asks.
+  const shown = selected ?? rows[0];
+
+  function show(rate: MandiRate) {
+    setSelected(rate);
+    // On a phone the trend stands below the table.
+    trend.current?.scrollIntoView?.({ block: "nearest" });
+  }
 
   return (
     <PageShell title={t("title")} intro={t("intro")}>
@@ -131,50 +145,62 @@ export default function Mandi() {
               )}
             </Field>
           </div>
-          <p role="status">{rows.length ? t("count", { count: rows.length }) : t("noMatch")}</p>
-          {rows.length > 0 && (
-            <table className="mandi-table">
-              <thead>
-                <tr>
-                  {["crop", "market", "price", "unit", "date", "trend"].map((name) => (
-                    <th key={name} scope="col">
-                      {t(name)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, visible).map((rate) => (
-                  <tr key={rowKey(rate)}>
-                    <th scope="row">{rate.crop}</th>
-                    <td data-label={t("market")}>{rate.market}</td>
-                    <td data-label={t("price")} className="mandi-price">
-                      {format.rupees(rate.price)}
-                    </td>
-                    <td data-label={t("unit")}>
-                      <bdi>{rate.unit}</bdi>
-                    </td>
-                    <td data-label={t("date")}>{format.day(rate.reportedOn)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="trend-button"
-                        aria-label={t("showTrend", { crop: rate.crop, market: rate.market })}
-                        onClick={() => setSelected(rate)}
-                      >
-                        <ChartLine size={22} aria-hidden="true" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {visible < rows.length && (
-            <Button look="soft" onClick={() => setVisible(visible + PAGE_SIZE)}>
-              {t("more")}
-            </Button>
-          )}
+          <div className="mandi">
+            <div>
+              <p role="status">{rows.length ? t("count", { count: rows.length }) : t("noMatch")}</p>
+              {rows.length > 0 && (
+                <Table
+                  caption={t("title")}
+                  hideCaption
+                  stacked
+                  rows={rows.slice(0, visible)}
+                  rowKey={rowKey}
+                  columns={[
+                    { key: "crop", label: t("crop"), cell: (rate) => rate.crop },
+                    { key: "market", label: t("market"), cell: (rate) => rate.market },
+                    {
+                      key: "price",
+                      label: t("price"),
+                      numeric: true,
+                      cell: (rate) => (
+                        <span>
+                          <strong>{format.rupees(rate.price)}</strong> <small>/ <bdi>{rate.unit}</bdi></small>
+                        </span>
+                      ),
+                    },
+                    { key: "date", label: t("date"), cell: (rate) => format.day(rate.reportedOn) },
+                    {
+                      key: "trend",
+                      label: t("trend"),
+                      cell: (rate) => (
+                        <Button
+                          look="soft"
+                          className="trend-button"
+                          aria-label={t("showTrend", { crop: rate.crop, market: rate.market })}
+                          aria-pressed={rowKey(rate) === (shown && rowKey(shown))}
+                          onClick={() => show(rate)}
+                        >
+                          <ChartLine size={22} aria-hidden="true" />
+                        </Button>
+                      ),
+                    },
+                  ]}
+                />
+              )}
+              {visible < rows.length && (
+                <Button look="soft" onClick={() => setVisible(visible + PAGE_SIZE)}>
+                  {t("more")}
+                </Button>
+              )}
+            </div>
+            <div ref={trend} className="mandi-trend">
+              {shown && (
+                <Card>
+                  <Trend key={rowKey(shown)} rate={shown} />
+                </Card>
+              )}
+            </div>
+          </div>
         </>
       )}
       {query.data && (
@@ -187,7 +213,6 @@ export default function Mandi() {
           />
         </p>
       )}
-      {selected && <TrendDialog rate={selected} onClose={() => setSelected(null)} />}
     </PageShell>
   );
 }

@@ -1,68 +1,51 @@
-import { useQuery } from "@tanstack/react-query";
-import { Calculator, CloudSun, MessageCircle, Store } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import FieldMosaic from "../../components/FieldMosaic";
-import { api } from "../../lib/api";
-import { savedDistrict, useDistricts, useForecast } from "../../lib/district";
+import { Compare, photo, PhotoFigure, Section, type PhotoName } from "../../components/ui";
 import { useFormat } from "../../lib/format";
-import { skyOf } from "../../lib/sky";
-import type { MandiSnapshot } from "../Mandi/types";
 import "./Home.css";
 
-const tools = [
-  { name: "weather", Icon: CloudSun },
-  { name: "mandi", Icon: Store },
-  { name: "calculator", Icon: Calculator },
-  { name: "advisor", Icon: MessageCircle },
+const doors: { name: string; to: string; picture: PhotoName }[] = [
+  { name: "farm", to: "/farm", picture: "ears" },
+  { name: "cotton", to: "/cotton", picture: "cotton" },
+  { name: "survey", to: "/survey", picture: "sat-dec" },
+  { name: "weather", to: "/weather", picture: "sunrise" },
+  { name: "mandi", to: "/mandi", picture: "rice" },
+  { name: "calculator", to: "/calculator", picture: "green" },
+  { name: "alerts", to: "/alerts", picture: "hero" },
 ];
+const BEFORE = "2026-10-31";
+const AFTER = "2026-12-15";
 
-function TodayStrip() {
-  const { t, i18n } = useTranslation(["home", "weather"]);
-  const comma = i18n.language === "ur" ? "، " : ", ";
+/** Real satellite pictures of the same land. Drag to see the crop come up. */
+function Growth() {
+  const { t } = useTranslation("home");
   const format = useFormat();
-  const district = savedDistrict();
-  const place = useDistricts().nameOf(district);
-  const weather = useForecast({ district });
-  const mandi = useQuery({
-    queryKey: ["mandi"],
-    queryFn: () => api<MandiSnapshot>("/v1/mandi"),
+  const dates = { before: format.day(BEFORE), after: format.day(AFTER) };
+  const picture = (name: PhotoName, date: string) => ({
+    ...photo(name),
+    label: date,
+    alt: t("growth.alt", { date }),
   });
-  const day = weather.data?.days[0];
-  const { Icon, key } = skyOf(day?.code ?? null);
-  const mandiText = !mandi.data
-    ? mandi.isPending
-      ? "…"
-      : t("mandiDown")
-    : mandi.data.status === "available"
-      ? t("mandiReady", { count: mandi.data.rates.length })
-      : t(mandi.data.status === "stale" ? "mandiStale" : "mandiDown");
-
   return (
-    <section className="today wrap" aria-label={t("today")}>
-      <Link to="/weather" className="today-weather">
-        {day && <Icon size={34} aria-hidden="true" />}
-        <span>
-          <strong>{t("todayIn", { place })}</strong>
-          {day ? (
-            <span>
-              {t(`weather:sky.${key}`)}
-              {comma}
-              <bdi dir="ltr">
-                {format.number(day.minC ?? 0)}–{format.number(day.maxC ?? 0)}°C
-              </bdi>
-              {day.rainChance !== null && <>{comma}{t("rain", { value: day.rainChance })}</>}
-            </span>
-          ) : (
-            <span>{weather.isPending ? "…" : t("weatherDown")}</span>
-          )}
-        </span>
-      </Link>
-      <Link to="/mandi" className="today-mandi">
-        <Store size={26} aria-hidden="true" />
-        <span>{mandiText}</span>
-      </Link>
-    </section>
+    <Section quiet>
+      <div className="home-growth">
+        <figure className="photo">
+          <Compare
+            before={picture("sat-oct", dates.before)}
+            after={picture("sat-dec", dates.after)}
+            label={t("growth.slider", dates)}
+          />
+          <figcaption>{t("growth.caption", dates)}</figcaption>
+        </figure>
+        <div>
+          <h2>{t("growth.title")}</h2>
+          <p className="lead-text">{t("growth.text")}</p>
+          <Link className="button button-primary" to="/farm">
+            {t("growth.action")}
+          </Link>
+        </div>
+      </div>
+    </Section>
   );
 }
 
@@ -71,52 +54,43 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="hero-art">
-          <FieldMosaic />
-        </div>
+        <img {...photo("hero")} sizes="100vw" alt={t("heroAlt")} fetchPriority="high" />
         <div className="wrap">
-          <div className="hero-copy">
+          <div className="hero-panel">
             <h1>{t("title")}</h1>
-            <p>{t("intro")}</p>
+            <p className="lead-text">{t("intro")}</p>
             <div className="actions">
-              <Link className="button button-primary" to="/weather">
-                {t("weatherAction")}
+              <Link className="button button-primary" to="/farm/new">
+                {t("addField")}
               </Link>
-              <Link className="button button-soft" to="/advisor">
-                {t("askAction")}
+              <Link className="button button-soft" to="/forecast">
+                {t("seeForecast")}
               </Link>
             </div>
-            <small>{t("artNote")}</small>
           </div>
         </div>
       </section>
-      <TodayStrip />
-      <section className="wrap home-tools">
-        <h2>{t("toolsTitle")}</h2>
-        <ul>
-          {tools.map(({ name, Icon }) => (
-            <li key={name} className="reveal">
-              <Link to={`/${name}`}>
-                <Icon size={28} aria-hidden="true" />
-                <h3>{t(`tools.${name}.title`)}</h3>
-                <p>{t(`tools.${name}.text`)}</p>
+      <Section>
+        <h2>{t("doorsTitle")}</h2>
+        <ul className="doors">
+          {doors.map(({ name, to, picture }) => (
+            <li key={name}>
+              <Link to={to}>
+                <PhotoFigure name={picture} alt="" sizes="(max-width: 860px) 50vw, 300px" />
+                <h3>{t(`doors.${name}.title`)}</h3>
+                <p>{t(`doors.${name}.text`)}</p>
               </Link>
             </li>
           ))}
         </ul>
-      </section>
-      <section className="home-honest">
-        <div className="wrap">
-          <h2>{t("honestTitle")}</h2>
-          <ul>
-            {["source", "empty", "safe"].map((name) => (
-              <li key={name} className="reveal">
-                {t(`honest.${name}`)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+        <Link className="button button-soft" to="/advisor">
+          {t("advisor")}
+        </Link>
+        <p className="source">
+          <Trans t={t} i18nKey="coverage" components={{ a: <Link to="/about" /> }} />
+        </p>
+      </Section>
+      <Growth />
     </>
   );
 }

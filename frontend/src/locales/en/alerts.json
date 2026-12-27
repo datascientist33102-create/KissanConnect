@@ -1,6 +1,6 @@
 {
   "title": "Pest and disease alerts",
-  "intro": "Where the weather and reports suggest looking at your wheat more closely.",
+  "intro": "Where the weather and reports suggest looking at your crop more closely.",
   "mine": "Your alerts",
   "signedOut": "Save your field to get alerts for it.",
   "signIn": "Sign in",
@@ -8,7 +8,7 @@
   "emptyBody": "Fields are checked every morning. Alerts appear here when something needs a look.",
   "toFarm": "Go to my farm",
   "fieldAlerts": "Recent alerts for this field",
-  "preview": "Preview: these risk rules have not yet been checked by plant experts in Punjab. Use them as a reason to look, not to treat.",
+  "preview": "Preview: these risk rules have not yet been checked by plant experts. Use them as a reason to look, not to treat.",
   "feedback": {
     "label": "Was this alert right?",
     "helpful": "Helpful",
@@ -20,7 +20,7 @@
     "title": "Risk by district",
     "choose": "Pest or disease",
     "empty": "The first map appears after the next morning check.",
-    "label": "Map of Punjab districts coloured by the risk of {{pest}}. The list and table below hold the same information.",
+    "label": "Map of districts coloured by the risk of {{pest}}. The list and table below hold the same information.",
     "district": "District",
     "risk": "Risk",
     "goodDays": "Suitable days",
@@ -33,11 +33,43 @@
   },
   "risk": {
     "title": "Pest and disease risk",
-    "notCovered": "Risk estimates cover wheat only for now.",
-    "needsSowing": "Add the sowing date to see the risk for this field.",
-    "waiting": "The first estimate appears within a few minutes. If it does not, weather data may be missing.",
     "wrongStage": "The crop is not at an age when this is a concern.",
-    "day": "Estimate of {{date}}"
+    "unknown": "Unknown",
+    "week": "{{pest}}: risk for the coming days",
+    "weekHelp": "A score out of 100 for each day. Touch a day to read it.",
+    "chooseDay": "Choose a day",
+    "mark": "Warning starts at {{value}}",
+    "dayColumn": "Day",
+    "scoreColumn": "Risk out of 100",
+    "do": {
+      "low": "Nothing special to do.",
+      "watch": "Look at the crop when you are in the field.",
+      "warning": "Go in the morning and check five places.",
+      "alert": "Check five places and call your extension officer."
+    },
+    "weather": "The weather suits it on {{days}} of the {{total}} days up to then.",
+    "held": "Without a checked finding nearby, the level stops at Watch.",
+    "updated": "Worked out on {{time}}. Weather data:",
+    "addSowing": "Add the sowing date",
+    "toWeather": "See the weather",
+    "why": {
+      "basic": "Pest risk is not known for this district yet. Only the weather and satellite pictures are available here.",
+      "crop_not_covered": "The risk for this crop is not known. Risk estimates cover wheat only for now.",
+      "no_sowing_date": "Add the sowing date to see the risk for this field.",
+      "not_ready": "The first estimate appears within a few minutes. If it does not, weather data may be missing.",
+      "old": "The weather data is out of date, so the risk is not known now. Look at your field as usual.",
+      "no_weather": "Weather data is missing, so the risk is not known.",
+      "not_sown": "The crop is not sown yet on this day."
+    },
+    "short": {
+      "basic": "Only weather and satellite pictures here",
+      "crop_not_covered": "Risk estimates cover wheat only for now.",
+      "no_sowing_date": "Sowing date is missing",
+      "not_ready": "First estimate is on its way",
+      "old": "Weather data is out of date",
+      "no_weather": "Weather data is missing",
+      "not_sown": "Not sown yet"
+    }
   },
   "report": {
     "title": "Report what you see",
@@ -50,13 +82,21 @@
     "noPhoto": "No photo chosen",
     "send": "Send report",
     "sent": "Report sent. You can see its status below.",
-    "yours": "Your reports for this field",
+    "yours": "Your reports",
     "delete": "Delete",
     "status": {
       "pending": "Waiting for review",
       "approved": "Confirmed",
-      "rejected": "Not confirmed"
-    }
+      "rejected": "Not confirmed",
+      "needs_photo": "A better photo is needed"
+    },
+    "field": "Field",
+    "needsField": "Add a field first, so that the report has a place.",
+    "addField": "Add a field",
+    "note": "The expert writes:",
+    "betterPhoto": "A better photo",
+    "betterPhotoHint": "Your words are sent again with the new photo. The new report replaces this one.",
+    "sendPhoto": "Send the photo"
   },
   "byModel": "Worded by AI from the measured facts.",
   "push": {
@@ -66,5 +106,28 @@
     "unsupported": "This browser cannot show notifications here. On an iPhone, first add this site to the home screen.",
     "start": "Turn on notifications",
     "stop": "Turn off"
+  },
+  "toMap": "See risk by district",
+  "now": {
+    "low": "{{name}}: nothing special this week",
+    "watch": "{{name}}: look at the crop on your next visit",
+    "warning": "{{name}}: look closely {{day}}",
+    "alert": "{{name}}: very high risk, look closely {{day}}",
+    "today": "today",
+    "on": "on {{day}}",
+    "pest": "Highest risk of the coming days: {{pest}}"
+  },
+  "look": {
+    "title": "What to look for: {{pest}}",
+    "places": "Check five places in the field.",
+    "officer": "If you find something, show it to your extension officer before any treatment."
+  },
+  "found": {
+    "label": "Did you find it?",
+    "yes": "I found it",
+    "no": "I did not find it",
+    "afterYes": "It can be {{pest}}. Show a sample to your extension officer before any treatment.",
+    "afterNo": "Good. Look again later this week.",
+    "report": "Send a report with a photo"
   }
 }

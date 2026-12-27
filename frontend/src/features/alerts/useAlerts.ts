@@ -17,6 +17,9 @@ export type Alert = {
   feedback: Answer | null;
 };
 
+/** Alerts about a pest or disease, which a farmer can find in the field. */
+export const PEST_CATEGORIES = ["pest_forecast", "disease_forecast", "nearby_outbreak"];
+
 const CHECK_EVERY = 5 * 60_000;
 
 export function useAlerts() {

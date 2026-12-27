@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../app/auth";
-import { Field, PageShell } from "../../components/ui";
+import { Field, PageShell, PhotoFigure } from "../../components/ui";
 import ChatList from "../../features/advisor/ChatList";
 import Conversation from "../../features/advisor/Conversation";
 import { useAdvisorChat } from "../../features/advisor/useAdvisorChat";
@@ -41,14 +41,17 @@ export default function Advisor() {
         </div>
       )}
       <div className="advisor-page">
-        {user && <ChatList user={user} chat={chat} />}
         <Conversation chat={chat} fieldId={fieldId} />
+        <div className="advisor-side">
+          <PhotoFigure name="green" alt="" ratio={2} />
+          {user && <ChatList user={user} chat={chat} />}
+          {status === "ready" && !user && (
+            <p className="source">
+              <Trans t={t} i18nKey="guestNote" components={{ a: <Link to="/sign-in?next=/advisor" /> }} />
+            </p>
+          )}
+        </div>
       </div>
-      {status === "ready" && !user && (
-        <p className="source">
-          <Trans t={t} i18nKey="guestNote" components={{ a: <Link to="/sign-in?next=/advisor" /> }} />
-        </p>
-      )}
     </PageShell>
   );
 }

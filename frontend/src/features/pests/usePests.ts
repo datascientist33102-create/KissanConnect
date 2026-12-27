@@ -29,27 +29,16 @@ export type RiskMap = {
   source: { name: string; url: string };
   features: DistrictRisk[];
 };
-export type FieldRisk = {
-  pest: Pest;
-  day: string;
-  score: number;
-  level: Level;
-  components: {
-    favourableDays: number;
-    weatherDays: number;
-    nearbyReports: number;
-    stage: number;
-  };
-};
-export type FieldRisks = { covered: boolean; preview: boolean; risks: FieldRisk[] };
 export type PestReport = {
   id: string;
   fieldId: string;
   symptoms: string;
   hasPhoto: boolean;
   createdAt: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "needs_photo";
   confirmedPest: Text | null;
+  /** The expert's words for the farmer. */
+  reviewNote: string | null;
 };
 
 export function useLanguage(): "en" | "ur" {
@@ -72,14 +61,6 @@ export function useRiskMap(pest: string | undefined) {
   });
 }
 
-export function useFieldRisks(fieldId: string) {
-  const call = useSignedApi();
-  return useQuery({
-    queryKey: ["fields", "risks", fieldId],
-    queryFn: () => call<FieldRisks>(`/v1/fields/${fieldId}/risks`),
-  });
-}
-
 export function usePestReports() {
   const call = useSignedApi();
   return useQuery({
@@ -92,10 +73,14 @@ export function useChangeReport() {
   const call = useSignedApi();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (change: { form: FormData } | { remove: string }) =>
-      "form" in change
-        ? call("/v1/pest/reports", { method: "POST", body: change.form })
-        : call(`/v1/pest/reports/${change.remove}`, { method: "DELETE" }),
+    mutationFn: async (change: { form: FormData; replaces?: string } | { remove: string }) => {
+      const remove = (id: string) => call(`/v1/pest/reports/${id}`, { method: "DELETE" });
+      if ("remove" in change) return remove(change.remove);
+      await call("/v1/pest/reports", { method: "POST", body: change.form });
+      // The new report is safe by now. If this fails, the old one stays and can be deleted by hand.
+      if (change.replaces) await remove(change.replaces).catch(() => undefined);
+      return undefined;
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: ["pest-reports"] }),
   });
 }

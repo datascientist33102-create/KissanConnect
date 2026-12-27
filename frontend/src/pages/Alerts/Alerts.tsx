@@ -2,10 +2,12 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
-import { EmptyState, ErrorNotice, PageShell, Skeleton } from "../../components/ui";
+import { Card, EmptyState, ErrorNotice, PageHeader, Section, Skeleton } from "../../components/ui";
 import AlertCard from "../../features/alerts/AlertCard";
 import PushSwitch from "../../features/alerts/PushSwitch";
 import { useAlerts, useMarkRead } from "../../features/alerts/useAlerts";
+import { useFields } from "../../features/fields/useFields";
+import { ReportForm, ReportList } from "../../features/pests/Reports";
 import RiskMap from "../../features/pests/RiskMap";
 import "./Alerts.css";
 
@@ -23,7 +25,7 @@ function MyAlerts() {
     return (
       <EmptyState title={t("emptyTitle")}>
         <p>{t("emptyBody")}</p>
-        <Link className="button button-soft" to="/my-farm">
+        <Link className="button button-soft" to="/farm">
           {t("toFarm")}
         </Link>
       </EmptyState>
@@ -37,27 +39,64 @@ function MyAlerts() {
   );
 }
 
+function MyReports() {
+  const { t } = useTranslation("alerts");
+  const query = useFields();
+  const fields = query.data;
+  return (
+    <Card id="report">
+      <h2>{t("report.title")}</h2>
+      <p className="lead-text">{t("report.intro")}</p>
+      {query.isPending && <Skeleton lines={4} />}
+      {query.isError && <ErrorNotice error={query.error} onRetry={() => query.refetch()} />}
+      {fields?.length === 0 && (
+        <>
+          <p>{t("report.needsField")}</p>
+          <Link className="button button-primary" to="/farm/new">
+            {t("report.addField")}
+          </Link>
+        </>
+      )}
+      {fields && fields.length > 0 && (
+        <>
+          <ReportForm fields={fields} />
+          <ReportList fields={fields} />
+        </>
+      )}
+    </Card>
+  );
+}
+
 export default function Alerts() {
   const { t } = useTranslation("alerts");
-  const { user } = useAuth();
+  const { status, user } = useAuth();
   return (
-    <PageShell title={t("title")} intro={t("intro")}>
-      <div className="alerts-page">
-        <section aria-labelledby="my-alerts-title">
-          <h2 id="my-alerts-title">{t("mine")}</h2>
-          {user ? (
-            <>
-              <PushSwitch />
-              <MyAlerts />
-            </>
-          ) : (
-            <p>
-              {t("signedOut")} <Link to="/sign-in?next=/alerts">{t("signIn")}</Link>
-            </p>
-          )}
-        </section>
-        <RiskMap />
+    <>
+      <div className="wrap alerts-page">
+        <PageHeader title={t("title")} intro={t("intro")} />
+        <div className="columns">
+          <section className="alerts-mine" aria-labelledby="my-alerts-title">
+            <h2 id="my-alerts-title">{t("mine")}</h2>
+            {status === "loading" && <Skeleton lines={4} />}
+            {status === "ready" && !user && (
+              <p>
+                {t("signedOut")} <Link to="/sign-in?next=/alerts">{t("signIn")}</Link>
+              </p>
+            )}
+            {user && <MyAlerts />}
+            <div>
+              <a className="button button-soft" href="#risk-map-title">
+                {t("toMap")}
+              </a>
+            </div>
+            {user && <PushSwitch />}
+          </section>
+          {user && <MyReports />}
+        </div>
       </div>
-    </PageShell>
+      <Section>
+        <RiskMap />
+      </Section>
+    </>
   );
 }

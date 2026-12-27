@@ -1,10 +1,15 @@
-.my-farm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; gap: 2rem; }
-.my-farm-list ul { margin: 0 0 1.5rem; padding: 0; border-block-start: 1px solid var(--line); list-style: none; }
-.my-farm-list li { border-block-end: 1px solid var(--line); }
-.my-farm-list li a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0.5rem; color: inherit; text-decoration: none; }
-.my-farm-list li a:hover { background: var(--green-50); }
-.my-farm-list li strong { font-size: var(--text-l); }
-.my-farm-list li span > span, .my-farm-list li strong { display: block; }
-.my-farm-list li span > span { color: var(--muted); }
-[dir="rtl"] .flip { transform: scaleX(-1); }
-@media (max-width: 860px) { .my-farm { grid-template-columns: minmax(0, 1fr); } }
+.my-farm { display: grid; justify-items: start; gap: 1.25rem; }
+.my-farm .plain-list { inline-size: 100%; margin: 0; }
+.my-farm li { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 13rem) auto; align-items: center; gap: 0.75rem 1.125rem; }
+.field-outline { display: block; inline-size: 104px; block-size: 78px; border-radius: var(--radius-s); background: var(--mist); }
+.field-outline polygon { fill: var(--leaf-pale); stroke: var(--leaf); stroke-width: 2.5; stroke-linejoin: round; }
+.farm-field { min-inline-size: 0; overflow-wrap: anywhere; }
+.farm-age { color: var(--soft); }
+.farm-risk p { color: var(--soft); font-size: var(--text-s); }
+.my-farm .field-map { inline-size: 100%; }
+@media (max-width: 860px) {
+  .my-farm li { grid-template-columns: 72px minmax(0, 1fr); }
+  .field-outline { inline-size: 72px; block-size: 54px; align-self: start; }
+  .farm-risk, .my-farm li .button { grid-column: 2; }
+  .my-farm li .button { justify-self: start; }
+}

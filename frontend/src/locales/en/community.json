@@ -2,5 +2,12 @@
   "title": "Community",
   "intro": "A place for farmers to share what they see in the field.",
   "soonTitle": "Coming later",
-  "soonBody": "We will open this when we can review reports and keep farm locations private."
+  "soonBody": "We will open this when we can review reports and keep farm locations private.",
+  "plannedTitle": "What is planned",
+  "planned": {
+    "share": "Share what you see, without showing your field’s place.",
+    "expert": "An expert checks each pest report first.",
+    "ask": "Ask farmers who grow the same crop."
+  },
+  "report": "Report a pest now"
 }

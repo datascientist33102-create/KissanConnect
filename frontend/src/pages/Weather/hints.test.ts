@@ -27,6 +27,10 @@ test("each hazard names its worst day", () => {
 });
 
 test("missing rain figures never become a dry-week claim", () => {
-  expect(keys([day("2026-12-27", { rainMm: null })])).toEqual([]);
+  expect(keys([day("2026-12-27", { rainMm: null })])).toEqual(["missing"]);
   expect(keys([])).toEqual([]);
+});
+
+test("a week without a hazard or a dry spell says so", () => {
+  expect(keys([day("2026-12-27", { rainMm: 4 }), day("2026-12-28")])).toEqual(["none"]);
 });

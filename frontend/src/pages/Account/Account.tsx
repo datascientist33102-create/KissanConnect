@@ -18,6 +18,7 @@ import {
 } from "../../components/ui";
 import { stopPush } from "../../features/alerts/usePush";
 import { api, ApiError } from "../../lib/api";
+import DistrictOptions from "../../components/DistrictOptions";
 import { useDistricts } from "../../lib/district";
 import { isLanguage, setLanguage } from "../../lib/i18n";
 import { authErrorKey } from "../SignIn/authErrors";
@@ -80,11 +81,7 @@ function ProfileForm({ me }: { me: Me }) {
             // The key redraws the select once the district list has loaded.
             <select key={list.length} id={id} name="district" defaultValue={me.profile.district ?? ""}>
               <option value="">{t("districtNone")}</option>
-              {list.map((district) => (
-                <option key={district.id} value={district.id}>
-                  {district.name}
-                </option>
-              ))}
+              <DistrictOptions />
             </select>
           )}
         </Field>

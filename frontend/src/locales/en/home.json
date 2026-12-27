@@ -1,39 +1,48 @@
 {
-  "title": "Know your farm before you walk it",
-  "intro": "Weather, mandi prices, profit estimates and a farm advisor for growers in Punjab, in Urdu and English.",
-  "weatherAction": "See the weather",
-  "askAction": "Ask the advisor",
-  "artNote": "Illustration, not a real satellite image",
-  "today": "Today",
-  "todayIn": "Today in {{place}}",
-  "rain": "{{value}}% chance of rain",
-  "weatherDown": "Weather is not available right now",
-  "mandiReady": "{{count}} mandi prices listed",
-  "mandiStale": "Mandi prices are more than two days old",
-  "mandiDown": "No mandi prices right now",
-  "toolsTitle": "What do you need to decide?",
-  "tools": {
+  "title": "Know what your field needs this week.",
+  "intro": "Kissan Connect watches the weather and satellite pictures of your field, and tells you when to go and look.",
+  "heroAlt": "A wheat field at sunrise",
+  "addField": "Add my field",
+  "seeForecast": "See the forecast",
+  "doorsTitle": "What do you need today?",
+  "doors": {
+    "farm": {
+      "title": "My field",
+      "text": "This week’s risk, growth and history."
+    },
+    "cotton": {
+      "title": "Pink bollworm on cotton",
+      "text": "When each generation is expected."
+    },
+    "survey": {
+      "title": "Survey my field",
+      "text": "One short report from space."
+    },
     "weather": {
-      "title": "When to irrigate or harvest",
-      "text": "A seven-day forecast for your district or your exact location."
+      "title": "Weather",
+      "text": "Seven days for your district."
     },
     "mandi": {
-      "title": "Where to sell",
-      "text": "Market prices with their unit, date and source."
+      "title": "Mandi rates",
+      "text": "Prices with their date and source."
     },
     "calculator": {
-      "title": "Whether a crop will pay",
-      "text": "Work out profit or loss from your own yield, price and costs."
+      "title": "Profit calculator",
+      "text": "Will this crop pay?"
     },
-    "advisor": {
-      "title": "What to check in the field",
-      "text": "Ask a farming question in Urdu or English."
+    "alerts": {
+      "title": "Pest alerts",
+      "text": "What to check, and where."
     }
   },
-  "honestTitle": "We show where every number comes from",
-  "honest": {
-    "source": "Weather and prices carry their source and the time they were collected.",
-    "empty": "When a source is down we say so. We never fill the gap with sample prices.",
-    "safe": "The advisor does not name pesticides or doses. Your extension officer should."
+  "advisor": "Farm advisor",
+  "coverage": "Weather works in every district of Pakistan. Pest risk is still a preview and is not ready in every district. <a>See what works where</a>",
+  "growth": {
+    "title": "Bare soil to green in 45 days",
+    "text": "Drag across the picture. Both sides are real satellite pictures of the same farmland near Sahiwal.",
+    "action": "Open my farm",
+    "alt": "Satellite picture of farmland near Sahiwal, {{date}} 2026",
+    "slider": "Compare {{before}} with {{after}}",
+    "caption": "Near Sahiwal, {{before}} and {{after}} 2026. Less than 2% cloud on both days. Contains modified Copernicus Sentinel data 2026."
   }
 }

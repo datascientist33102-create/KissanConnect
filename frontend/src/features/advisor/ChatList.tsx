@@ -30,11 +30,9 @@ export default function ChatList({ user, chat }: { user: User; chat: AdvisorChat
 
   return (
     <aside className="chat-list" aria-label={t("chats")}>
-      <Button look="soft" disabled={chat.loading} onClick={() => chat.openChat()}>
-        <Plus size={20} aria-hidden="true" /> {t("newChat")}
-      </Button>
+      <h2>{t("chats")}</h2>
       {(list.isError || remove.isError) && <ErrorNotice error={list.error ?? remove.error} />}
-      {list.isSuccess && chats.length === 0 && <p>{t("noChats")}</p>}
+      {list.isSuccess && chats.length === 0 && <p className="lead-text">{t("noChats")}</p>}
       <ul>
         {chats.map(({ sessionId, title, updatedAt }) => (
           <li key={sessionId} className={sessionId === chat.sessionId ? "is-current" : undefined}>
@@ -59,6 +57,9 @@ export default function ChatList({ user, chat }: { user: User; chat: AdvisorChat
           </li>
         ))}
       </ul>
+      <Button look="soft" disabled={chat.loading} onClick={() => chat.openChat()}>
+        <Plus size={20} aria-hidden="true" /> {t("newChat")}
+      </Button>
     </aside>
   );
 }

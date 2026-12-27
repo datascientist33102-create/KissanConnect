@@ -23,10 +23,10 @@
   "footer": {
     "label": "مزید صفحات",
     "note": "قیمتیں اور پیش گوئیاں بدلتی رہتی ہیں۔ فیصلہ کرنے سے پہلے ماخذ اور تاریخ دیکھ لیں۔",
-    "credits": "موسم: Open-Meteo (CC BY 4.0)۔ Contains modified Copernicus Sentinel data. تصویروں میں اصلی فصلیں ہیں، کسی صارف کا کھیت نہیں۔ تصویریں (CC0): Shubham Patil (WordPress Photos)، Michał Bielejewski (StockSnap) اور rawpixel۔"
+    "credits": "موسم: Open-Meteo (CC BY 4.0)۔ Contains modified Copernicus Sentinel data. ضلعے: UN OCHA (CC BY 3.0 IGO) اور GeoNames (CC BY 4.0)۔ فصلوں کا کیلنڈر: FAO۔ تصویروں (CC0) میں اصلی فصلیں ہیں، کسی صارف کا کھیت نہیں۔ <a>تمام ماخذ</a>"
   },
   "titles": {
-    "home": "پنجاب کے کسانوں کے لیے",
+    "home": "پاکستان کے کسانوں کے لیے",
     "weather": "موسم",
     "mandi": "منڈی کے ریٹ",
     "calculator": "منافع کا حساب",
@@ -66,6 +66,7 @@
     "database_unavailable": "یہ سہولت ابھی دستیاب نہیں۔",
     "storage_unavailable": "یہ سہولت ابھی دستیاب نہیں۔",
     "weather_unavailable": "موسم کی سروس جواب نہیں دے رہی۔ تھوڑی دیر بعد کوشش کریں۔",
+    "unknown_location": "یہ ضلع ہماری فہرست میں نہیں۔ کوئی اور ضلع چنیں۔",
     "advisor_unavailable": "مشیر جواب نہیں دے سکا۔ آپ کا سوال گنتی میں شامل نہیں ہوا۔",
     "daily_limit_reached": "آج کے سوال پورے ہو گئے۔ کل دوبارہ آئیں۔",
     "sign_in_required": "مشیر سے پوچھنے کے لیے سائن اِن کریں۔",
@@ -117,6 +118,15 @@
     "site": "کسان کنیکٹ"
   },
   "showTable": "جدول میں دیکھیں",
+  "provinces": {
+    "punjab": "پنجاب",
+    "sindh": "سندھ",
+    "khyber-pakhtunkhwa": "خیبر پختونخوا",
+    "balochistan": "بلوچستان",
+    "gilgit-baltistan": "گلگت بلتستان",
+    "azad-kashmir": "آزاد کشمیر",
+    "islamabad": "اسلام آباد"
+  },
   "building": {
     "title": "یہ ابھی بن رہا ہے",
     "body": "جب تک یہ اصلی معلومات کے ساتھ کام نہ کرے، یہاں کچھ نہیں دکھایا جائے گا۔",

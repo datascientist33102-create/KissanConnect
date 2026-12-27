@@ -7,6 +7,7 @@ import { useSignedApi } from "../../app/useSignedApi";
 import { Button, Card, ErrorNotice, Field, Notice, PageShell, Skeleton } from "../../components/ui";
 import { useLanguage, type Pest } from "../../features/pests/usePests";
 import { apiPicture } from "../../lib/api";
+import DistrictOptions from "../../components/DistrictOptions";
 import { useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
 import NotFound from "../NotFound/NotFound";
@@ -52,7 +53,7 @@ function useDecide() {
 function OfficialReview({ report }: { report: Official }) {
   const { t } = useTranslation(["review", "common"]);
   const format = useFormat();
-  const { list, nameOf } = useDistricts();
+  const { nameOf } = useDistricts();
   const decide = useDecide();
   const [districts, setDistricts] = useState<Record<number, string>>({});
   const path = `official-reports/${report.id}`;
@@ -102,11 +103,7 @@ function OfficialReview({ report }: { report: Official }) {
                           onChange={(event) => setDistricts({ ...districts, [row.id]: event.target.value })}
                         >
                           <option value="">{t("choose")}</option>
-                          {list.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
+                          <DistrictOptions />
                         </select>
                       )}
                     </Field>

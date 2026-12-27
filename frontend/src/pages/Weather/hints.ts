@@ -1,6 +1,6 @@
 import type { ForecastDay } from "../../lib/district";
 
-export type Hint = { key: "frost" | "heat" | "rain" | "wind" | "dry"; day?: string; value?: number };
+export type Hint = { key: "frost" | "heat" | "rain" | "wind" | "dry" | "none" | "missing"; day?: string; value?: number };
 
 type Reading = Exclude<keyof ForecastDay, "date" | "code">;
 
@@ -22,5 +22,10 @@ export function farmHints(days: ForecastDay[]): Hint[] {
   const rain = days.map((day) => day.rainMm);
   // Claim a dry week only when every day has a rain figure.
   if (days.length > 0 && rain.every((value) => value !== null && value < 1)) hints.push({ key: "dry" });
+  // Nothing to say is only good news when no figure is missing.
+  if (days.length > 0 && hints.length === 0) {
+    const complete = days.every((day) => [day.minC, day.maxC, day.rainMm, day.windKmh].every((value) => value !== null));
+    hints.push({ key: complete ? "none" : "missing" });
+  }
   return hints;
 }

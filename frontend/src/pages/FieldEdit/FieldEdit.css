@@ -1,0 +1,2 @@
+.field-form { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: 1.625rem clamp(1.625rem, 4.5vw, 4rem); }
+@media (max-width: 860px) { .field-form { grid-template-columns: minmax(0, 1fr); } }

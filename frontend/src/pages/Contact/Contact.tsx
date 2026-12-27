@@ -1,9 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Button, Card, ErrorNotice, Field, Notice, PageShell, TextField } from "../../components/ui";
+import { Button, ErrorNotice, Field, Notice, PageShell, PhotoFigure, TextField } from "../../components/ui";
 import { api } from "../../lib/api";
-import "./Contact.css";
 
 export default function Contact() {
   const { t, i18n } = useTranslation("contact");
@@ -20,12 +19,11 @@ export default function Contact() {
 
   return (
     <PageShell title={t("title")} intro={t("intro")}>
-      <div className="contact">
-        <Notice>{t("urgent")}</Notice>
-        {send.isSuccess ? (
-          <Notice kind="success">{t("sent")}</Notice>
-        ) : (
-          <Card>
+      <div className="columns">
+        <div className="form">
+          {send.isSuccess ? (
+            <Notice kind="success">{t("sent")}</Notice>
+          ) : (
             <form className="form" onSubmit={submit}>
               <TextField label={t("name")} name="name" autoComplete="name" required maxLength={100} />
               <TextField
@@ -59,18 +57,19 @@ export default function Contact() {
                 {t("send")}
               </Button>
             </form>
-          </Card>
-        )}
-        {supportEmail && (
-          <p>
-            <Trans
-              t={t}
-              i18nKey="emailInstead"
-              values={{ email: supportEmail }}
-              components={{ a: <a href={`mailto:${supportEmail}`} /> }}
-            />
-          </p>
-        )}
+          )}
+          {supportEmail && (
+            <p>
+              <Trans
+                t={t}
+                i18nKey="emailInstead"
+                values={{ email: supportEmail }}
+                components={{ a: <a href={`mailto:${supportEmail}`} /> }}
+              />
+            </p>
+          )}
+        </div>
+        <PhotoFigure name="green" alt="" ratio={2} caption={t("urgent")} />
       </div>
     </PageShell>
   );

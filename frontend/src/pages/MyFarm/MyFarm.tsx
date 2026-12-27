@@ -1,27 +1,89 @@
-import { ChevronRight, Plus } from "lucide-react";
-import { useMemo } from "react";
+import { Plus } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
-import { EmptyState, ErrorNotice, PageShell, Skeleton } from "../../components/ui";
-import { cornersOf, cropAge, currentSeason, useFields } from "../../features/fields/useFields";
+import { Button, EmptyState, ErrorNotice, PageShell, Skeleton, useErrorText } from "../../components/ui";
+import FieldOutline from "../../features/fields/FieldOutline";
+import { cornersOf, cropAge, currentSeason, useFields, type Field } from "../../features/fields/useFields";
 import LazyFieldMap from "../../features/map/LazyFieldMap";
+import RiskLevel from "../../features/pests/RiskLevel";
+import { useFieldRisk } from "../../features/pests/useOutlook";
 import { useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
 import "./MyFarm.css";
 
-export default function MyFarm() {
+/** The highest level of the coming days, or why it is not known. */
+function RowRisk({ field }: { field: Field }) {
+  const { t } = useTranslation(["alerts", "common"]);
+  const errorText = useErrorText();
+  const { risk, error } = useFieldRisk(field);
+  if (!risk && !error) return <p>{t("common:loading")}</p>;
+  return (
+    <>
+      <RiskLevel level={risk?.peak?.level} />
+      {!risk?.peak && <p>{risk ? t(`risk.short.${risk.why}`) : errorText(error)}</p>}
+    </>
+  );
+}
+
+function FieldRow({ field }: { field: Field }) {
   const { t } = useTranslation(["farm", "common"]);
   const format = useFormat();
-  const navigate = useNavigate();
   const { nameOf } = useDistricts();
+  const season = currentSeason(field);
+  const age = cropAge(season.sowingDate);
+  const place = nameOf(field.districtId);
+  return (
+    <li>
+      <FieldOutline corners={cornersOf(field)} />
+      <div className="farm-field">
+        <h2 dir="auto">{field.name}</h2>
+        <p>
+          {t(`common:crops.${season.crop}`)}, {t("acres", { value: format.number(field.acres, 1) })}
+          {place && `, ${place}`}
+        </p>
+        <p className="farm-age">{age === null ? t("notSown") : t("day", { count: age })}</p>
+      </div>
+      <div className="farm-risk">
+        <RowRisk field={field} />
+      </div>
+      <Link className="button button-primary" to={`/farm/${field.id}`} aria-label={`${t("open")}: ${field.name}`}>
+        {t("open")}
+      </Link>
+    </li>
+  );
+}
+
+/** The map is large, so it loads only when the farmer asks for it. */
+function FarmMap({ fields }: { fields: Field[] }) {
+  const { t } = useTranslation("farm");
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [shapes] = useState(() =>
+    fields.map((field) => ({ id: field.id, name: field.name, corners: cornersOf(field) })),
+  );
+  if (!open)
+    return (
+      <Button look="soft" onClick={() => setOpen(true)}>
+        {t("showMap")}
+      </Button>
+    );
+  return (
+    <LazyFieldMap
+      label={t("map.view")}
+      fields={shapes}
+      start={shapes[0].corners[0]}
+      onSelect={(id) => navigate(`/farm/${id}`)}
+    />
+  );
+}
+
+export default function MyFarm() {
+  const { t } = useTranslation("farm");
   const query = useFields();
   const fields = query.data;
-  const shapes = useMemo(
-    () => fields?.map((field) => ({ id: field.id, name: field.name, corners: cornersOf(field) })),
-    [fields],
-  );
   const addLink = (
-    <Link className="button button-primary" to="/my-farm/new">
+    <Link className="button button-primary" to="/farm/new">
       <Plus size={20} aria-hidden="true" /> {t("add")}
     </Link>
   );
@@ -36,39 +98,20 @@ export default function MyFarm() {
           {addLink}
         </EmptyState>
       )}
-      {fields && shapes && fields.length > 0 && (
+      {fields && fields.length > 0 && (
         <div className="my-farm">
-          <div className="my-farm-list">
-            <ul>
-              {fields.map((field) => {
-                const season = currentSeason(field);
-                const age = cropAge(season.sowingDate);
-                return (
-                  <li key={field.id}>
-                    <Link to={`/my-farm/${field.id}`}>
-                      <span>
-                        <strong dir="auto">{field.name}</strong>
-                        <span>
-                          {t(`common:crops.${season.crop}`)} ·{" "}
-                          {t("acres", { value: format.number(field.acres, 1) })} · {nameOf(field.districtId)}
-                        </span>
-                        <span>{age === null ? t("notSown") : t("day", { count: age })}</span>
-                      </span>
-                      <ChevronRight className="flip" size={22} aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <ul className="plain-list">
+            {fields.map((field) => (
+              <FieldRow key={field.id} field={field} />
+            ))}
+          </ul>
+          <div className="actions">
             {addLink}
+            <Link className="button button-soft" to="/survey">
+              {t("survey")}
+            </Link>
           </div>
-          <LazyFieldMap
-            key={fields.length}
-            label={t("map.view")}
-            fields={shapes}
-            start={shapes[0].corners[0]}
-            onSelect={(id) => navigate(`/my-farm/${id}`)}
-          />
+          <FarmMap key={fields.length} fields={fields} />
         </div>
       )}
     </PageShell>

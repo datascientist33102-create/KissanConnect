@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMe } from "../../app/useMe";
-import { Button, Card, ErrorNotice, Field, Notice, PageShell, Skeleton, TextField } from "../../components/ui";
+import { Button, ErrorNotice, Field, Notice, PageShell, Skeleton, TextField } from "../../components/ui";
 import {
   cornersOf,
   CROPS,
@@ -15,6 +15,7 @@ import BoundaryEditor from "../../features/map/BoundaryEditor";
 import { toRing, type Corner } from "../../features/map/geometry";
 import { savedDistrict, useDistricts } from "../../lib/district";
 import NotFound from "../NotFound/NotFound";
+import "./FieldEdit.css";
 
 function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
   const { t } = useTranslation(["farm", "common"]);
@@ -23,7 +24,7 @@ function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
   const season = field && currentSeason(field);
   const [corners, setCorners] = useState<Corner[]>(field ? cornersOf(field) : []);
   const [incomplete, setIncomplete] = useState(false);
-  const back = field ? `/my-farm/${field.id}` : "/my-farm";
+  const back = field ? `/farm/${field.id}` : "/farm";
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,50 +38,47 @@ function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
     };
     change.mutate(
       field ? { path: `/${field.id}`, method: "PATCH", body } : { path: "", method: "POST", body },
-      { onSuccess: (saved) => navigate(`/my-farm/${saved!.id}`, { replace: true }) },
+      { onSuccess: (saved) => navigate(`/farm/${saved!.id}`, { replace: true }) },
     );
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="field-form" onSubmit={submit}>
       <BoundaryEditor corners={corners} onChange={setCorners} start={start} />
-      <Card className="form">
-        <div className="form-grid">
-          <TextField
-            label={t("form.name")}
-            hint={t("form.nameHint")}
-            name="name"
-            dir="auto"
-            required
-            maxLength={100}
-            defaultValue={field?.name}
-          />
-          <Field label={t("form.crop")}>
-            {(id) => (
-              <select id={id} name="crop" defaultValue={season?.crop ?? "wheat"}>
-                {CROPS.map((crop) => (
-                  <option key={crop} value={crop}>
-                    {t(`common:crops.${crop}`)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <TextField
-            label={t("form.sowing")}
-            hint={t("form.sowingHint")}
-            name="sowingDate"
-            type="date"
-            min="2017-01-01"
-            defaultValue={season?.sowingDate ?? ""}
-          />
-        </div>
+      <div className="form">
+        <TextField
+          label={t("form.name")}
+          hint={t("form.nameHint")}
+          name="name"
+          dir="auto"
+          required
+          maxLength={100}
+          defaultValue={field?.name}
+        />
+        <Field label={t("form.crop")}>
+          {(id) => (
+            <select id={id} name="crop" defaultValue={season?.crop ?? "wheat"}>
+              {CROPS.map((crop) => (
+                <option key={crop} value={crop}>
+                  {t(`common:crops.${crop}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <TextField
+          label={t("form.sowing")}
+          hint={t("form.sowingHint")}
+          name="sowingDate"
+          type="date"
+          min="2017-01-01"
+          defaultValue={season?.sowingDate ?? ""}
+        />
         <Field label={t("form.notes")}>
           {(id) => (
             <textarea id={id} name="notes" dir="auto" rows={3} maxLength={500} defaultValue={field?.notes ?? ""} />
           )}
         </Field>
-        <p className="source">{t("form.private")}</p>
         {incomplete && corners.length < 3 && <Notice kind="error">{t("form.needCorners")}</Notice>}
         {change.isError && <ErrorNotice error={change.error} />}
         <div className="actions">
@@ -91,7 +89,8 @@ function FieldForm({ field, start }: { field?: SavedField; start: Corner }) {
             {t("form.cancel")}
           </Button>
         </div>
-      </Card>
+        <p className="source">{t("form.private")}</p>
+      </div>
     </form>
   );
 }
@@ -101,14 +100,14 @@ export default function FieldEdit() {
   const { id } = useParams();
   const fields = useFields();
   const me = useMe();
-  const { list } = useDistricts();
+  const { list, error: noDistricts } = useDistricts();
   const field = fields.data?.find((item) => item.id === id);
   if (id && fields.data && !field) return <NotFound />;
 
   // Open the map near the farmer's district.
   const wanted = me.data?.profile.district || savedDistrict();
   const place = list.find((item) => item.id === wanted) ?? list.find((item) => item.id === "lahore");
-  const waiting = id ? !field && !fields.isError : !place || me.isPending;
+  const waiting = id ? !field && !fields.isError : me.isPending || (!place && !noDistricts);
 
   return (
     <PageShell title={t(id ? "form.editTitle" : "form.newTitle")} intro={t("form.intro")}>

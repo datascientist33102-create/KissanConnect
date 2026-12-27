@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Suspense, useEffect, useRef, type ComponentType } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { useMe } from "../../app/useMe";
@@ -61,7 +61,7 @@ function Panel({ panel, tabs, name }: Props & { name: string | null }) {
   const current = tabs.find(({ id }) => id === tab);
   const title = current && `${current.label} | ${t("brand")}`;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (title) document.title = title;
   }, [title]);
 

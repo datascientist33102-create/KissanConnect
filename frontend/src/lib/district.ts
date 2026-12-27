@@ -2,7 +2,25 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "./api";
 
-export type District = { id: string; en: string; ur: string; lat: number; lon: number };
+/** In the order of the lists on the pages. */
+export const PROVINCES = [
+  "punjab",
+  "sindh",
+  "khyber-pakhtunkhwa",
+  "balochistan",
+  "gilgit-baltistan",
+  "azad-kashmir",
+  "islamabad",
+] as const;
+export type SupportLevel = "basic" | "preview" | "full";
+export type District = {
+  id: string;
+  name: { en: string; ur: string };
+  province: (typeof PROVINCES)[number];
+  supportLevel: SupportLevel;
+  lat: number;
+  lon: number;
+};
 export type ForecastDay = {
   date: string;
   minC: number | null;
@@ -29,13 +47,18 @@ export function useDistricts() {
   const query = useQuery({
     queryKey: ["districts"],
     staleTime: Infinity,
-    queryFn: () => api<{ districts: District[] }>("/v1/weather/districts"),
+    queryFn: () => api<{ districts: District[] }>("/v1/districts"),
   });
   const language = i18n.language === "ur" ? "ur" : "en";
   const list = (query.data?.districts ?? [])
-    .map((district) => ({ id: district.id, name: district[language], lat: district.lat, lon: district.lon }))
+    .map((district) => ({ ...district, name: district.name[language] }))
     .sort((a, b) => a.name.localeCompare(b.name, language));
-  return { list, nameOf: (id: string) => list.find((item) => item.id === id)?.name ?? "" };
+  return {
+    list,
+    nameOf: (id: string) => list.find((item) => item.id === id)?.name ?? "",
+    error: query.error,
+    retry: () => void query.refetch(),
+  };
 }
 
 export function useForecast(place: Place) {

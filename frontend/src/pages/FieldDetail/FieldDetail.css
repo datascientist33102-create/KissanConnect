@@ -1,13 +1,11 @@
-.field-detail { display: grid; gap: 1.5rem; }
-.field-detail h2 { font-size: var(--text-l); }
-.field-detail-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 1.5rem; }
-.season-now strong { display: block; font: 750 1.6rem/1.5 var(--font-display); }
-.season-now span { display: block; color: var(--muted); }
-.field-detail summary { min-height: 44px; padding-block: 0.4rem; color: var(--green-900); font-weight: 650; cursor: pointer; }
-.field-detail details[open] > form { margin-block-start: 0.75rem; }
-.field-facts { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 0; padding-block: 1.25rem; border-block: 1px solid var(--line); }
-.field-facts dt { color: var(--muted); font-size: var(--text-s); }
-.field-facts dd { margin: 0; font-weight: 600; }
-@media (max-width: 860px) { .field-detail-columns { grid-template-columns: minmax(0, 1fr); } }
-.field-section { display: grid; gap: 1rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--line); }
-.report-card { max-inline-size: 40rem; }
+.field-head { padding-block-start: clamp(1.625rem, 4vw, 2.875rem); overflow-wrap: anywhere; }
+.field-head > a { display: inline-flex; align-items: center; min-height: 44px; }
+.field-head .page-heading { margin-block-end: 0.75rem; }
+.field-level { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+.field-detail summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--leaf); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.field-detail details[open] > form { margin-block: 0.5rem 1rem; }
+.field-detail .card .actions { margin-block-start: 1rem; }
+.field-detail .lead-text { margin-block: 0.5rem; }
+.field-detail .alert-list { margin-block-start: 1rem; }
+.field-place { display: grid; gap: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.past-season { margin-block-end: 0.75rem; }

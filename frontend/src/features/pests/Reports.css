@@ -1,0 +1,5 @@
+.photo-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; overflow-wrap: anywhere; }
+.photo-choice:focus-within .button { outline: 3px solid var(--sun); outline-offset: 3px; }
+.reports { margin-block-start: 1.5rem; overflow-wrap: anywhere; }
+.reports .plain-list { margin-block-start: 0.75rem; }
+.report-meta { color: var(--soft); font-size: var(--text-s); }

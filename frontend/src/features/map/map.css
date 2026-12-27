@@ -1,13 +1,18 @@
 .field-map { display: grid; gap: 0.6rem; min-width: 0; }
 .map-frame { position: relative; }
-.map-canvas { width: 100%; height: clamp(320px, 55vh, 520px); border-radius: var(--radius); overflow: hidden; background: #dfe7d8; font-family: "DM Sans Variable", sans-serif; }
+.map-canvas { width: 100%; height: clamp(320px, 55vh, 520px); border-radius: var(--radius); overflow: hidden; background: #dfe7d8; font-family: var(--font-body); }
 .map-canvas .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 .map-canvas .maplibregl-ctrl-attrib { font-size: 12px; }
 .map-switch { display: inline-flex; justify-self: start; border: 1px solid #a9b8a6; border-radius: 8px; overflow: hidden; }
 .map-switch button { min-height: 44px; padding-inline: 1rem; border: 0; background: var(--paper); }
 .map-switch button[aria-pressed="true"] { background: var(--green-900); color: #fff; }
-.map-corner { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50%; background: var(--green-900); background-clip: padding-box; color: #fff; font: 700 1rem/1 "Manrope Variable", sans-serif; cursor: grab; box-shadow: 0 2px 8px rgb(0 0 0 / 40%); }
+.map-corner { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50%; background: var(--green-900); background-clip: padding-box; color: #fff; font: 700 1rem/1 var(--font-body); cursor: grab; box-shadow: 0 2px 8px rgb(0 0 0 / 40%); }
 .map-crosshair { position: absolute; inset: 50% auto auto 50%; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #0f2e21, inset 0 0 0 1px #0f2e21; pointer-events: none; }
 .draw-tools { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-block: 0.75rem; }
 .draw-tools .button { min-height: 44px; padding-inline: 0.9rem; }
 .draw-status { font-weight: 650; }
+.boundary-editor, .typed-corners { display: grid; gap: 0.75rem; min-width: 0; }
+.boundary-editor .draw-tools { margin-block: 0; }
+.typed-corners > p { max-width: 38em; color: var(--soft); }
+.typed-corners .plain-list { margin-block-start: 0; }
+.typed-corners .plain-list > li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-block: 0.375rem; }

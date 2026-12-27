@@ -10,7 +10,7 @@
   "form": {
     "newTitle": "Add a field",
     "editTitle": "Edit field",
-    "intro": "Mark the corners in order around the field. You can do it on the map or by walking.",
+    "intro": "Mark the corners in order on the picture, walk around the field, or type coordinates. Only you can see your field.",
     "name": "Field name",
     "nameHint": "For example: North plot",
     "crop": "Crop",
@@ -19,7 +19,7 @@
     "notes": "Notes",
     "save": "Save field",
     "cancel": "Cancel",
-    "needCorners": "Mark at least three corners on the map.",
+    "needCorners": "Mark at least three corners of the field.",
     "private": "The outline is private. You can delete it at any time."
   },
   "map": {
@@ -37,10 +37,10 @@
     "corners_other": "{{count}} corners",
     "area": "About {{value}} acres",
     "locating": "Finding your position",
-    "noLocation": "Your position is not available. Tap the map instead.",
+    "noLocation": "Your position is not available. Tap the map or type coordinates instead.",
     "accuracy": "Corner added. The phone's error here is about {{value}} metres.",
     "poor": "Your position is off by about {{value}} metres, which is too much. Wait for a better signal.",
-    "failed": "The map could not load. Check your internet.",
+    "failed": "The map could not load. You can still type coordinates or walk around the field.",
     "ctrl": "Hold Ctrl and scroll to zoom",
     "touch": "Use two fingers to move the map"
   },
@@ -60,18 +60,19 @@
     "noEstimate": "No profit estimate saved for this season.",
     "sownOn": "Sown on {{date}}",
     "ended": "Ended on {{date}}",
-    "district": "District",
-    "area": "Area",
     "notes": "Notes",
     "ask": "Ask the advisor",
     "addPast": "Add an earlier season",
     "addPastHint": "With last year's dates for the same crop, we can tell what is normal for this field.",
     "harvested": "Harvest date",
     "savePast": "Save season",
-    "pastSaved": "Season saved. Its images are fetched in the background."
+    "pastSaved": "Season saved. Its images are fetched in the background.",
+    "seasons": "Season and history",
+    "comma": ", ",
+    "place": "Where it is"
   },
   "health": {
-    "title": "Crop condition from space",
+    "title": "Growth from space",
     "waiting": "We are fetching satellite images of this field. The first ones usually take a few minutes; you can leave this page.",
     "noImages": "No satellite image has been taken of this field since sowing. They arrive about every five days.",
     "badge": {
@@ -98,7 +99,6 @@
       "image": "Clear satellite image",
       "normal": "Normal range for this field"
     },
-    "pictures": "Before and now",
     "compare": "Compare with",
     "cloud": "{{value}}% cloud in the whole scene",
     "alt": {
@@ -115,8 +115,29 @@
       "clear": "Field visible",
       "ndvi": "Greenness (NDVI)",
       "ndre": "Leaf colour (NDRE)",
-      "ndmi": "Leaf water (NDMI)"
+      "ndmi": "Leaf water (NDMI)",
+      "cloud": "Cloud in the scene"
     },
-    "limits": "One pixel is 10 metres wide, so satellites show stress but never its cause."
+    "limits": "One pixel is 10 metres wide, so satellites show stress but never its cause.",
+    "slider": "Compare {{from}} with {{to}}",
+    "greenMaps": "Greenness on the same days",
+    "growth": "Greenness went from {{first}} on {{from}} to {{last}} on {{to}}."
+  },
+  "open": "Open field",
+  "survey": "Request a survey",
+  "showMap": "Show my fields on a map",
+  "typed": {
+    "ways": "How to mark the field",
+    "way": {
+      "draw": "Draw on the picture",
+      "type": "Type coordinates"
+    },
+    "tap": "Tap the corners of your field, one after another.",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "example": "Example: 30.66 and 73.10. In Google Maps, press and hold on a corner to see its numbers. You can also paste both numbers into the first box.",
+    "add": "Add this corner",
+    "remove": "Remove corner {{number}}",
+    "wrong": "This point is not in Pakistan. Latitude is between 23.5 and 37.1, longitude between 60.8 and 77.9."
   }
 }

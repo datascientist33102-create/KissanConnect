@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ApiError } from "../lib/api";
@@ -26,7 +26,8 @@ const queryClient = new QueryClient({
 function Titled({ title, component: Component }: Pick<(typeof pages)[number], "title" | "component">) {
   const { t } = useTranslation();
   const name = title && t(`titles.${title}`);
-  useEffect(() => {
+  // Together with the page itself, so the page never shows under the title of the last one.
+  useLayoutEffect(() => {
     if (!name) return;
     document.title = title === "home" ? `${t("brand")} | ${name}` : `${name} | ${t("brand")}`;
   }, [name, t, title]);

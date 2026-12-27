@@ -7,7 +7,7 @@ import { NavigationRoute, registerRoute } from "workbox-routing";
 
 declare const self: ServiceWorkerGlobalScope;
 
-const PUBLIC_DATA = /^\/api\/v1\/(weather|mandi|schemes|pest\/(catalog|risk-map))(\/|$)/;
+const PUBLIC_DATA = /^\/api\/v1\/(weather|districts|mandi|schemes|outlook|official-alerts|pest\/(catalog|risk-map))(\/|$)/;
 const DATA_CACHE = "public-data-1";
 const MAX_SAVED = 60;
 const SLOW_AFTER = 8000;

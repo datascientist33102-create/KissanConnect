@@ -121,7 +121,7 @@ test("an unknown address shows the friendly page with a router link", async () =
   open("/nothing-here");
   expect(await screen.findByText("There is nothing planted here")).toBeVisible();
   await act(() => userEvent.click(screen.getByRole("link", { name: "Go to the home page" })));
-  expect(await screen.findByRole("heading", { level: 1, name: /Know your farm/ })).toBeVisible();
+  expect(await screen.findByRole("heading", { level: 1, name: /Know what your field/ })).toBeVisible();
 });
 
 test("the calculator shows a loss as a loss", async () => {

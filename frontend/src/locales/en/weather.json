@@ -23,7 +23,9 @@
     "heat": "{{day}}: up to {{value}}°C. Crops may need water sooner. Rest in the shade at midday.",
     "rain": "{{day}}: about {{value}} mm of rain is forecast. Check drainage and think about delaying irrigation.",
     "wind": "{{day}}: wind up to {{value}} km/h. Tall crops may lodge after irrigation.",
-    "dry": "No meaningful rain is forecast this week. Plan irrigation from your soil."
+    "dry": "No meaningful rain is forecast this week. Plan irrigation from your soil.",
+    "none": "Nothing unusual is forecast this week.",
+    "missing": "Some figures of this forecast are missing, so we cannot say if the week is calm."
   },
   "source": "Source: <a>{{name}}</a> (CC BY 4.0), updated {{time}}. A forecast is an estimate.",
   "sky": {
@@ -34,5 +36,7 @@
     "storm": "Thunderstorm",
     "snow": "Snow",
     "unknown": "Not reported"
-  }
+  },
+  "choose": "Choose a district",
+  "empty": "No forecast has arrived for this place yet."
 }

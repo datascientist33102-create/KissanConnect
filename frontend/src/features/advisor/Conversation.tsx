@@ -1,7 +1,6 @@
-import { SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorNotice } from "../../components/ui";
+import { Button, ErrorNotice } from "../../components/ui";
 import GuestCheck from "./GuestCheck";
 import ListenButton from "./ListenButton";
 import { canListen, type SpokenLanguage } from "./speech";
@@ -20,9 +19,9 @@ export function AnswerText({ text }: { text: string }) {
 
 const MAX_QUESTION = 2000;
 
-type Props = { compact?: boolean; chat: AdvisorChat; fieldId?: string };
+type Props = { chat: AdvisorChat; fieldId?: string };
 
-export default function Conversation({ compact = false, chat, fieldId }: Props) {
+export default function Conversation({ chat, fieldId }: Props) {
   const { t, i18n } = useTranslation("advisor");
   const { messages, loading, error, blocked } = chat;
   const [question, setQuestion] = useState("");
@@ -83,23 +82,23 @@ export default function Conversation({ compact = false, chat, fieldId }: Props) 
   }
 
   return (
-    <div className={compact ? "chat is-compact" : "chat"}>
+    <div className="chat">
       <div className="chat-messages" ref={list} role="log" aria-live="polite" tabIndex={0} aria-label={t("title")}>
         {messages.length === 0 && !loading && (
           <div className="chat-empty">
             <h2>{t("emptyTitle")}</h2>
             <p>{t("emptyBody")}</p>
             {["rust", "water", "scout"].map((name) => (
-              <button
+              <Button
                 key={name}
-                type="button"
+                look="soft"
                 onClick={() => {
                   edit(t(`suggest.${name}`));
                   input.current?.focus();
                 }}
               >
                 {t(`suggest.${name}`)}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -120,12 +119,7 @@ export default function Conversation({ compact = false, chat, fieldId }: Props) 
           </article>
         ))}
         {loading && (
-          <p className="chat-thinking">
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-            {t("thinking")}
-          </p>
+          <p className="lead-text">{t("thinking")}</p>
         )}
         {error !== null && <ErrorNotice error={error} />}
       </div>
@@ -137,7 +131,7 @@ export default function Conversation({ compact = false, chat, fieldId }: Props) 
         <textarea
           ref={input}
           dir="auto"
-          rows={compact && voice.phase === "idle" ? 1 : 2}
+          rows={voice.phase === "idle" ? 1 : 2}
           maxLength={MAX_QUESTION}
           value={question}
           readOnly={loading || isListening}
@@ -152,9 +146,9 @@ export default function Conversation({ compact = false, chat, fieldId }: Props) 
             }
           }}
         />
-        <button className="chat-send" type="submit" aria-label={t("send")} disabled={loading || blocked || isListening || !question.trim()}>
-          <SendHorizontal size={22} aria-hidden="true" />
-        </button>
+        <Button type="submit" disabled={loading || blocked || isListening || !question.trim()}>
+          {t("send")}
+        </Button>
       </form>
       <p className="chat-disclaimer">{t("disclaimer")}</p>
     </div>

@@ -1,8 +1,19 @@
-import { ArrowLeft, MessageCircle, Pencil } from "lucide-react";
 import { useMemo, useRef, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Button, Card, ErrorNotice, Field, PageShell, Skeleton, TextField } from "../../components/ui";
+import {
+  Button,
+  Card,
+  ErrorNotice,
+  Field,
+  PageHeader,
+  PageShell,
+  Section,
+  Skeleton,
+  TextField,
+} from "../../components/ui";
+import AlertCard from "../../features/alerts/AlertCard";
+import { useAlerts } from "../../features/alerts/useAlerts";
 import { estimateProfit } from "../../features/calculator/estimate";
 import {
   cornersOf,
@@ -14,12 +25,18 @@ import {
   type Field as SavedField,
 } from "../../features/fields/useFields";
 import FieldHealth from "../../features/fields/FieldHealth";
-import FieldPests from "../../features/pests/FieldPests";
 import LazyFieldMap from "../../features/map/LazyFieldMap";
+import FieldRisk from "../../features/pests/FieldRisk";
+import { ReportForm, ReportList } from "../../features/pests/Reports";
+import RiskLevel from "../../features/pests/RiskLevel";
+import { useLanguage } from "../../features/pests/usePests";
+import { useFieldRisk } from "../../features/pests/useOutlook";
 import { useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
 import NotFound from "../NotFound/NotFound";
 import "./FieldDetail.css";
+
+const SHOWN_ALERTS = 3;
 
 function CropSelect({ id }: { id: string }) {
   const { t } = useTranslation("common");
@@ -66,13 +83,12 @@ function PastSeasonForm({ fieldId }: { fieldId: string }) {
   );
 }
 
-function SeasonCard({ field }: { field: SavedField }) {
-  const { t } = useTranslation(["farm", "common", "calculator"]);
+function Seasons({ field }: { field: SavedField }) {
+  const { t } = useTranslation(["farm", "common"]);
   const format = useFormat();
   const change = useChangeField();
   const season = currentSeason(field);
   const age = cropAge(season.sowingDate);
-  const result = season.estimate && estimateProfit(season.estimate);
   const past = field.seasons.filter((item) => item.endedOn);
 
   function startSeason(event: FormEvent<HTMLFormElement>) {
@@ -92,55 +108,81 @@ function SeasonCard({ field }: { field: SavedField }) {
   }
 
   return (
-    <Card className="form">
-      <h2>{t("detail.season")}</h2>
-      <p className="season-now">
-        <strong>{t(`common:crops.${season.crop}`)}</strong>
-        <span>{age === null ? t("notSown") : t("day", { count: age })}</span>
-        {season.sowingDate && <span>{t("detail.sownOn", { date: format.date(season.sowingDate) })}</span>}
-      </p>
-      <p>
-        {result ? (
-          <>
-            {t("detail.estimate")}: {t(`calculator:${result.net < 0 ? "loss" : "profit"}`)}{" "}
-            <strong>{format.rupees(Math.abs(result.net))}</strong>
-          </>
-        ) : (
-          t("detail.noEstimate")
-        )}{" "}
-        <Link to={`/calculator?field=${field.id}`}>{t("detail.openCalculator")}</Link>
-      </p>
-      <details>
-        <summary>{t("detail.newSeason")}</summary>
-        <form className="form" onSubmit={startSeason}>
-          <p>{t("detail.newSeasonHint")}</p>
-          <div className="form-grid">
-            <Field label={t("form.crop")}>
-              {(id) => <CropSelect id={id} />}
-            </Field>
-            <TextField label={t("form.sowing")} name="sowingDate" type="date" min="2017-01-01" />
-          </div>
-          {change.isError && <ErrorNotice error={change.error} />}
-          <Button type="submit" look="soft" busy={change.isPending}>
-            {t("detail.start")}
-          </Button>
-        </form>
-      </details>
-      <details>
-        <summary>{t("detail.history")}</summary>
-        {past.length > 0 && (
-          <ul>
+    <div>
+      <h2>{t("detail.seasons")}</h2>
+      <ul className="plain-list">
+        <li>
+          <h3>{t("detail.season")}</h3>
+          <p>
+            {t(`common:crops.${season.crop}`)}, {age === null ? t("notSown") : t("day", { count: age })}
+          </p>
+          {season.sowingDate && <p>{t("detail.sownOn", { date: format.date(season.sowingDate) })}</p>}
+          <details>
+            <summary>{t("detail.newSeason")}</summary>
+            <form className="form" onSubmit={startSeason}>
+              <p>{t("detail.newSeasonHint")}</p>
+              <div className="form-grid">
+                <Field label={t("form.crop")}>{(id) => <CropSelect id={id} />}</Field>
+                <TextField label={t("form.sowing")} name="sowingDate" type="date" min="2017-01-01" />
+              </div>
+              {change.isError && <ErrorNotice error={change.error} />}
+              <Button type="submit" look="soft" busy={change.isPending}>
+                {t("detail.start")}
+              </Button>
+            </form>
+          </details>
+        </li>
+        <li>
+          <details open={past.length > 0}>
+            <summary>{t("detail.history")}</summary>
             {past.map((item) => (
-              <li key={item.id}>
-                {t(`common:crops.${item.crop}`)}
-                {item.sowingDate && `, ${t("detail.sownOn", { date: format.date(item.sowingDate) })}`}
-                {`, ${t("detail.ended", { date: format.date(item.endedOn!) })}`}
-              </li>
+              <div key={item.id} className="past-season">
+                <h3>{t(`common:crops.${item.crop}`)}</h3>
+                {item.sowingDate && <p>{t("detail.sownOn", { date: format.date(item.sowingDate) })}</p>}
+                <p>{t("detail.ended", { date: format.date(item.endedOn!) })}</p>
+              </div>
             ))}
-          </ul>
-        )}
-        <PastSeasonForm fieldId={field.id} />
-      </details>
+            <PastSeasonForm fieldId={field.id} />
+          </details>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+function EstimateCard({ field }: { field: SavedField }) {
+  const { t } = useTranslation(["farm", "calculator", "alerts"]);
+  const format = useFormat();
+  const { estimate } = currentSeason(field);
+  const result = estimate && estimateProfit(estimate);
+  return (
+    <Card>
+      <h2>{t("detail.estimate")}</h2>
+      {result ? (
+        <p>
+          {t(`calculator:${result.net < 0 ? "loss" : "profit"}`)}{" "}
+          <strong>{format.rupees(Math.abs(result.net))}</strong>
+        </p>
+      ) : (
+        <p className="lead-text">{t("detail.noEstimate")}</p>
+      )}
+      <div className="actions">
+        <Link className="button button-primary" to={`/calculator?field=${field.id}`}>
+          {t("detail.openCalculator")}
+        </Link>
+        <Link className="button button-soft" to={`/advisor?field=${field.id}`}>
+          {t("detail.ask")}
+        </Link>
+        <a className="button button-soft" href="#report">
+          {t("alerts:report.title")}
+        </a>
+      </div>
+      <div className="actions">
+        <Link className="button button-soft" to={`/farm/${field.id}/edit`}>
+          {t("detail.edit")}
+        </Link>
+        <DeleteField field={field} />
+      </div>
     </Card>
   );
 }
@@ -152,7 +194,7 @@ function DeleteField({ field }: { field: SavedField }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <Button look="soft" onClick={() => dialog.current?.showModal()}>
+      <Button look="danger" onClick={() => dialog.current?.showModal()}>
         {t("detail.delete")}
       </Button>
       <dialog ref={dialog} className="confirm-dialog" aria-labelledby="delete-title">
@@ -167,7 +209,7 @@ function DeleteField({ field }: { field: SavedField }) {
               onClick={() =>
                 change.mutate(
                   { path: `/${field.id}`, method: "DELETE" },
-                  { onSuccess: () => navigate("/my-farm", { replace: true }) },
+                  { onSuccess: () => navigate("/farm", { replace: true }) },
                 )
               }
             >
@@ -183,52 +225,96 @@ function DeleteField({ field }: { field: SavedField }) {
   );
 }
 
-function FieldView({ field }: { field: SavedField }) {
-  const { t } = useTranslation("farm");
+/** The name of the field, its level and the one thing to do now. */
+function FieldHeader({ field }: { field: SavedField }) {
+  const { t } = useTranslation(["farm", "common", "alerts"]);
   const format = useFormat();
   const { nameOf } = useDistricts();
-  const shapes = useMemo(
-    () => [{ id: field.id, name: field.name, corners: cornersOf(field) }],
-    [field],
+  const { risk } = useFieldRisk(field);
+  const language = useLanguage();
+  const season = currentSeason(field);
+  const peak = risk?.peak;
+  // The marks keep an English name in one piece inside an Urdu sentence, and the other way round.
+  const name = `\u2068${field.name}\u2069`;
+  const today = cropAge(peak?.day.date ?? null) === 0;
+  const title = peak
+    ? t(`alerts:now.${peak.level}`, { name, day: today ? t("alerts:now.today") : t("alerts:now.on", { day: format.weekday(peak.day.date) }) })
+    : name;
+  const facts = [
+    t(`common:crops.${season.crop}`),
+    t("acres", { value: format.number(field.acres, 1) }),
+    season.sowingDate ? t("detail.sownOn", { date: format.date(season.sowingDate) }) : t("notSown"),
+    nameOf(field.districtId),
+  ];
+  return (
+    <div className="wrap field-head">
+      <Link to="/farm">{t("detail.back")}</Link>
+      <PageHeader title={title} intro={facts.filter(Boolean).join(t("detail.comma"))} />
+      {risk && (
+        <p className="field-level">
+          <RiskLevel level={peak?.level} />
+          {peak && t("alerts:now.pest", { pest: peak.pest.name[language] })}
+        </p>
+      )}
+    </div>
   );
+}
+
+function FieldAlerts({ fieldId }: { fieldId: string }) {
+  const { t } = useTranslation("alerts");
+  const alerts = useAlerts().data?.filter((alert) => alert.field.id === fieldId) ?? [];
+  if (!alerts.length) return null;
+  return (
+    <div>
+      <h2>{t("fieldAlerts")}</h2>
+      <div className="alert-list">
+        {alerts.slice(0, SHOWN_ALERTS).map((alert) => (
+          <AlertCard key={alert.id} alert={alert} linkField={false} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FieldView({ field }: { field: SavedField }) {
+  const { t } = useTranslation(["farm", "alerts"]);
+  const shapes = useMemo(() => [{ id: field.id, name: field.name, corners: cornersOf(field) }], [field]);
   return (
     <div className="field-detail">
-      <div className="actions">
-        <Link className="button button-soft" to="/my-farm">
-          <ArrowLeft className="flip" size={18} aria-hidden="true" /> {t("detail.back")}
-        </Link>
-        <Link className="button button-soft" to={`/my-farm/${field.id}/edit`}>
-          <Pencil size={18} aria-hidden="true" /> {t("detail.edit")}
-        </Link>
-        <Link className="button button-soft" to={`/advisor?field=${field.id}`}>
-          <MessageCircle size={18} aria-hidden="true" /> {t("detail.ask")}
-        </Link>
-      </div>
-      <div className="field-detail-columns">
-        <SeasonCard field={field} />
-        <LazyFieldMap label={t("map.view")} fields={shapes} start={shapes[0].corners[0]} />
-      </div>
+      <FieldHeader field={field} />
+      <FieldRisk field={field} />
       <FieldHealth fieldId={field.id} />
-      <FieldPests fieldId={field.id} sown={Boolean(currentSeason(field).sowingDate)} />
-      <dl className="field-facts">
-        <div>
-          <dt>{t("detail.area")}</dt>
-          <dd>{t("acres", { value: format.number(field.acres, 1) })}</dd>
+      <Section>
+        <div className="columns">
+          <Seasons field={field} />
+          <EstimateCard field={field} />
         </div>
-        <div>
-          <dt>{t("detail.district")}</dt>
-          <dd>{nameOf(field.districtId)}</dd>
-        </div>
-        {field.notes && (
+      </Section>
+      <Section quiet id="report" aria-labelledby="report-title">
+        <div className="columns">
           <div>
-            <dt>{t("detail.notes")}</dt>
-            <dd dir="auto">{field.notes}</dd>
+            <h2 id="report-title">{t("alerts:report.title")}</h2>
+            <p className="lead-text">{t("alerts:report.intro")}</p>
+            <ReportForm fields={shapes} />
           </div>
-        )}
-      </dl>
-      <div>
-        <DeleteField field={field} />
-      </div>
+          <ReportList fields={shapes} />
+        </div>
+      </Section>
+      <Section>
+        <div className="columns">
+          <FieldAlerts fieldId={field.id} />
+          <div className="field-place">
+            {field.notes && (
+              <div>
+                <h2>{t("detail.notes")}</h2>
+                <p dir="auto">{field.notes}</p>
+              </div>
+            )}
+            <h2>{t("detail.place")}</h2>
+            <LazyFieldMap label={t("map.view")} fields={shapes} start={shapes[0].corners[0]} />
+          </div>
+        </div>
+      </Section>
     </div>
   );
 }
@@ -239,11 +325,11 @@ export default function FieldDetail() {
   const fields = useFields();
   const field = fields.data?.find((item) => item.id === id);
   if (fields.data && !field) return <NotFound />;
+  if (field) return <FieldView key={field.id} field={field} />;
   return (
-    <PageShell title={field?.name ?? t("title")}>
+    <PageShell title={t("title")}>
       {fields.isPending && <Skeleton lines={7} />}
       {fields.isError && <ErrorNotice error={fields.error} onRetry={() => fields.refetch()} />}
-      {field && <FieldView field={field} />}
     </PageShell>
   );
 }

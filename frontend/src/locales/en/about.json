@@ -1,22 +1,35 @@
 {
   "title": "About Kissan Connect",
-  "intro": "A set of farm tools for Punjab that says plainly what it knows and what it does not.",
+  "intro": "Farm tools for Pakistan that say plainly what they know and what they do not.",
   "now": {
     "title": "What works today",
-    "body": "Weather for every district, a profit calculator, and a farm advisor in Urdu and English. Mandi prices appear when the official source is reachable."
+    "body": "Weather for every district, crop health of your own field from space, a profit calculator, and a farm advisor in Urdu and English. The wheat pest risk is a preview. Mandi prices appear when the official source is reachable."
   },
   "next": {
     "title": "What we are building",
-    "body": "Crop health for your own field from Sentinel-2 satellite images, and early warnings for wheat rust and aphids. These are not ready yet."
+    "body": "A daily risk outlook for each district, field surveys, and pink bollworm alerts for cotton."
   },
   "limits": {
     "title": "What we will not do",
     "body": "We do not diagnose a disease for certain, name pesticides or doses, or promise a yield or a price."
   },
+  "coverage": {
+    "title": "What works where",
+    "body": "We cover {{total}} districts in all provinces of Pakistan. They do not all have the same data.",
+    "full": "Full, {{value}} districts: weather, crop health from space, and pest risk with official reports and checked rules.",
+    "preview": "Preview, {{value}} districts: weather, crop health from space, and a wheat pest risk whose rules no expert has approved yet.",
+    "basic": "Basic, {{value}} districts: weather and crop health from space. No pest risk, because we have no crop calendar for them."
+  },
   "sources": {
     "title": "Where the data comes from",
-    "weather": "Weather: Open-Meteo (CC BY 4.0)",
-    "mandi": "Mandi prices: AMIS, Punjab Agriculture Department",
-    "ai": "Advisor: approved AI models through OpenRouter and Anthropic"
+    "weather": "Weather: Open-Meteo (CC BY 4.0).",
+    "satellite": "Satellite pictures: contains modified Copernicus Sentinel data.",
+    "districts": "District borders: UN OCHA (CC BY 3.0 IGO), simplified by us.",
+    "towns": "Main town of each district: GeoNames (CC BY 4.0).",
+    "calendars": "Crop calendars: FAO, and the agriculture departments of Punjab and Sindh. No crop expert has checked them for us yet.",
+    "mandi": "Mandi prices: AMIS, Punjab Agriculture Department.",
+    "maps": "Maps: OpenStreetMap contributors through OpenFreeMap, and EOxCloudless 2016 by EOX (CC BY 4.0).",
+    "ai": "Advisor: approved AI models through OpenRouter and Anthropic.",
+    "photos": "Photos: WordPress Photos, StockSnap and rawpixel (CC0). They show real crops, not a customer’s farm."
   }
 }

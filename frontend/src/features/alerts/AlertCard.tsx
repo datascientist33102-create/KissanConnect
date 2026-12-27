@@ -1,11 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ErrorNotice, LevelTag } from "../../components/ui";
+import { Button, ErrorNotice, LevelChip } from "../../components/ui";
 import { useFormat } from "../../lib/format";
-import { useFeedback, type Alert, type Answer } from "./useAlerts";
+import { PEST_CATEGORIES, useFeedback, type Alert, type Answer } from "./useAlerts";
 import "./alerts.css";
-
-const PEST_CATEGORIES = ["pest_forecast", "disease_forecast", "nearby_outbreak"];
 
 export default function AlertCard({ alert, linkField = true }: { alert: Alert; linkField?: boolean }) {
   const { t } = useTranslation("alerts");
@@ -14,22 +12,22 @@ export default function AlertCard({ alert, linkField = true }: { alert: Alert; l
   const answers: Answer[] = ["helpful", "not_accurate"];
   if (PEST_CATEGORIES.includes(alert.category)) answers.push("found_pest");
   return (
-    <article className={`alert-card alert-${alert.level}`}>
+    <article className="alert-card">
       <header>
-        <LevelTag level={alert.level} />
-        <span className="alert-meta">
-          {linkField && (
-            <>
-              <Link to={`/my-farm/${alert.field.id}`} dir="auto">
-                {alert.field.name}
-              </Link>{" "}
-              ·{" "}
-            </>
-          )}
-          {format.date(alert.createdAt)}
-        </span>
+        <h3>{alert.text.title}</h3>
+        <LevelChip level={alert.level} />
       </header>
-      <h3>{alert.text.title}</h3>
+      <p className="alert-meta">
+        {linkField && (
+          <>
+            <Link to={`/farm/${alert.field.id}`} dir="auto">
+              {alert.field.name}
+            </Link>
+            ,{" "}
+          </>
+        )}
+        {format.date(alert.createdAt)}
+      </p>
       <p>{alert.text.body}</p>
       <ul>
         {alert.text.steps.map((step) => (
@@ -39,21 +37,21 @@ export default function AlertCard({ alert, linkField = true }: { alert: Alert; l
       <p className="alert-note">
         {alert.text.confidence} {alert.text.disclaimer} {alert.text.byModel && t("byModel")}
       </p>
-      <div className="alert-feedback" role="group" aria-label={t("feedback.label")}>
+      <div className="actions" role="group" aria-label={t("feedback.label")}>
+        <span aria-hidden="true">{t("feedback.label")}</span>
         {answers.map((answer) => (
-          <button
+          <Button
             key={answer}
-            type="button"
-            className="chip"
+            look="soft"
             aria-pressed={alert.feedback === answer}
             disabled={feedback.isPending}
             onClick={() => feedback.mutate({ id: alert.id, answer })}
           >
             {t(`feedback.${answer}`)}
-          </button>
+          </Button>
         ))}
       </div>
-      {alert.feedback && <p role="status">{t("feedback.thanks")}</p>}
+      <div role="status">{alert.feedback && <p>{t("feedback.thanks")}</p>}</div>
       {feedback.isError && <ErrorNotice error={feedback.error} />}
     </article>
   );
