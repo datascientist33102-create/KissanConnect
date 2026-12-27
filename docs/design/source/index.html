@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kissan Connect, all pages</title>
+<meta name="claude:search" content="Photographic website design for Kissan Connect, a farm assistant for Pakistan, with separate pages: home, my farm, one field, add a field, pest alerts, risk forecast, pink bollworm on cotton, field survey, weather, mandi prices, profit calculator, farm advisor, schemes, community, account and more, plus three panels after sign-in: farmer, crop expert and administrator. White, leaf green and sunrise amber, English and Urdu, with an ask box on every page. Also: multi-page farm website mock-up, crop advisor app.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="w"><a id="brand" href="#home"></a><nav id="nav"></nav><div id="langs" role="group" aria-label="Language, زبان"></div><button id="more" class="o" aria-expanded="false" aria-controls="menu"></button></div><div id="menu" hidden><div class="w" id="groups"></div></div></header>
+<main id="main" tabindex="-1"></main>
+<footer><div class="w"><div id="links"></div><small id="credit"></small></div></footer>
+<div id="ask"><div id="ans" role="status" hidden></div><form id="f"><label for="q"><span id="ghost" aria-hidden="true"></span><input id="q" autocomplete="off"></label><button class="b" id="askb"></button></form></div>
+<script src="data/words.js"></script>
+<script src="data/real.js"></script>
+<script src="app.js"></script>
+<!-- One file for each page. To add a page: add its file here and its name to GROUPS in app.js. -->
+<script src="pages/home.js"></script>
+<script src="pages/farm.js"></script>
+<script src="pages/field.js"></script>
+<script src="pages/add-field.js"></script>
+<script src="pages/alerts.js"></script>
+<script src="pages/forecast.js"></script>
+<script src="pages/cotton.js"></script>
+<script src="pages/survey.js"></script>
+<script src="pages/weather.js"></script>
+<script src="pages/mandi.js"></script>
+<script src="pages/calculator.js"></script>
+<script src="pages/advisor.js"></script>
+<script src="pages/schemes.js"></script>
+<script src="pages/community.js"></script>
+<script src="pages/account.js"></script>
+<script src="pages/info.js"></script>
+<!-- The panels people see after signing in. -->
+<script src="panels/shell.js"></script>
+<script src="panels/farmer.js"></script>
+<script src="panels/expert.js"></script>
+<script src="panels/admin.js"></script>
+<script>KC.boot()</script>
+</body>
+</html>

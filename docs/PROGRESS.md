@@ -1,5 +1,7 @@
 # Progress
 
+**Next:** package 1.1 of [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md), the design base. The status below is the first version.
+
 Status on 2026-12-27. All milestones, M0–M10, are built.
 Some points still need a person, a key or a real phone: see the lists below.
 The work was merged into `main` on GitHub on 2026-12-27.

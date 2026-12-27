@@ -104,6 +104,7 @@ scripts/                Database, development and check scripts
 
 ## Documentation
 
+- [Build document](docs/BUILD_DOCUMENT.md): product, approved design, architecture and build order
 - [Progress](docs/PROGRESS.md) and [decisions](docs/DECISIONS.md)
 - [Runbook](docs/RUNBOOK.md): jobs, backup and restore, reviewers, notifications, problems
 - [Data sources and licences](docs/DATA_SOURCES.md)

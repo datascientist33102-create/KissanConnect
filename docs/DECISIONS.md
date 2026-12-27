@@ -109,3 +109,10 @@ Decision 2 ended with M5: chats and quotas are in PostgreSQL now, and Firestore 
 | 60 | 1,200 API requests per network in five minutes, besides the lower limits of costly routes. | Many phones share one address at a mobile provider. |
 | 61 | Visitors who never signed in get the sign-in code after the page. | It is 30 KB that most of them do not need. |
 | 62 | Pillow CVE-2026-137940 is accepted until there is a fixed version. | It needs TIFF files and `ImageMath`; we accept only JPEG, PNG and WebP and never use it. |
+
+## Second version (2026-12-28)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 63 | [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md) is the only plan. Its approved design is in [design/](design). | One document from start to finish, so nothing contradicts it. |
+| 64 | The tested server, accounts and satellite reading stay; the website is rebuilt page by page. | Starting again would cost hundreds of tests and bring farmers nothing. |
