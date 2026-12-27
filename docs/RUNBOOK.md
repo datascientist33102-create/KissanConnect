@@ -31,17 +31,31 @@ Open `http://127.0.0.1:5173`. Stop each process with Ctrl+C in its terminal.
 - Weather calls Open-Meteo through the Python API. It has a 15-minute in-process cache and returns an older cached forecast as stale if the provider request fails.
 - Mandi data comes from the configured AMIS page. Verify current HTML and reuse permission; the app shows unavailable rather than inventing rows when no source data can be read.
 - Email/password account access uses the Firebase Web App configuration. The advisor also needs Firebase Admin credentials for token checks, chat history, and quota storage.
-- The advisor can be used without an account. Guest chat is held in the current browser session and is rate-limited by client IP. Signed-in users can optionally save chat history in Firestore. The server uses `OPENROUTER_API_KEY` with up to three `OPENROUTER_MODELS` fallbacks, then the optional Anthropic provider backup. `openrouter/free` is first by default; it has OpenRouter free-tier request limits. Paid model fallbacks need OpenRouter credits, and Anthropic backup needs Anthropic API credits.
+- The advisor can be used without an account. Guest history and daily counts are in `data/advisor-guests.sqlite3` (git-ignored); network addresses are stored only as salted hashes. Signed-in history and quotas are in Firestore.
+- Advisor models must be on the allow-list in `backend/app/settings.py`, at most three. `openrouter/free` is accepted only when `APP_ENV=development`.
+- An OpenRouter account that has never bought credits gets HTTP 402 when the list contains a paid model. For free local testing set `OPENROUTER_MODELS=openrouter/free`.
+- With `APP_ENV=production`, guests can chat only when `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY` are set; otherwise they must sign in.
+- Behind a reverse proxy, start Uvicorn with `--forwarded-allow-ips` set to the proxy address. Otherwise all guests share one limit.
 - Contact email links require `VITE_SUPPORT_EMAIL`.
+
+## Errors and logs
+
+Every error response is `{"error", "code", "requestId"}`. Search the API terminal for the `requestId` to find the cause; provider and exception details are only in the log. `/api/health` means the process is running; `/api/ready` also checks storage and returns 503 when it fails.
 
 ## Checks
 
+Run everything with `.\scripts\check.ps1`, or one at a time:
+
 ```powershell
-.\.venv\Scripts\python.exe -m pytest backend\tests
-.\.venv\Scripts\python.exe -m ruff check backend
-.\.venv\Scripts\python.exe -m ruff format --check backend
-cd frontend
+cd backend
+..\.venv\Scripts\python.exe -m pytest
+..\.venv\Scripts\python.exe -m ruff check .
+..\.venv\Scripts\python.exe -m ruff format --check .
+..\.venv\Scripts\python.exe -m mypy
+cd ..\frontend
 npm run lint
+npm run typecheck
+npm test
 npm run build
 npm audit --audit-level=high
 ```

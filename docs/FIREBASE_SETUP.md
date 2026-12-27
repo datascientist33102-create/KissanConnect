@@ -23,4 +23,4 @@ Follow the two-terminal instructions in the root README. The API health route is
 
 ## Live integration still needed
 
-The account and advisor flows require credentials and Firebase Console configuration. No service-account key or Anthropic key is included in this checkout. Verify Firestore rules against the intended project before using real user data.
+The account and advisor flows require credentials and Firebase Console configuration. No service-account key or AI provider key is included in this checkout. Verify Firestore rules against the intended project before using real user data.

@@ -6,11 +6,11 @@ KissanConnect is a local-first farming workspace with a React website and a Pyth
 
 ## Project status
 
-The React and Python development stack, weather page, calculator, Firebase client configuration, and advisor provider configuration are in place locally. The advisor includes OpenRouter model fallbacks and an Anthropic backup. Mandi results depend on AMIS availability and parser/source permission review. See [the plan status](docs/PLAN_STATUS.md) for remaining checks and known limits.
+The React and Python development stack, weather page, calculator, Firebase client configuration, and advisor provider configuration are in place locally. The advisor includes OpenRouter model fallbacks and an Anthropic backup. Mandi results depend on AMIS availability and parser/source permission review. See [progress](docs/PROGRESS.md) for what is done, not verified and next, and [the specification](docs/spec) for the plan.
 
 ## Requirements
 
-- Python 3.11 or newer
+- Python 3.13 (the version used in CI)
 - Node.js 24.12 or newer for the current Firebase web SDK
 
 ## Start locally
@@ -19,7 +19,7 @@ Create the Python environment and install its dependencies from the project root
 
 ```powershell
 py -3 -m venv .venv
-\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 ```
 
 Copy `.env.example` to `.env` in the project root with `Copy-Item .env.example .env`. Keep provider and Firebase Admin secrets in `.env`; it is ignored by Git.
@@ -46,19 +46,16 @@ Stop each server with Ctrl+C in its terminal.
 ## Local checks
 
 ```powershell
-\.venv\Scripts\python.exe -m pytest backend\tests
-\.venv\Scripts\python.exe -m ruff check backend
-\.venv\Scripts\python.exe -m ruff format --check backend
-cd frontend
-npm run lint
-npm run build
+.\scripts\check.ps1
 ```
+
+This runs pytest, ruff, mypy, ESLint, TypeScript, Vitest, the production build and the brand-spelling check. If PowerShell blocks the script, use `powershell -ExecutionPolicy Bypass -File scripts\check.ps1`.
 
 ## Local configuration
 
 - Weather uses Open-Meteo and needs no API key. The current supported locations are listed in `backend/app/data/weather-locations.json`.
 - Mandi data is read from AMIS when the source is reachable. The parser and AMIS reuse permission still need verification.
-- The advisor is available without an account and uses an IP-based request limit. Guest history stays in the current browser session. Signed-in users can optionally save history in Firestore. The server uses `OPENROUTER_API_KEY` with its ordered `OPENROUTER_MODELS` fallback list, then the optional `ANTHROPIC_API_KEY` backup.
+- The advisor is available without an account, within daily guest limits (`ADVISOR_GUEST_*`). Outside development, guests also need the Turnstile keys to be set. Signed-in users' history is saved in Firestore. The server tries the allow-listed `OPENROUTER_MODELS` in order, then the optional `ANTHROPIC_API_KEY` backup.
 - Email/password account sign-in needs the Firebase Web App values with `VITE_` prefixes. These web config values are public browser configuration, not service-account credentials.
 - Contact email links need `VITE_SUPPORT_EMAIL`.
 

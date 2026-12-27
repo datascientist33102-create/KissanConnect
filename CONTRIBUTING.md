@@ -8,18 +8,13 @@ Follow the [README setup instructions](README.md#start-locally). Keep local conf
 
 ## Before submitting
 
-Run these checks from the repository root:
+Run every check from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest backend\tests
-.\.venv\Scripts\python.exe -m ruff check backend
-.\.venv\Scripts\python.exe -m ruff format --check backend
-Push-Location frontend
-npm run lint
-npm run build
-npm audit --audit-level=high
-Pop-Location
+.\scripts\check.ps1
 ```
+
+Optionally run the fast checks on each commit: `.\.venv\Scripts\python.exe -m pre_commit install`.
 
 For changes that depend on external services, document which configuration and live behavior you verified. Do not describe an integration as verified when the required provider credentials or service are unavailable.
 
