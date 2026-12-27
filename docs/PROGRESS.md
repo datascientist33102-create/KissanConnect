@@ -2,7 +2,7 @@
 
 Status on 2026-12-27. All milestones, M0–M10, are built.
 Some points still need a person, a key or a real phone: see the lists below.
-All work is on the local branch `rebuild/m0`; nothing has been pushed to GitHub.
+The work was merged into `main` on GitHub on 2026-12-27.
 
 | Milestone | Status |
 | --- | --- |
@@ -71,7 +71,7 @@ All work is on the local branch `rebuild/m0`; nothing has been pushed to GitHub.
 - **The daily risk run with live weather.** Tests use fixed weather.
 - **Copernicus fallback:** the catalogue answered; reading images needs keys.
 - **Real Turnstile keys**, and paid advisor models.
-- **Continuous integration:** the workflow is new and has never run, because nothing is pushed.
+- **Continuous integration:** the workflow is new; it runs for the first time with the merge into `main`.
 - **Urdu texts** have not been read by a native speaker with farm knowledge.
 
 ## Bugs found and root causes
@@ -112,11 +112,10 @@ See [DECISIONS.md](DECISIONS.md).
 8. **Legal review** of the privacy and terms pages.
 9. **Keys:** Turnstile for guests in production; Copernicus as an optional second image source.
 10. **Node 24** on the development PC (22.15 is installed).
-11. **GitHub:** whether to push, and whether the four PDFs of the plan may be public.
 
 ## Next
 
-1. Osama decides about GitHub (point 11). The first push also shows whether CI works.
+1. Look at the first run of the checks on GitHub and fix what differs there.
 2. Try voice and notifications on a real Android phone and an iPhone.
 3. Make the start page lighter to reach the speed targets.
 4. Later: a model that runs on our own server instead of the free ones.
