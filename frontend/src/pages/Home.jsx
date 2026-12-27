@@ -5,7 +5,7 @@ const cards = [
   { to: "/mandi", icon: TrendingUp, title: "Mandi rates", text: "Browse market prices when a source snapshot is available." },
   { to: "/weather", icon: CloudSun, title: "Local weather", text: "View a five-day forecast for supported locations." },
   { to: "/calculator", icon: Sprout, title: "Profit calculator", text: "Estimate from the yield, price, and costs you enter." },
-  { to: "/advisor", icon: MessageCircle, title: "AI advisor", text: "Ask farming questions in a private signed-in session." },
+  { to: "/advisor", icon: MessageCircle, title: "AI advisor", text: "Ask farming questions in English or Urdu." },
 ];
 
 export default function Home() {

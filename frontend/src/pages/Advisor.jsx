@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { ArrowUpRight, MessageCircle, Send, Sprout } from "lucide-react";
 import { Link } from "react-router-dom";
+import GuestCheck from "../components/GuestCheck";
 import { useAdvisorChat } from "../hooks/useAdvisorChat";
 import { PageShell, Notice } from "./Weather";
 
 export default function Advisor({ user }) {
   const [question, setQuestion] = useState("");
-  const { messages, loading, error, sendQuestion } = useAdvisorChat(user);
+  const { messages, loading, error, sendQuestion, blocked, captcha } = useAdvisorChat(user);
 
   async function submit(event) {
     event.preventDefault();
@@ -18,7 +19,7 @@ export default function Advisor({ user }) {
     <PageShell
       eyebrow="FARMING QUESTIONS"
       title="Your farming assistant"
-      intro="Chat directly in English or Urdu—no account required. Guest chats stay in this browser session. Sign in only if you want your history saved to your account."
+      intro="Chat directly in English or Urdu—no account required. Guest chats are kept for up to a day. Sign in if you want your history saved to your account."
     >
       {!user && <Notice kind="info">You can ask a question now. <Link to="/account">Sign in optionally</Link> to save conversations across sessions.</Notice>}
       <section className="advisor-panel">
@@ -49,6 +50,7 @@ export default function Advisor({ user }) {
           {loading && <div className="advisor-message assistant advisor-loading"><span>KissanConnect</span><p>Preparing a careful answer…</p></div>}
           {error && <Notice kind="error">{error}</Notice>}
         </div>
+        <GuestCheck captcha={captcha} />
         <form className="advisor-compose" onSubmit={submit}>
           <textarea
             value={question}
@@ -65,7 +67,7 @@ export default function Advisor({ user }) {
             disabled={loading}
             aria-label="Your farming question"
           />
-          <button className="button button-primary" type="submit" disabled={loading || !question.trim()}>
+          <button className="button button-primary" type="submit" disabled={loading || blocked || !question.trim()}>
             <Send size={17} /> Send question <ArrowUpRight size={16} />
           </button>
         </form>

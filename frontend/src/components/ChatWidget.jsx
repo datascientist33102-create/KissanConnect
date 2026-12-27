@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Leaf, MessageCircle, Send, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import GuestCheck from "./GuestCheck";
 import { useAdvisorChat } from "../hooks/useAdvisorChat";
 
 export default function ChatWidget({ user }) {
@@ -9,7 +10,7 @@ export default function ChatWidget({ user }) {
   const listRef = useRef(null);
   const location = useLocation();
   const isHome = location.pathname === "/";
-  const { messages, loading, error, sendQuestion } = useAdvisorChat(user, isHome && open);
+  const { messages, loading, error, sendQuestion, blocked, captcha } = useAdvisorChat(user, isHome && open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -65,6 +66,7 @@ export default function ChatWidget({ user }) {
             {error && <p className="chat-widget-error" role="alert">{error}</p>}
           </div>
 
+          <GuestCheck captcha={captcha} />
           <form className="chat-widget-form" onSubmit={submit}>
             <textarea
               aria-label="Your farming question"
@@ -81,10 +83,10 @@ export default function ChatWidget({ user }) {
               rows={1}
               disabled={loading}
             />
-            <button type="submit" aria-label="Send question" disabled={loading || !question.trim()}><Send size={17} /></button>
+            <button type="submit" aria-label="Send question" disabled={loading || blocked || !question.trim()}><Send size={17} /></button>
           </form>
           <div className="chat-session-note">
-            {user ? "Your chat is saved to your account." : <>Guest chat stays in this browser session. <Link to="/account">Sign in to save it</Link>.</>}
+            {user ? "Your chat is saved to your account." : <>Guest chat is kept for up to a day. <Link to="/account">Sign in to save it</Link>.</>}
           </div>
           <footer className="chat-popover-footer">AI can make mistakes. Check important advice.</footer>
         </section>

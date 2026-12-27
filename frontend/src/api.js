@@ -7,7 +7,10 @@ export async function api(path, { token, ...options } = {}) {
   const response = await fetch(`/api${path}`, { ...options, headers });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload.detail || payload.error || `Request failed (${response.status})`);
+    const failure = new Error(payload.error || `Request failed (${response.status})`);
+    failure.code = payload.code;
+    failure.requestId = payload.requestId;
+    throw failure;
   }
   return payload;
 }
