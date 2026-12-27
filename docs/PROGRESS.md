@@ -42,7 +42,7 @@ The work was merged into `main` on GitHub on 2026-12-27.
 
 | Check | Last result |
 | --- | --- |
-| Backend tests | 338 passed |
+| Backend tests | 339 passed |
 | Website unit tests | 51 passed |
 | Browser tests, both languages, phone and desktop | 90 passed |
 | Load | 50 people at once, 94 requests per second, no errors, 95% answered within 56 ms. The live forecast was left out. |
@@ -90,6 +90,7 @@ The work was merged into `main` on GitHub on 2026-12-27.
 | Under load, answers took 1–6 seconds | Too few database connections were kept open. |
 | Strange characters in a request gave a server error | The database refused them. They now get a clear "not valid" answer. |
 | Browser tests did not start on Windows from a clean state | `cmd` does not accept `../` in front of a program. |
+| A cloud looked like a lost crop | The cloud map called thick white cloud "bare soil". Pixels too bright for soil now count as cloud. |
 
 Picture brightness, the menu, the download limit and the production build were checked by eye or by
 measuring; they have no regression test.

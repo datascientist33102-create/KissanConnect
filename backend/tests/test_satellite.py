@@ -184,6 +184,16 @@ def test_clouds_are_left_out_and_a_mostly_hidden_field_gives_no_number(make_scen
     assert pixels.statistics() is None
 
 
+def test_white_cloud_labelled_as_bare_soil_is_not_a_lost_crop(make_scene):
+    # Seen near Sahiwal on 2026-12-27: the cloud map said "bare soil", red was 0.77.
+    [pixels] = read_fields(make_scene(red=0.772, nir=0.819, scl=5), [PLOT])
+    assert pixels.valid_fraction == 0
+    assert pixels.statistics() is None
+    assert pixels.visual is None
+    [soil] = read_fields(make_scene(red=0.35, nir=0.42, scl=5, scene_id="soil"), [PLOT])
+    assert soil.valid_fraction == 1
+
+
 @pytest.mark.parametrize("code", [0, 1, 2, 3, 6, 7, 8, 9, 10, 11])
 def test_only_plants_and_bare_soil_count_as_clear(make_scene, code):
     [pixels] = read_fields(make_scene(scl=code), [PLOT])

@@ -32,6 +32,9 @@ MIN_VIEW_M = 400
 # snow, water or unknown.
 CLEAR_CLASSES = (4, 5)
 MIN_PIXELS = 5
+# The cloud map sometimes calls thick white cloud "bare soil". Soil and plants reflect far less
+# red light than this.
+MAX_CLEAR_RED = 0.5
 # With less of the field in view, an average would describe the gaps between clouds.
 MIN_VALID_FRACTION = 0.6
 Array = NDArray[np.float64]
@@ -165,6 +168,10 @@ def read_fields(
             with rasterio.open(scene.bands["visual"].href) as dataset:
                 visual = [_read(dataset, view) for view in views]
     for position, i in enumerate(in_view):
+        dark_enough = np.nan_to_num(red[position], nan=0.0) <= MAX_CLEAR_RED
+        results[i] = replace(results[i], clear=results[i].clear & dark_enough)
+        if results[i].valid_fraction < MIN_VALID_FRACTION:
+            continue
         results[i] = replace(
             results[i],
             indices={
