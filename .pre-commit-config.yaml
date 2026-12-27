@@ -1,0 +1,20 @@
+# Enable once per clone: .\.venv\Scripts\python.exe -m pre_commit install
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: python -m ruff check --config backend/pyproject.toml
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: python -m ruff format --check --config backend/pyproject.toml
+        language: system
+        types: [python]
+      - id: brand
+        name: brand spelling
+        entry: python scripts/check_brand.py
+        language: system
+        pass_filenames: false
+        always_run: true
