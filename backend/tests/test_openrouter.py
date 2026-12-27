@@ -6,6 +6,7 @@ import httpx
 from app.services import openrouter
 from app.services.openrouter import (
     AdvisorProviderError,
+    EmptyCompletionError,
     _answer_from_openrouter,
     _http_error_detail,
     chat_payload,
@@ -106,3 +107,26 @@ def test_provider_error_lists_failures_without_exposing_credentials(monkeypatch)
     assert "Anthropic: returned HTTP 401" in message
     assert "secret-openrouter-test" not in message
     assert "secret-anthropic-test" not in message
+
+
+def test_empty_completion_is_retried_once(monkeypatch):
+    # Reasoning models can spend the whole token cap before writing an answer.
+    monkeypatch.setattr(
+        openrouter,
+        "settings",
+        SimpleNamespace(openrouter_api_key="test", anthropic_api_key=None),
+    )
+    replies = [EmptyCompletionError("empty"), "Second try"]
+
+    async def reply(_system, _messages):
+        result = replies.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(openrouter, "_complete_openrouter", reply)
+    assert asyncio.run(openrouter.complete_chat("system", [])) == "Second try"
+
+
+def test_token_cap_leaves_room_for_hidden_reasoning():
+    assert chat_payload("system", [])["max_tokens"] >= 2000

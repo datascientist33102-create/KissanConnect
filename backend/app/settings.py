@@ -15,6 +15,14 @@ def configured_value(name: str) -> str | None:
     return value
 
 
+# Vetted advisor models. Adding one is a reviewed code change, not just an .env edit.
+ALLOWED_OPENROUTER_MODELS = frozenset(
+    {"google/gemini-3.8-flash", "openai/gpt-5.4-mini", "deepseek/deepseek-v4-flash"}
+)
+# Routes to an unpredictable model, so it is accepted for local development only.
+DEVELOPMENT_ONLY_MODELS = frozenset({"openrouter/free"})
+
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str = os.getenv("APP_NAME", "KissanConnect API")
@@ -31,7 +39,7 @@ class Settings:
         model.strip()
         for model in os.getenv(
             "OPENROUTER_MODELS",
-            "openrouter/free,google/gemini-3.8-flash,deepseek/deepseek-v4-flash",
+            "google/gemini-3.8-flash,deepseek/deepseek-v4-flash",
         ).split(",")
         if model.strip()
     )
@@ -42,21 +50,56 @@ class Settings:
     firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
     amis_url: str = os.getenv("AMIS_URL", "https://amis.pk/")
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
+    advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))
+    advisor_guest_total_daily_limit: int = int(os.getenv("ADVISOR_GUEST_TOTAL_DAILY_LIMIT", "300"))
+    advisor_store_path: Path = PROJECT_ROOT / os.getenv(
+        "ADVISOR_STORE_PATH", "data/advisor-guests.sqlite3"
+    )
+    turnstile_secret_key: str | None = configured_value("TURNSTILE_SECRET_KEY")
     rate_limit_max: int = int(os.getenv("RATE_LIMIT_MAX", "20"))
     rate_limit_window_ms: int = int(os.getenv("RATE_LIMIT_WINDOW_MS", "900000"))
 
+    @property
+    def is_production(self) -> bool:
+        return self.environment != "development"
+
+    @property
+    def guest_advisor_enabled(self) -> bool:
+        """Guests cost money, so outside development they need a CAPTCHA."""
+        return self.turnstile_secret_key is not None or not self.is_production
+
+
+def validate_settings(config: Settings) -> None:
+    """Stop at start-up with a clear message instead of failing on a farmer's request."""
+    if config.environment not in ("development", "production"):
+        raise ValueError("APP_ENV must be 'development' or 'production'.")
+    if not 1 <= config.advisor_daily_limit <= 500:
+        raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
+    if not 1 <= config.advisor_guest_daily_limit <= config.advisor_guest_total_daily_limit:
+        raise ValueError(
+            "ADVISOR_GUEST_DAILY_LIMIT must be at least 1 and no more than "
+            "ADVISOR_GUEST_TOTAL_DAILY_LIMIT."
+        )
+    if not config.openrouter_models:
+        raise ValueError("OPENROUTER_MODELS must contain at least one model ID.")
+    if len(config.openrouter_models) > 3:
+        raise ValueError("OPENROUTER_MODELS supports at most three model IDs.")
+    allowed = ALLOWED_OPENROUTER_MODELS
+    if not config.is_production:
+        allowed = allowed | DEVELOPMENT_ONLY_MODELS
+    rejected = [model for model in config.openrouter_models if model not in allowed]
+    if rejected:
+        raise ValueError(
+            f"OPENROUTER_MODELS has models that are not allowed when APP_ENV={config.environment}: "
+            + ", ".join(rejected)
+        )
+    if config.rate_limit_max < 1 or config.rate_limit_window_ms < 1:
+        raise ValueError("RATE_LIMIT_MAX and RATE_LIMIT_WINDOW_MS must be positive integers.")
+    if config.firebase_private_key and not all(
+        (config.firebase_project_id, config.firebase_client_email)
+    ):
+        raise ValueError("Set all three Firebase service-account values together, or use ADC.")
+
 
 settings = Settings()
-
-if not 1 <= settings.advisor_daily_limit <= 500:
-    raise ValueError("ADVISOR_DAILY_LIMIT must be between 1 and 500")
-if not settings.openrouter_models:
-    raise ValueError("OPENROUTER_MODELS must contain at least one model ID.")
-if len(settings.openrouter_models) > 3:
-    raise ValueError("OPENROUTER_MODELS supports at most three model IDs.")
-if settings.rate_limit_max < 1 or settings.rate_limit_window_ms < 1:
-    raise ValueError("RATE_LIMIT_MAX and RATE_LIMIT_WINDOW_MS must be positive integers.")
-if settings.firebase_private_key and not all(
-    (settings.firebase_project_id, settings.firebase_client_email, settings.firebase_private_key)
-):
-    raise ValueError("Set all three Firebase service-account values together, or use ADC.")
+validate_settings(settings)

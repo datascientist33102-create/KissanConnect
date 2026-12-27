@@ -7,7 +7,16 @@ from app.settings import settings
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
+# Many OpenRouter models write hidden reasoning first, and it counts towards this cap.
+# At 700 some of them used the whole allowance and returned no answer text at all.
+OPENROUTER_MAX_TOKENS = 2000
+
+
 class AdvisorProviderError(Exception):
+    pass
+
+
+class EmptyCompletionError(AdvisorProviderError):
     pass
 
 
@@ -29,7 +38,7 @@ def chat_payload(system: str, messages: list[dict]) -> dict:
     return {
         "models": list(settings.openrouter_models),
         "messages": [{"role": "system", "content": system}, *messages],
-        "max_tokens": 700,
+        "max_tokens": OPENROUTER_MAX_TOKENS,
         "provider": {"allow_fallbacks": True},
     }
 
@@ -50,7 +59,7 @@ def _answer_from_openrouter(body: dict) -> str:
     else:
         answer = ""
     if not answer:
-        raise AdvisorProviderError("OpenRouter returned an empty completion.")
+        raise EmptyCompletionError("OpenRouter returned an empty completion.")
     return answer
 
 
@@ -97,7 +106,7 @@ async def _complete_anthropic(system: str, messages: list[dict]) -> str:
             response = await client.post(
                 "https://api.anthropic.com/v1/messages",
                 headers={
-                    "x-api-key": settings.anthropic_api_key,
+                    "x-api-key": settings.anthropic_api_key or "",
                     "anthropic-version": "2023-06-01",
                 },
                 json={
@@ -124,7 +133,10 @@ async def complete_chat(system: str, messages: list[dict]) -> str:
     failures = []
     if settings.openrouter_api_key:
         try:
-            return await _complete_openrouter(system, messages)
+            try:
+                return await _complete_openrouter(system, messages)
+            except EmptyCompletionError:
+                return await _complete_openrouter(system, messages)
         except AdvisorProviderError as exc:
             failures.append(f"OpenRouter: {exc}")
     if settings.anthropic_api_key:

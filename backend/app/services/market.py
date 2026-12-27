@@ -1,3 +1,4 @@
+import logging
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -6,9 +7,12 @@ from bs4 import BeautifulSoup
 
 from app.settings import settings
 
+logger = logging.getLogger("app.market")
+
 _snapshot: dict = {"rates": [], "fetchedAt": None, "error": None}
 _cache_time: datetime | None = None
 _cache_for = timedelta(minutes=30)
+STALE_AFTER = timedelta(hours=48)
 
 
 def _clean(value: str) -> str:
@@ -113,11 +117,24 @@ def parse_amis_tables(html: str) -> list[dict]:
     return list(rates.values())
 
 
+def _with_status(snapshot: dict, now: datetime) -> dict:
+    fetched = datetime.fromisoformat(snapshot["fetchedAt"]) if snapshot["fetchedAt"] else None
+    age = now - fetched if fetched else None
+    if not snapshot["rates"]:
+        status = "unavailable"
+    elif snapshot["error"] or age is None or age > STALE_AFTER:
+        status = "stale"
+    else:
+        status = "available"
+    return {**snapshot, "status": status, "ageSeconds": int(age.total_seconds()) if age else None}
+
+
 async def get_current_rates() -> dict:
     global _cache_time, _snapshot
     now = datetime.now(UTC)
     if _cache_time and now - _cache_time < _cache_for:
-        return _snapshot
+        return _with_status(_snapshot, now)
+    _cache_time = now
     try:
         async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
             response = await client.get(
@@ -129,21 +146,13 @@ async def get_current_rates() -> dict:
             )
             response.raise_for_status()
         rates = parse_amis_tables(response.text)
-        if not rates:
-            raise ValueError("No recognized market price table was found on the AMIS page.")
-        _snapshot = {"rates": rates, "fetchedAt": now.isoformat(), "error": None}
-        _cache_time = now
-    except (httpx.HTTPError, ValueError) as exc:
-        _snapshot = {**_snapshot, "error": str(exc)}
-        _cache_time = now
-    fetched = datetime.fromisoformat(_snapshot["fetchedAt"]) if _snapshot.get("fetchedAt") else None
-    age = now - fetched if fetched else None
-    return {
-        **_snapshot,
-        "status": "unavailable"
-        if not _snapshot["rates"]
-        else "stale"
-        if _snapshot["error"] or age is None or age > timedelta(hours=48)
-        else "available",
-        "ageSeconds": int(age.total_seconds()) if age else None,
-    }
+        if rates:
+            _snapshot = {"rates": rates, "fetchedAt": now.isoformat(), "error": None}
+        else:
+            logger.warning("no recognised price table on the AMIS page")
+            _snapshot = {**_snapshot, "error": "source_format_changed"}
+    except httpx.HTTPError as exc:
+        # Clients get a stable code; the exception text stays in the log.
+        logger.warning("AMIS request failed", extra={"reason": repr(exc)})
+        _snapshot = {**_snapshot, "error": "source_unreachable"}
+    return _with_status(_snapshot, now)

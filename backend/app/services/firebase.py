@@ -20,13 +20,7 @@ def get_firebase_app():
         ):
             return None
         return firebase_admin.initialize_app(credentials.ApplicationDefault())
-    if not all(
-        (
-            settings.firebase_project_id,
-            settings.firebase_client_email,
-            settings.firebase_private_key,
-        )
-    ):
+    if not settings.firebase_client_email or not settings.firebase_private_key:
         if any(
             os.getenv(name)
             for name in ("GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT", "K_SERVICE")
@@ -53,8 +47,13 @@ def get_firestore():
     return firestore.client(app=app) if app else None
 
 
-def verify_id_token(token: str) -> dict:
+def verify_id_token(token: str, *, check_revoked: bool = False) -> dict:
+    """Verify a token locally with Google's cached public keys.
+
+    `check_revoked=True` adds a network call, so use it only for sensitive actions
+    such as account export or deletion. Tokens expire after an hour regardless.
+    """
     app = get_firebase_app()
     if not app:
         raise RuntimeError("Firebase Admin is not configured on the server.")
-    return auth.verify_id_token(token, app=app, check_revoked=True)
+    return auth.verify_id_token(token, app=app, check_revoked=check_revoked)
