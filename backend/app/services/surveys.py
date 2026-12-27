@@ -4,7 +4,7 @@ A report is codes and numbers. The website words them in the reader's language.
 """
 
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import select
@@ -23,6 +23,7 @@ from app.pest.engine import LEVELS
 from app.pest.outlook import field_outlook
 from app.satellite import CREDIT
 from app.satellite.health import MAX_AGE_DAYS, MIN_SPREAD, Health
+from app.satellite.weak_areas import Grid, find_weak_areas
 from app.services.field_health import field_health
 from app.services.fields import ACRES_PER_HECTARE, days_since_sowing
 from app.services.files import field_folder
@@ -154,6 +155,7 @@ def _facts(
     outlook = field_outlook(db, field, today)
     greenness = (last.stats or {}).get("ndvi", {})
     trend = _trend(health.change_10d)
+    weak = find_weak_areas(cast(Grid | None, last.grid))
     return {
         "version": 1,
         "madeOn": today.isoformat(),
@@ -182,22 +184,21 @@ def _facts(
             "percentVsNormal": health.percent_vs_normal,
             "observations": [{"date": row.day.isoformat(), "ndvi": row.ndvi} for row in clear],
         },
-        # Only averages of a field are stored, not its dots. So the report can say how uneven the
-        # field is, but not where the weak corner lies.
         "weakAreas": {
-            "available": False,
-            "reason": "no_pixel_map",
+            **weak,
             "spread": {"p10": greenness.get("p10"), "p90": greenness.get("p90")},
         },
         "pestRisk": {
             key: outlook[key]
             for key in ("reason", "preview", "source", "madeOn", "updatedAt", "old", "pests")
         },
-        "nextSteps": next_steps(outlook, health.badge, trend),
+        "nextSteps": next_steps(outlook, health.badge, trend, bool(weak.get("areas"))),
     }
 
 
-def next_steps(outlook: dict[str, Any], badge: str, trend: str) -> list[dict[str, Any]]:
+def next_steps(
+    outlook: dict[str, Any], badge: str, trend: str, weak_part: bool = False
+) -> list[dict[str, Any]]:
     """Codes, the most urgent first. A step never names a treatment."""
     steps: list[dict[str, Any]] = []
     for item in outlook["pests"]:
@@ -219,7 +220,7 @@ def next_steps(outlook: dict[str, Any], badge: str, trend: str) -> list[dict[str
     steps.sort(key=lambda step: LEVELS.index(step["level"]), reverse=True)
     if any(step["level"] == "alert" for step in steps):
         steps.append({"code": "call_extension_officer"})
-    if badge in ("watch", "stress") or trend == "falling":
+    if badge in ("watch", "stress") or trend == "falling" or weak_part:
         steps.append({"code": "walk_field"})
     if outlook["reason"] == "no_sowing_date":
         steps.append({"code": "add_sowing_date"})

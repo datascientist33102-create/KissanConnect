@@ -30,7 +30,8 @@ from app.jobs.maintenance import purge_orphan_pictures
 from app.satellite import catalog
 from app.satellite.catalog import Band, Scene, best_per_day
 from app.satellite.chips import MAX_BYTES, SIZE, draw_chip
-from app.satellite.reader import read_fields
+from app.satellite.reader import MAX_GRID_CELLS, read_fields
+from app.satellite.weak_areas import find_weak_areas
 from app.services.fields import locate
 from app.services.files import chips_folder, field_folder
 
@@ -217,6 +218,103 @@ def test_a_strip_narrower_than_a_pixel_still_gets_a_number(make_scene):
     assert pixels.statistics()["ndvi"]["mean"] == pytest.approx(0.6, abs=0.001)
 
 
+def test_the_grid_holds_only_clear_dots_inside_the_field(make_scene):
+    classes = np.full((1, 60, 60), 4)
+    classes[:, :, :28] = 9  # cloud over the west 60 m of the field
+    red = np.full((1, 120, 120), number(0.1))
+    red[:, 60:] = number(0.2)  # the south half is weaker
+    scene = make_scene(scl=classes)
+    write(Path(scene.bands["red"].href), 10, red)
+    plot = box(LEFT + 505, TOP - 705, LEFT + 705, TOP - 505)  # its edge runs through dots
+    [pixels] = read_fields(scene, [shape(transform_geom(UTM, "EPSG:4326", mapping(plot)))])
+    grid = pixels.grid()
+    values = np.array(grid["values"], dtype=float)
+    assert grid["metres"] == 10
+    assert values.shape == pytest.approx((20, 20), abs=2)
+    for edge in (values[0], values[-1], values[:, 0], values[:, -1], values[:, 3]):
+        assert np.isnan(edge).all()
+    assert values[4, 12] == 0.6 and values[-4, 12] == 0.33
+    assert np.isfinite(values).sum() < (pixels.inside & pixels.clear).sum()
+
+
+def test_a_big_field_has_a_coarser_grid_and_a_hidden_one_none(make_scene):
+    big = box(LEFT + 100, TOP - 1100, LEFT + 1100, TOP - 100)
+    big = shape(transform_geom(UTM, "EPSG:4326", mapping(big)))
+    [pixels] = read_fields(make_scene(), [big])
+    grid = pixels.grid()
+    cells = sum(len(row) for row in grid["values"])
+    assert grid["metres"] == 40 and 600 <= cells <= MAX_GRID_CELLS
+    assert len(json.dumps(grid)) < 7_000
+    [hidden] = read_fields(make_scene(scl=9, scene_id="hidden"), [big])
+    assert hidden.grid() is None
+
+
+# --- Weak areas ------------------------------------------------------------------------
+
+
+def part_of(rows, columns, shape=(18, 18), below=0.2, metres=10):
+    """An even field with one weaker part."""
+    values = np.full(shape, 0.7)
+    values[rows, columns] -= below
+    return {"metres": metres, "values": values.tolist()}
+
+
+@pytest.mark.parametrize(
+    ("rows", "columns", "direction"),
+    [
+        (slice(0, 5), slice(None), "north"),
+        (slice(13, 18), slice(13, 18), "south_east"),
+        (slice(None), slice(0, 4), "west"),
+        (slice(0, 5), slice(0, 5), "north_west"),
+        (slice(6, 12), slice(6, 12), "centre"),
+    ],
+)
+def test_a_weak_part_has_a_direction_a_share_and_a_difference(rows, columns, direction):
+    grid = part_of(rows, columns)
+    found = find_weak_areas(grid)
+    share = np.mean(np.array(grid["values"]) < 0.6)
+    assert found["middle"] == 0.7
+    assert found["areas"] == [
+        {
+            "direction": direction,
+            "sharePercent": round(100 * share),
+            "ndvi": 0.5,
+            "belowMiddle": 0.2,
+        }
+    ]
+
+
+def test_a_weak_rim_is_not_called_the_centre():
+    values = np.full((18, 18), 0.5)
+    values[2:16, 2:16] = 0.7
+    [area] = find_weak_areas({"metres": 10, "values": values.tolist()})["areas"]
+    assert area["direction"] == "several_sides"
+
+
+def test_small_or_faint_differences_are_no_weak_part():
+    noise = np.random.default_rng(1).normal(0.6, 0.05, (18, 18)).round(2)
+    for grid in (
+        {"metres": 10, "values": noise.tolist()},  # ordinary measurement noise
+        part_of(slice(0, 9), slice(None), below=0.09),
+        part_of(slice(0, 2), slice(0, 2)),  # four dots
+        part_of(slice(0, 3), slice(0, 3)),  # nine dots, but under 5% of the field
+    ):
+        found = find_weak_areas(grid)
+        assert (found["available"], found["areas"]) == (True, [])
+    assert len(find_weak_areas(part_of(slice(0, 2), slice(0, 9)))["areas"]) == 1  # 18 dots
+    assert len(find_weak_areas(part_of(slice(0, 8), slice(None), below=0.1))["areas"]) == 1
+
+
+def test_without_enough_dots_nothing_is_said():
+    assert find_weak_areas(None) == {"available": False, "reason": "no_pixel_map"}
+    empty = {"metres": 10, "values": [[None] * 9] * 9}
+    few = part_of(slice(0, 1), slice(None), shape=(2, 7))
+    for grid in (empty, few):
+        assert find_weak_areas(grid) == {"available": False, "reason": "too_few_dots"}
+    # The same cells of 30 m stand for nine times as many dots.
+    assert find_weak_areas({**few, "metres": 30})["available"] is True
+
+
 # --- Pictures --------------------------------------------------------------------------
 
 
@@ -305,7 +403,10 @@ def test_the_job_stores_numbers_and_pictures_once(db, call, field, sky, make_sce
         assert call("GET", url, user="bob").status_code == 404
         assert call("GET", url).status_code == 401
     exported = call("POST", "/api/v1/me/export", user="alice").json()
-    assert len(exported["fields"][0]["satellite"]) == 3
+    seen = exported["fields"][0]["satellite"]
+    assert len(seen) == 3 and seen[1]["growthGrid"] is None
+    assert seen[0]["growthGrid"]["metres"] == 10
+    assert {value for row in seen[0]["growthGrid"]["values"] for value in row} == {None, 0.6}
 
 
 def test_a_shape_made_in_this_session_counts_as_unchanged(db, sky, make_scene):

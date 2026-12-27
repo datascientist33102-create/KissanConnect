@@ -4,9 +4,8 @@ It uses the same engine and rule values as the alerts and runs beside them; aler
 A day's value uses that day's weather and the week before it, never a later day.
 """
 
-import math
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -14,7 +13,7 @@ from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import CropCalendar, District, Field, RiskOutlook
-from app.pest.engine import DayWeather, Risk, assess_risk, day_suitability, level_of
+from app.pest.engine import DayWeather, Risk, assess_risk, day_suitability
 from app.pest.features import DAYS_AHEAD, DAYS_BACK, Pressure
 from app.pest.rules import Pest, Rules, load_rules, pest_json
 from app.services import weather
@@ -53,24 +52,8 @@ def week_ahead(
             risk = assess_risk(
                 pest, rules, age, window, pressure.value, satellite, pressure.reports
             )
-        if risk is None:
-            values.append(Value(day, None, "no_weather"))
-        else:
-            values.append(Value(day, _hold(risk, rules, pressure)))
+        values.append(Value(day, risk, None if risk else "no_weather"))
     return values
-
-
-def _hold(risk: Risk, rules: Rules, pressure: Pressure) -> Risk:
-    """Without a finding in the area nothing passes "watch", not even with a weak field."""
-    if pressure.value > 0 or risk.score < rules.levels.warning:
-        return risk
-    score = math.ceil(rules.levels.warning) - 1
-    return replace(
-        risk,
-        score=score,
-        level=level_of(score, rules),
-        components={**risk.components, "heldAtWatch": True},
-    )
 
 
 def districts_with_calendar(db: Session, crop: str) -> set[str]:

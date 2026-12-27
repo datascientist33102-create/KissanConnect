@@ -162,6 +162,24 @@ decided. A report with a requested photo can still be confirmed or not confirmed
 The farmer reads the note as `reviewNote` in `GET /pest/reports`, where `status` is `pending`,
 `approved`, `rejected` or `needs_photo` (new).
 
+After a new photo the report is `waiting` again, with the old `note` and `reviewedAt` until the next
+decision. So a waiting report with `reviewedAt` is one with a replaced photo: show "new photo". The
+photo keeps its address.
+
+### PUT /pest/reports/{id}/photo
+
+For the farmer who sent the report, while its status is `needs_photo`. Form data with one part,
+`photo` (JPEG, PNG or WebP, at most 10 MB). Answer 200: the report as in `GET /pest/reports`, with
+`status: "pending"` and the expert's `reviewNote` still there. The old photo is replaced.
+
+| Error | `code` |
+| --- | --- |
+| 404 | `not_found`: also for the report of somebody else |
+| 409 | `photo_not_requested`: no new photo was asked for, or it has arrived already |
+| 413 | `too_large` |
+| 422 | `bad_photo` (not a photo), `invalid_request` (no photo) |
+| 429 | `rate_limited`: 20 tries per day |
+
 ### GET /weekly-figures
 
 ```text

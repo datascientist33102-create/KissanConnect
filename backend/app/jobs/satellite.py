@@ -193,6 +193,7 @@ def _store(session: Session, scene: Scene, target: Target, pixels: FieldPixels) 
             day=scene.day,
             valid_fraction=round(pixels.valid_fraction, 3),
             stats=stats,
+            grid=pixels.grid() if stats else None,
             **means,
         )
         .on_conflict_do_nothing()

@@ -80,7 +80,11 @@ def assess_risk(
     satellite: float | None,
     reports: int = 0,
 ) -> Risk | None:
-    """`pressure` and `satellite` run from 0 to 1. None when there is too little weather data."""
+    """`pressure` and `satellite` run from 0 to 1. None when there is too little weather data.
+
+    Good weather and a weak field name no pest. So without a finding in the area, which is a
+    `pressure` above 0, nothing passes "watch". Every score of the project is made here.
+    """
     known = [(item, day_suitability(pest, item)) for item in weather]
     suitability = [(item.day, value) for item, value in known if value is not None]
     stage = stage_susceptibility(pest, age)
@@ -99,6 +103,9 @@ def assess_risk(
             + weights.satellite * (satellite or 0)
         )
         score = round(100 / (1 + math.exp(-total)))
+    held = pressure <= 0 and score >= rules.levels.warning
+    if held:
+        score = math.ceil(rules.levels.warning) - 1
     confidence = 0.35 if rules.status == "preview" else 0.55
     confidence += 0.15 if satellite is not None else 0
     confidence += 0.2 if reports else 0
@@ -116,5 +123,6 @@ def assess_risk(
             "favourableDays": sum(value >= FAVOURABLE for _, value in suitability),
             "weatherDays": len(suitability),
             "nearbyReports": reports,
+            **({"heldAtWatch": True} if held else {}),
         },
     )

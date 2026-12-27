@@ -28,7 +28,7 @@ from app.routes.pest import report_json
 from app.services.admin import refuse_losing_last_admin
 from app.services.advisor_store import user_key
 from app.services.audit import record
-from app.services.field_health import observations_json
+from app.services.field_health import exported_observations
 from app.services.fields import field_json, own_fields
 from app.services.files import delete_field_files, delete_photos
 from app.services.legacy_firestore import delete_legacy_chats
@@ -157,7 +157,7 @@ def export_account(identity: RecentIdentity, db: Db):
             "pausedAt": user.paused_at.isoformat() if user.paused_at else None,
         },
         "fields": [
-            {**field_json(field), "satellite": observations_json(db, field)}
+            {**field_json(field), "satellite": exported_observations(db, field)}
             for field in own_fields(db, user)
         ],
         "alerts": [

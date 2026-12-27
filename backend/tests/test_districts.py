@@ -182,6 +182,7 @@ def old_database(test_engine):
             engine,
             lambda: command.upgrade(config, "0010"),
             lambda: command.downgrade(config, "0008"),
+            lambda to: (command.downgrade if to == "0011" else command.upgrade)(config, to),
         )
     finally:
         engine.dispose()
@@ -198,8 +199,20 @@ ADD_FIELD = """
 """
 
 
+def test_the_growth_grid_can_be_added_removed_and_added_again(old_database):
+    engine, *_, move = old_database
+    columns = text(
+        "SELECT count(*) FROM information_schema.columns "
+        "WHERE table_name = 'field_observations' AND column_name = 'grid'"
+    )
+    for revision, expected in (("0012", 1), ("0011", 0), ("0012", 1)):
+        move(revision)
+        with engine.connect() as db:
+            assert db.scalar(columns) == expected
+
+
 def test_migration_keeps_old_ids_and_can_be_undone(old_database):
-    engine, upgrade, downgrade = old_database
+    engine, upgrade, downgrade, _ = old_database
     outlines = text("SELECT id, md5(ST_AsBinary(boundary)) FROM districts ORDER BY id")
     points = "SELECT id, name_en, name_ur, latitude, longitude FROM districts"
     fields = text("SELECT name, district_id FROM fields ORDER BY name")

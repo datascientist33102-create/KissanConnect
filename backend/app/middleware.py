@@ -1,4 +1,5 @@
 import logging
+import re
 from time import perf_counter
 from uuid import uuid4
 
@@ -20,7 +21,7 @@ MAX_PHOTO_BODY = 10 * 1024 * 1024
 # Answers of the API are data. A browser that opens one directly must run nothing in it.
 API_POLICY = "default-src 'none'; frame-ancestors 'none'"
 DOCS_PATHS = ("/docs", "/redoc")  # development only
-PHOTO_PATHS = ("/api/v1/pest/reports",)
+PHOTO_PATHS = re.compile(r"/api/v1/pest/reports(/[^/]+/photo)?")
 
 
 class RequestContextMiddleware:
@@ -116,7 +117,7 @@ class BodyLimitMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        limit = MAX_PHOTO_BODY if scope["path"] in PHOTO_PATHS else MAX_BODY
+        limit = MAX_PHOTO_BODY if PHOTO_PATHS.fullmatch(scope["path"]) else MAX_BODY
         declared = dict(scope["headers"]).get(b"content-length", b"0")
         if not declared.isdigit() or int(declared) > limit:
             response = error_response(

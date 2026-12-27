@@ -403,6 +403,7 @@ class FieldObservation(Base):
         UniqueConstraint("field_id", "day", name="uq_field_observations_field_day"),
         CheckConstraint("valid_fraction BETWEEN 0 AND 1", name="valid_fraction"),
         CheckConstraint("(ndvi IS NULL) = (stats IS NULL)", name="complete"),
+        CheckConstraint("grid IS NULL OR stats IS NOT NULL", name="grid"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -415,6 +416,9 @@ class FieldObservation(Base):
     ndmi: Mapped[float | None]
     # Mean, spread and 10/90 percentiles of each index over the field.
     stats: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # Greenness inside the field, as `weak_areas.Grid`. It shows the shape of the field, so it is
+    # personal data. Loaded only when asked for: most readers need the averages alone.
+    grid: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
 
     scene: Mapped[SatelliteScene] = relationship()
 

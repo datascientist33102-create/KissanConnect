@@ -19,12 +19,16 @@ from app.pest.outlook import districts_with_calendar
 from app.pest.rules import load_rules, pest_json
 from app.services.fields import get_own_field, lock_account
 from app.services.files import delete_photos, photo_path, save_photo
+from app.services.rate_limit import SlidingWindowRateLimiter
 from app.services.weather import provider
 
 router = APIRouter(prefix="/api/v1/pest", tags=["pest"])
 MAX_PIXELS = 50_000_000
 PHOTO_SIDE = 1600
+# A photo can be replaced at the same address, so a browser has to ask again each time.
+PHOTO_HEADERS = {"Cache-Control": "private, no-cache"}
 REPORTS_PER_DAY = 10
+new_photo_limit = SlidingWindowRateLimiter(limit=20, window_ms=24 * 60 * 60 * 1000)
 MAP_DETAIL = 0.01  # degrees, about one kilometre: enough for a map of the whole province
 
 
@@ -173,10 +177,11 @@ def list_reports(user: CurrentUser, db: Db):
     return {"reports": [report_json(report) for report in reports]}
 
 
-def _own_report(db: Db, user: CurrentUser, report_id: UUID) -> FarmerReport:
-    report = db.scalar(
-        select(FarmerReport).where(FarmerReport.id == report_id, FarmerReport.user_id == user.id)
+def _own_report(db: Db, user: CurrentUser, report_id: UUID, lock: bool = False) -> FarmerReport:
+    query = select(FarmerReport).where(
+        FarmerReport.id == report_id, FarmerReport.user_id == user.id
     )
+    report = db.scalar(query.with_for_update() if lock else query)
     if report is None:
         raise ApiError(404, "not_found", "This report was not found.")
     return report
@@ -187,6 +192,31 @@ def delete_report(report_id: UUID, user: CurrentUser, db: Db):
     db.delete(_own_report(db, user, report_id))
     db.commit()
     delete_photos([report_id])
+
+
+@router.put("/reports/{report_id}/photo")
+def replace_photo(report_id: UUID, user: CurrentUser, db: Db, photo: Annotated[UploadFile, File()]):
+    """The better photo that an expert asked for. The expert's note stays until the next decision.
+
+    The row stays locked to the end, so of two requests only the first finds the report waiting.
+    """
+    report = _own_report(db, user, report_id, lock=True)
+    if report.status != "needs_photo":
+        raise ApiError(409, "photo_not_requested", "No new photo is needed for this report.")
+    wait = new_photo_limit.consume(str(user.id))
+    if wait is not None:
+        raise ApiError(
+            429,
+            "rate_limited",
+            "You have sent many photos today. Try tomorrow.",
+            headers={"Retry-After": str(wait)},
+        )
+    picture = clean_photo(photo.file.read())
+    report.status, report.has_photo = "pending", True
+    db.flush()
+    save_photo(report.id, picture)
+    db.commit()
+    return report_json(report)
 
 
 @router.get("/reports/{report_id}/photo", response_class=FileResponse)
@@ -200,4 +230,4 @@ def read_photo(report_id: UUID, user: CurrentUser, db: Db):
     path = photo_path(report_id)
     if report is None or not path.is_file():
         raise ApiError(404, "not_found", "This photo was not found.")
-    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private"})
+    return FileResponse(path, media_type="image/jpeg", headers=PHOTO_HEADERS)

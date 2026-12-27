@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from geoalchemy2 import Geography
 from sqlalchemy import cast, delete, func, select
-from sqlalchemy.orm import Session, aliased, joinedload
+from sqlalchemy.orm import Session, aliased, joinedload, undefer
 
 from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason
 from app.satellite import CREDIT
@@ -73,15 +73,14 @@ def _peers(db: Session, field: Field, today: date) -> list[Season]:
     return [_season(season, rows[season.field_id], today) for season in seasons]
 
 
-def _observations(db: Session, field: Field) -> list[FieldObservation]:
-    return list(
-        db.scalars(
-            select(FieldObservation)
-            .where(FieldObservation.field_id == field.id)
-            .options(joinedload(FieldObservation.scene))
-            .order_by(FieldObservation.day)
-        )
+def _observations(db: Session, field: Field, grids: bool = False) -> list[FieldObservation]:
+    query = (
+        select(FieldObservation)
+        .where(FieldObservation.field_id == field.id)
+        .options(joinedload(FieldObservation.scene))
+        .order_by(FieldObservation.day)
     )
+    return list(db.scalars(query.options(undefer(FieldObservation.grid)) if grids else query))
 
 
 def field_health(
@@ -110,8 +109,11 @@ def _observation_json(row: FieldObservation) -> dict:
     }
 
 
-def observations_json(db: Session, field: Field) -> list[dict]:
-    return [_observation_json(row) for row in _observations(db, field)]
+def exported_observations(db: Session, field: Field) -> list[dict]:
+    return [
+        {**_observation_json(row), "growthGrid": row.grid}
+        for row in _observations(db, field, grids=True)
+    ]
 
 
 def health_json(db: Session, field: Field) -> dict:

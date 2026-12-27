@@ -2,6 +2,7 @@
 
 import io
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -83,6 +84,21 @@ def test_weather_alone_never_warns_while_the_rules_are_a_preview():
     # Reports from the area are what turns favourable weather into a warning.
     assert assess_risk(RUST, RULES, 70, COOL_WET, 0.4, 0, reports=2).level == "warning"
     assert assess_risk(RUST, RULES, 70, COOL_WET, 1, 1, reports=5).level == "alert"
+
+
+def test_nothing_passes_watch_without_a_finding_nearby():
+    """A weak field and good weather gave 65: a "warning" about a pest that nobody had seen."""
+    for pest in RULES.pests:
+        for sky in (COOL_WET, HOT_DRY, MILD_DRY):
+            for age in range(0, 140, 5):
+                for reports in (0, 3):  # scouts who looked and found nothing are no finding
+                    risk = assess_risk(pest, RULES, age, sky, 0, 1, reports=reports)
+                    assert risk.score <= 49 and risk.level in ("low", "watch")
+    held = assess_risk(RUST, RULES, 70, COOL_WET, 0, 1)
+    assert (held.score, held.level, held.components["heldAtWatch"]) == (49, "watch", True)
+    found = assess_risk(RUST, RULES, 70, COOL_WET, 0.1, 1, reports=1)
+    assert found.level == "warning" and "heldAtWatch" not in found.components
+    assert "heldAtWatch" not in assess_risk(RUST, RULES, 70, COOL_WET, 0, 0).components
 
 
 @pytest.mark.parametrize("age", [None, 0, 14, 136, 400])
@@ -399,6 +415,19 @@ def test_the_daily_run_scores_and_alerts_once(db, call, sky):
     assert call("GET", "/api/v1/alerts/unread", user="alice").json() == {"unread": 0}
 
 
+def test_a_weak_field_alone_never_sends_a_warning_about_a_pest(db, call, sky, monkeypatch):
+    add_field(call)
+    stressed = Health("stress", ["far_below_normal"], last_clear=NOW.date())
+    monkeypatch.setattr(risk_job, "field_health", lambda *_args: (stressed, []))
+    risk_job.run_risk(db)
+    score = db.scalars(select(RiskScore).where(RiskScore.pest == RUST.id)).one()
+    assert (score.score, score.level, score.components["heldAtWatch"]) == (49, "watch", True)
+    alert = db.scalars(select(Alert).where(Alert.subject == RUST.id)).one()
+    assert (alert.level, alert.score) == ("watch", 49)
+    # The weak field itself is a fact and may be said with a "warning".
+    assert db.scalar(select(Alert.level).where(Alert.category == "crop_health")) == "warning"
+
+
 def test_alerts_are_private_and_feedback_is_kept(db, call, sky):
     add_field(call)
     risk_job.run_new_risk(db)
@@ -541,6 +570,95 @@ def test_a_farmer_report_with_a_photo(db, call):
 def test_files_that_are_not_photos_are_refused(db, call, content):
     assert report(call, add_field(call), content=content).status_code == 422
     assert db.scalar(select(func.count()).select_from(FarmerReport)) == 0
+
+
+@pytest.fixture
+def asked(db, call):
+    """A report of alice for which the expert wants a better photo."""
+    sent = report(call, add_field(call), content=photo()).json()
+    path = f"/api/v1/farmer-reports/{sent['id']}/review"
+    body = {"decision": "better_photo", "note": "Please come closer."}
+    assert call("POST", path, user=make_reviewer(call), json=body).status_code == 200
+    return sent["id"]
+
+
+def send_photo(call, report_id, user="alice", content=None):
+    files = {"photo": ("leaf.jpg", content or photo(size=(900, 600)), "image/jpeg")}
+    return call("PUT", f"{REPORTS}/{report_id}/photo", user=user, files=files)
+
+
+def test_a_better_photo_replaces_the_old_one_on_the_same_report(db, call, asked):
+    before = photo_path(asked).read_bytes()
+    sent = send_photo(call, asked)
+    assert sent.status_code == 200, sent.text
+    body = sent.json()
+    assert (body["id"], body["status"], body["hasPhoto"]) == (asked, "pending", True)
+    assert body["reviewNote"] == "Please come closer."  # readable until the next decision
+    picture = call("GET", f"{REPORTS}/{asked}/photo", user="alice")
+    assert "no-cache" in picture.headers["cache-control"]  # the address is the same as before
+    assert picture.content != before and b"SecretPhone" not in picture.content
+    with Image.open(io.BytesIO(picture.content)) as image:
+        assert image.size == (600, 900) and not dict(image.getexif())
+    assert [item.name for item in photo_path(asked).parent.glob(f"{asked}*")] == [f"{asked}.jpg"]
+
+    waiting = call("GET", "/api/v1/farmer-reports?status=waiting", user="rita").json()["reports"]
+    assert [(item["id"], item["status"]) for item in waiting] == [(asked, "waiting")]
+    path = f"/api/v1/farmer-reports/{asked}/review"
+    assert call("POST", path, user="rita", json={"decision": "not_confirmed"}).status_code == 200
+    [mine] = call("GET", REPORTS, user="alice").json()["reports"]
+    assert (mine["status"], mine["reviewNote"]) == ("rejected", None)
+    refused = send_photo(call, asked)  # decided: nothing can be changed any more
+    assert (refused.status_code, refused.json()["code"]) == (409, "photo_not_requested")
+
+
+def test_only_the_farmer_may_replace_a_photo_and_only_when_asked(db, call, asked):
+    before = photo_path(asked).read_bytes()
+    add_field(call, user="bob")
+    for user in ("bob", "rita"):
+        refused = send_photo(call, asked, user=user)
+        assert (refused.status_code, refused.json()["code"]) == (404, "not_found")
+    assert send_photo(call, asked, user=None).status_code == 401
+    assert send_photo(call, asked, content=b"<svg/>").json()["code"] == "bad_photo"
+    assert call("PUT", f"{REPORTS}/{asked}/photo", user="alice").status_code == 422
+    url = f"{REPORTS}/{asked}/photo"
+    assert call("PUT", url, user="alice", content=b"0" * 11_000_000).status_code == 413
+    assert db.scalar(select(FarmerReport.status)) == "needs_photo"
+    assert photo_path(asked).read_bytes() == before
+
+    waiting = report(call, add_field(call), content=photo()).json()["id"]
+    refused = send_photo(call, waiting)
+    assert (refused.status_code, refused.json()["code"]) == (409, "photo_not_requested")
+
+
+def test_a_photo_that_cannot_be_saved_changes_nothing(db, call, asked, monkeypatch):
+    before = photo_path(asked).read_bytes()
+
+    def full(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "replace", full)
+    assert send_photo(call, asked).status_code == 500
+    monkeypatch.undo()
+    assert photo_path(asked).read_bytes() == before
+    assert not list(photo_path(asked).parent.glob("*.part"))
+
+
+def test_of_two_photos_sent_at_once_only_one_counts(db, call, asked):
+    photos = [photo(size=(900, 600)), photo(size=(800, 600))]
+    with ThreadPoolExecutor(2) as pool:
+        answers = list(pool.map(lambda item: send_photo(call, asked, content=item), photos))
+    assert sorted(answer.status_code for answer in answers) == [200, 409]
+    winner = [answer.status_code for answer in answers].index(200)
+    with Image.open(photo_path(asked)) as image:
+        assert image.size == ((600, 900), (600, 800))[winner]
+
+
+def test_new_photos_have_a_daily_limit(db, call, asked):
+    for _ in range(20):  # refused files count too: reading them costs the most
+        assert send_photo(call, asked, content=b"<svg/>").status_code == 422
+    limited = send_photo(call, asked)
+    assert (limited.status_code, limited.json()["code"]) == (429, "rate_limited")
+    assert int(limited.headers["retry-after"]) > 0
 
 
 def test_reports_need_an_own_field_and_have_a_daily_limit(db, call):

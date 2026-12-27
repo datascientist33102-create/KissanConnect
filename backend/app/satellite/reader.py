@@ -15,6 +15,7 @@ from shapely.geometry import mapping, shape
 from shapely.geometry.base import BaseGeometry
 
 from app.satellite.catalog import Band, Scene
+from app.satellite.weak_areas import Grid
 
 GDAL_OPTIONS = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
@@ -37,6 +38,7 @@ MIN_PIXELS = 5
 MAX_CLEAR_RED = 0.5
 # With less of the field in view, an average would describe the gaps between clouds.
 MIN_VALID_FRACTION = 0.6
+MAX_GRID_CELLS = 1000  # a few kilobytes for each image, also for the biggest field
 Array = NDArray[np.float64]
 
 
@@ -80,6 +82,42 @@ class FieldPixels:
             numbers = {"mean": values.mean(), "std": values.std(), "p10": p10, "p90": p90}
             result[name] = {key: round(float(value), 4) for key, value in numbers.items()}
         return result or None
+
+    def grid(self) -> Grid | None:
+        """Greenness inside the field, north on top. Big fields get cells of several dots.
+
+        Dots that the field's edge runs through also show the track or crop beside it, so they
+        are left empty.
+        """
+        if "ndvi" not in self.indices:
+            return None
+        rows, columns = np.nonzero(self.inside)
+        box = slice(rows.min(), rows.max() + 1), slice(columns.min(), columns.max() + 1)
+        edge = rasterize(
+            [(self.view.outline.boundary, 1)],
+            out_shape=self.inside.shape,
+            transform=self.view.transform,
+            all_touched=True,
+        ).astype(bool)
+        shown = self.inside & self.clear & ~edge
+        dots = np.where(shown, self.indices["ndvi"], np.nan)[box]
+        step = 1
+        while math.ceil(dots.shape[0] / step) * math.ceil(dots.shape[1] / step) > MAX_GRID_CELLS:
+            step += 1
+        cells = [
+            [
+                _cell(dots[row : row + step, column : column + step], step)
+                for column in range(0, dots.shape[1], step)
+            ]
+            for row in range(0, dots.shape[0], step)
+        ]
+        return {"metres": step * PIXEL_M, "values": cells}
+
+
+def _cell(dots: Array, step: int) -> float | None:
+    """The mean, or None when less than half of the cell is known."""
+    known = dots[np.isfinite(dots)]
+    return round(float(known.mean()), 2) if known.size and known.size * 2 >= step**2 else None
 
 
 def view_of(polygon: BaseGeometry, crs: rasterio.crs.CRS) -> View:

@@ -41,7 +41,8 @@ Day = { date, score: 0-100 | null, level: Level | null,
 - There are 7 days after the morning run at 05:30, and 6 between midnight and that run.
 - `favourableDays` of `weatherDays`: how many of the days looked at suit the pest.
 - `heldAtWatch`: weather and a weak field alone would reach "warning". No finding in the area
-  supports it, so the value stops at 49.
+  supports it, so the value stops at 49. The same rule holds for alerts and for the scores of
+  fields and districts; `heldAtWatch` is then also in the `evidence` of the alert.
 
 Errors: 404 `unknown_location`, 422 `invalid_request`.
 
@@ -154,18 +155,33 @@ Report = {
   growth: {badge: "good" | "watch" | "stress" | "unknown", reasons: [code], ndvi,
            change10d | null, trend: "rising" | "steady" | "falling" | "unknown",
            percentVsNormal | null, observations: [{date, ndvi}]},
-  weakAreas: {available: false, reason: "no_pixel_map", spread: {p10 | null, p90 | null}},
+  weakAreas: WeakAreas,
   pestRisk: {reason, ...About, madeOn | null, pests: [{pest, days: [Day]}]},
   nextSteps: [{code, pest?, date?, level?}] }
+
+WeakAreas =
+    {available: true, reason: null, spread, middle: ndvi, areas: [Area]}      // at most 3, largest first
+  | {available: false, reason: "no_pixel_map" | "too_few_dots", spread}
+spread = {p10 | null, p90 | null}
+Area = {direction, sharePercent: 1-100, ndvi, belowMiddle}
+direction = "north" | "north_east" | "east" | "south_east" | "south" | "south_west" | "west"
+          | "north_west" | "centre" | "several_sides"
 ```
 
 - `image.pictures` can be empty. `badge` and `reasons` are those of `/fields/{id}/health`.
-- `weakAreas`: only averages of a field are stored, so a weak corner cannot be named. Say this, and
-  show the spread: the weakest tenth of the field is at or below `p10` and the best tenth is at or
-  above `p90`.
+- `weakAreas` with `available: true`: an empty `areas` means that no part is clearly weaker. Say
+  this; it does not mean that the crop is healthy. Otherwise each area has its place in the field,
+  its share of the visible field, its mean greenness and how far that is below `middle`, the middle
+  value of the field. `several_sides` is a weak rim or a similar shape around the centre. An image
+  never shows the cause: say "look here", not what is wrong.
+- `available: false`: `no_pixel_map` is an image from before the dots were stored, `too_few_dots`
+  a field too small or too hidden. Show the spread then: the weakest tenth of the field is at or
+  below `p10` and the best tenth is at or above `p90`.
+- Reports made earlier keep `no_pixel_map` for ever.
 - `old` in `pestRisk` describes the day the report was made.
 - `nextSteps`, the most urgent first: `check_pest` and `look_next_visit` (with pest, date and
-  level), `call_extension_officer`, `walk_field`, `add_sowing_date`, `keep_watching`.
+  level), `call_extension_officer`, `walk_field` (also for a weak area), `add_sowing_date`,
+  `keep_watching`.
 
 ### GET /surveys/{id}/pictures/rgb and /ndvi
 
@@ -180,4 +196,6 @@ are loaded. 404 `not_found` if it is not in `image.pictures`.
 ### POST /me/export
 
 New keys: `surveys` (each with its report) and `riskOutlooks`
-(`{fieldId, pest, madeOn, date, score, level}`).
+(`{fieldId, pest, madeOn, date, score, level}`). In `fields[].satellite` each image has
+`growthGrid: {metres, values: [[ndvi | null]]} | null`: rows from north to south, one value for each
+cell of `metres` by `metres`, null under cloud, at the edge and outside the field.

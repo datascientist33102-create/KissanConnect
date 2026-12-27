@@ -43,7 +43,7 @@ def read(call, survey, user="alice"):
     return call("GET", f"{SURVEYS}/{survey['id']}", user=user)
 
 
-def see(db, field, days_ago, ndvi, pictures=False):
+def see(db, field, days_ago, ndvi, pictures=False, grid=None):
     """One satellite pass. Without ndvi the field was under cloud."""
     day = today_in_pakistan() - timedelta(days=days_ago)
     scene = f"scene-{field['id']}-{days_ago}"
@@ -56,7 +56,7 @@ def see(db, field, days_ago, ndvi, pictures=False):
         stats = dict.fromkeys(("ndvi", "ndre", "ndmi"), numbers)
     db.add(
         FieldObservation(
-            field_id=field["id"], scene_id=scene, day=day, stats=stats,
+            field_id=field["id"], scene_id=scene, day=day, stats=stats, grid=grid,
             valid_fraction=0.1 if ndvi is None else 0.97, ndvi=ndvi, ndre=ndvi, ndmi=ndvi,
         )
     )  # fmt: skip
@@ -121,6 +121,24 @@ def test_a_request_becomes_a_report_that_stays(db, call, sky):
     finished = call("DELETE", f"{SURVEYS}/{survey['id']}", user="alice")
     assert (finished.status_code, finished.json()["code"]) == (409, "survey_finished")
     assert ask(call, field).status_code == 201  # the next one may be asked for
+
+
+def test_the_report_names_the_weak_part_of_the_newest_clear_image(db, call):
+    field = add_field(call, crop="cotton")
+    survey = ask(call, field).json()
+    weak = [[0.4 if row < 4 and column > 7 else 0.6 for column in range(12)] for row in range(12)]
+    see(db, field, 8, 0.6, grid={"metres": 10, "values": weak[::-1]})
+    see(db, field, 3, 0.6, grid={"metres": 10, "values": weak})
+    see(db, field, 1, None)
+    make_surveys(db)
+    report = read(call, survey).json()["report"]
+    assert report["weakAreas"] == {
+        "available": True, "reason": None, "middle": 0.6, "spread": {"p10": 0.5, "p90": 0.7},
+        "areas": [
+            {"direction": "north_east", "sharePercent": 11, "ndvi": 0.4, "belowMiddle": 0.2}
+        ],
+    }  # fmt: skip
+    assert report["nextSteps"] == [{"code": "walk_field"}]
 
 
 def test_without_a_clear_image_the_request_waits_and_says_why(db, call):

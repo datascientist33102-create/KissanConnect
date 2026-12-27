@@ -29,14 +29,26 @@ def photo_path(report_id: UUID) -> Path:
 
 
 def save_photo(report_id: UUID, content: bytes) -> None:
+    """An older photo of the report goes only when the new one is completely on the disk."""
     path = photo_path(report_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(content)
+    partial = _partial(path)
+    try:
+        partial.write_bytes(content)
+        partial.replace(path)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def _partial(path: Path) -> Path:
+    return path.with_name(f"{path.name}.part")
 
 
 def delete_photos(report_ids: Iterable[UUID]) -> None:
     for report_id in report_ids:
-        photo_path(report_id).unlink(missing_ok=True)
+        path = photo_path(report_id)
+        for file in (path, _partial(path)):  # a crash can leave half a photo
+            file.unlink(missing_ok=True)
 
 
 def delete_field_files(field_id: UUID) -> None:
