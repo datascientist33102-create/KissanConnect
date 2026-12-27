@@ -41,6 +41,7 @@ export async function setLanguage(language: Language) {
 
 export async function startI18n(language: Language = preferredLanguage()) {
   i18n.on("languageChanged", applyToDocument);
+  void bundles[language]().catch(() => undefined); // fetched while the library starts
   await i18n.use(initReactI18next).init({
     resources: {},
     lng: language,

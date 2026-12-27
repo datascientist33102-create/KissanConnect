@@ -8,3 +8,5 @@
 .chip { min-height: 44px; padding: 0.3rem 1rem; border: 1px solid #a9b8a6; border-radius: 99px; background: var(--paper); color: var(--green-900); font-weight: 600; }
 .chip:hover:not(:disabled) { background: var(--green-50); }
 .chip[aria-pressed="true"] { background: var(--green-900); color: #fff; }
+.push-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; max-inline-size: 48rem; }
+.push-switch p { flex: 1 1 18rem; }

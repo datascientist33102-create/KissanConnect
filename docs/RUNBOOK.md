@@ -1,69 +1,266 @@
-# Local runbook
+# Runbook
 
-## Start the API
+Run commands in PowerShell from the project folder, unless a step says otherwise.
+[README](../README.md#start-locally) explains the first installation.
 
-From the project root, install the Python dependencies once, then run the API in its own terminal:
+## Start and stop
+
+`.\scripts\dev.ps1` starts the database, the API (port 8000), the worker and the website (port
+5173). Ctrl+C stops all but the database. It refuses to start if a port is taken.
+
+| Part | On its own |
+| --- | --- |
+| Database | `.\scripts\db.ps1 start`, `stop` or `status` |
+| API | in `backend`: `..\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000 --reload` |
+| Worker | in `backend`: `..\.venv\Scripts\python.exe -m app.jobs.worker` |
+| Website | in `frontend`: `npm run dev` |
+
+The database files are in `%LOCALAPPDATA%\KissanConnect\pgdata`, outside the project and OneDrive.
+PostgreSQL listens on 127.0.0.1 only.
+
+After an update, `dev.ps1` applies new migrations. To do it by hand, in `backend`:
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r backend\requirements-dev.txt
-cd backend
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+..\.venv\Scripts\python.exe -m app.db.bootstrap
 ```
 
-Check `http://127.0.0.1:8000/api/health` and `http://127.0.0.1:8000/docs`.
+## Is it healthy?
 
-## Start the React app
+- `/api/health` answers when the API runs.
+- `/api/ready` answers 503 when the database is down. It also lists which optional parts are set up.
+- Every error answer has a `requestId`. Search the API's output for it to find the cause; details
+  are never sent to the browser.
 
-In another terminal:
+## Background jobs
+
+Without the worker there are no new images, risks, alerts or notifications. Times are Pakistan time.
+
+| Job | When | What it does |
+| --- | --- | --- |
+| `purge_guest_chats` | every hour | Deletes guest chats older than 24 hours |
+| `purge_orphan_pictures` | 03:00 | Deletes satellite pictures of deleted fields |
+| `run_risk` | 05:00 | Risk and alerts for every field, and the district map |
+| `run_new_risk` | every 5 minutes | The same for fields without a score yet |
+| `ingest_official_reports` | Mon–Wed 10:00 | Reads the PDFs in `PEST_REPORT_URLS` into the review list |
+| `ingest_satellite` | 15:00 and 21:00 | New satellite images of every field |
+| `ingest_new_fields` | every 5 minutes | Images of fields that were just added |
+| `ingest_mandi` | 18:00 | Mandi rates |
+| `refresh_weather` | every 3 hours | Weather of the 36 districts |
+| `deliver_alerts` | every 15 minutes | Words new alerts, then sends notifications |
+
+Run one job now, in `backend`:
 
 ```powershell
-cd frontend
-npm install
-npm run dev
+..\.venv\Scripts\python.exe -m app.jobs.worker run_risk
 ```
 
-Open `http://127.0.0.1:5173`. Stop each process with Ctrl+C in its terminal.
+### See how the jobs went
 
-## Feature dependencies
+Every run is a row in the table `job_runs`. First open a database connection in this window (used
+by the backup commands too). It reads the password from `.env` without showing it:
 
-- Weather calls Open-Meteo through the Python API. It has a 15-minute in-process cache and returns an older cached forecast as stale if the provider request fails.
-- Mandi data comes from the configured AMIS page. Verify current HTML and reuse permission; the app shows unavailable rather than inventing rows when no source data can be read.
-- Email/password account access uses the Firebase Web App configuration. The advisor also needs Firebase Admin credentials for token checks, chat history, and quota storage.
-- The advisor can be used without an account. Guest history and daily counts are in `data/advisor-guests.sqlite3` (git-ignored); network addresses are stored only as salted hashes. Signed-in history and quotas are in Firestore.
-- Advisor models must be on the allow-list in `backend/app/settings.py`, at most three. `openrouter/free` is accepted only when `APP_ENV=development`.
-- An OpenRouter account that has never bought credits gets HTTP 402 when the list contains a paid model. For free local testing set `OPENROUTER_MODELS=openrouter/free`.
-- With `APP_ENV=production`, guests can chat only when `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY` are set; otherwise they must sign in.
-- Behind a reverse proxy, start Uvicorn with `--forwarded-allow-ips` set to the proxy address. Otherwise all guests share one limit.
-- Contact email links require `VITE_SUPPORT_EMAIL`.
+```powershell
+$bin = "$env:LOCALAPPDATA\KissanConnect\pgsql\bin"
+$url = (Select-String -Path .env -Pattern '^DATABASE_URL=(.+)$').Matches[0].Groups[1].Value.Trim('"')
+$env:PGPASSWORD = [Uri]::UnescapeDataString(([Uri]($url -replace '\+psycopg', '')).UserInfo.Split(':')[1])
+$env:PGHOST = "127.0.0.1"; $env:PGUSER = "kissanconnect"
+```
 
-## Errors and logs
+The last run of each job:
 
-Every error response is `{"error", "code", "requestId"}`. Search the API terminal for the `requestId` to find the cause; provider and exception details are only in the log. `/api/health` means the process is running; `/api/ready` also checks storage and returns 503 when it fails.
+```powershell
+& "$bin\psql.exe" -d kissanconnect -c "SELECT DISTINCT ON (job) job, status, started_at AT TIME ZONE 'Asia/Karachi' AS started, finished_at - started_at AS took, counts, error FROM job_runs ORDER BY job, started_at DESC"
+```
+
+- `failed`: read `error`, then the worker's output. The next run tries again.
+- `failed` with "Worker stopped": the worker was closed during the job. This is noted at the next
+  start.
+- No recent row: the worker is not running.
+- Check once a day that `run_risk` and `ingest_satellite` succeeded.
+
+## Backup and restore
+
+Back up two things: the **database**, and the **data folder** (`data`, or `DATA_DIR`), which holds
+farmers' photos. Satellite pictures can be fetched again; photos cannot. Backups contain personal
+data, so store them encrypted, and delete old ones: a deleted account lives on in them.
+
+### Back up
+
+Set up the window as [above](#see-how-the-jobs-went), then:
+
+```powershell
+$folder = "$env:LOCALAPPDATA\KissanConnect\backups"
+New-Item -ItemType Directory -Force $folder | Out-Null
+$file = "$folder\kissanconnect-$(Get-Date -Format yyyyMMdd-HHmm).dump"
+& "$bin\pg_dump.exe" --format=custom --file=$file kissanconnect
+```
+
+```powershell
+Compress-Archive -Path data\* -DestinationPath ($file -replace '\.dump$', '-files.zip')
+```
+
+This folder is on the same disk. Copy the files to another place as well.
+
+### Restore
+
+Restore into a **new** database, so that a bad backup never destroys the current one:
+
+```powershell
+& "$bin\createdb.exe" kissanconnect_restored
+```
+
+```powershell
+& "$bin\pg_restore.exe" --dbname=kissanconnect_restored --no-owner --exit-on-error $file
+```
+
+No message means success. Look at it, for example:
+
+```powershell
+& "$bin\psql.exe" -d kissanconnect_restored -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM fields) AS fields, (SELECT version_num FROM alembic_version) AS version"
+```
+
+Then stop the API and the worker, and swap the two:
+
+```powershell
+& "$bin\psql.exe" -d postgres -c "ALTER DATABASE kissanconnect RENAME TO kissanconnect_old"
+```
+
+```powershell
+& "$bin\psql.exe" -d postgres -c "ALTER DATABASE kissanconnect_restored RENAME TO kissanconnect"
+```
+
+Unpack the photos into the data folder and start everything again; `dev.ps1` brings an older backup
+up to date. When all is well, remove the old one with `& "$bin\dropdb.exe" kissanconnect_old`.
+
+Tested on 2026-12-27: a backup of the development database was restored into a new one, and all 22
+tables had the same number of rows. That database held no farmers yet. Practise again with real
+data, and then once a season.
+
+## Reviewers
+
+A reviewer confirms farmers' reports and official reports on the page `/review`, which is linked
+from their account page. They must have signed in once. In `backend`:
+
+```powershell
+..\.venv\Scripts\python.exe -m app.db.roles person@example.com reviewer
+```
+
+Use `farmer` instead of `reviewer` to take the right away. The change is noted in `audit_log`.
+
+## Official pest reports
+
+1. Find the week's PDF on `agripunjab.punjab.gov.pk` and put its address in `PEST_REPORT_URLS`.
+   Several addresses are separated by commas; only this website is accepted.
+2. Restart the worker, or read one file now. In `backend`:
+
+   ```powershell
+   ..\.venv\Scripts\python.exe -m app.jobs.reports C:\path\to\report.pdf
+   ```
+
+3. A reviewer compares the figures with the PDF, chooses a district for unknown names, and approves
+   or rejects the report. Until then nothing uses it.
+
+"No report could be read" usually means that the layout of the PDF changed:
+`app/pest/official_reports.py` then needs an update, with the new file as a test.
+
+## Pest rules
+
+The rules are in `backend/app/data/pest-rules.json`. Every score stores the rule version, so raise
+`version` with each change. Keep `status` at `preview` until an expert has signed the rules off;
+until then weather alone can never raise more than "watch". What farmers answered to alerts is
+counted on the review page. Go through the false alarms once a month.
+
+## Satellite images
+
+- The first run for a new field takes a few minutes: it reads the season so far. On the slow
+  development connection, 37 scenes took 142 seconds.
+- "No clear image" is normal in the foggy weeks of December and January.
+- If Earth Search is down, the job uses the Copernicus Data Space, but only with the free keys in
+  `CDSE_S3_ACCESS_KEY` and `CDSE_S3_SECRET_KEY`.
+
+## Notifications on phones
+
+Create the keys once. The private key goes straight into `.env` and is not shown. In `backend`:
+
+```powershell
+..\.venv\Scripts\python.exe -m app.services.push setup mailto:you@example.com
+```
+
+Restart the API and the worker. Never change this key later: every subscribed phone would go
+silent. Only "warning" and "high risk" alerts are sent, never between 21:00 and 06:00, and at most
+one notification per farmer in a run. A phone that no longer accepts messages is forgotten.
+
+## Alert wording
+
+Every alert has a fixed text in both languages, so this part is optional. With a model set up, the
+job words new alerts and stores the result in `ai_texts`. A draft that breaks a rule is refused
+twice and then the fixed text stays. To see use and refusals, in the database window:
+
+```powershell
+& "$bin\psql.exe" -d kissanconnect -c "SELECT created_at::date AS day, model, count(*) AS texts, count(*) FILTER (WHERE text IS NULL) AS refused, sum(input_tokens) AS input, sum(output_tokens) AS output FROM ai_texts GROUP BY 1, 2 ORDER BY 1 DESC"
+```
+
+Multiply the tokens by the provider's prices to get the cost.
+
+## The advisor
+
+- `OPENROUTER_MODELS` holds up to three models from the allow-list in `backend/app/settings.py`.
+- An OpenRouter account that never bought credit gets error 402 for a paid model.
+  Free models work for development and are refused in production. They are often busy (HTTP 429),
+  share one small daily allowance between chat and alerts, and their hosts may keep what is sent, so
+  use no real farmer data with them. `.env.example` names the ones we tried.
+- In production, guests can chat only when both Turnstile keys are set.
+- Behind a proxy, start Uvicorn with `--forwarded-allow-ips` and the proxy's address. Otherwise all
+  guests share one limit.
+- Rate limits are kept in memory. Run one API process, or move them to a shared store first.
 
 ## Checks
 
-Run everything with `.\scripts\check.ps1`, or one at a time:
+`.\scripts\check.ps1` starts the database if needed and runs everything. `-E2e` adds the browser
+tests, which use the installed Edge, port 8001 for a test API and port 4174 for a test website.
 
-```powershell
-cd backend
-..\.venv\Scripts\python.exe -m pytest
-..\.venv\Scripts\python.exe -m ruff check .
-..\.venv\Scripts\python.exe -m ruff format --check .
-..\.venv\Scripts\python.exe -m mypy
-cd ..\frontend
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm audit --audit-level=high
-```
+## Problems
 
-## Troubleshooting
+| What you see | What to do |
+| --- | --- |
+| "Port 8000 is needed…" | Another copy is running. Close it, or end the process whose number is shown. |
+| `/api/ready` answers 503 | `.\scripts\db.ps1 start`; then read `%LOCALAPPDATA%\KissanConnect\postgres.log` |
+| "column … does not exist" | A migration is missing: `python -m app.db.bootstrap` in `backend` |
+| Sign-in is switched off | See [Firebase setup](FIREBASE_SETUP.md#problems) |
+| The advisor is not available | A provider key is missing or has no credit; the API's output gives the reason |
+| Mandi rates are unavailable | AMIS cannot be reached, or its page changed. Old rates stay, with their date. |
+| A field has no risk after 10 minutes | The worker is off, the crop is not wheat, there is no sowing date, or weather is missing |
+| Databases called `kissanconnect_e2e_…` or `kissanconnect_test_…` | Left over when a test run was killed. With no tests running, remove each with `& "$bin\dropdb.exe" NAME`. |
 
-- `address already in use`: stop the old process listening on the same port or use another port and update the Vite proxy.
-- Advisor says Firebase is unavailable: verify the three `FIREBASE_*` Admin values and the service account's Firestore access.
-- Browser sign-in is disabled: set the four `VITE_FIREBASE_*` Web App values, enable Email/Password Auth, and restart Vite.
-- Advisor key missing/provider error: set `OPENROUTER_API_KEY` and an ordered comma-separated `OPENROUTER_MODELS` list in the root `.env`, then restart Uvicorn. You can also set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` as a provider backup. Fallback models may have different prices.
-- Mandi unavailable: check AMIS reachability and parser compatibility; the parser has fixture tests but no live-source guarantee.
+## If a key was exposed
+
+Assume it was copied. Replace it first and look for damage second.
+
+| Key | Where to replace it |
+| --- | --- |
+| Firebase service account | Firebase Console → Project settings → Service accounts → Generate new private key. Put it in `.env`, restart the API, then delete the old key in Google Cloud → IAM → Service accounts → Keys. |
+| OpenRouter, Anthropic | Create a new key in the provider's console, change `.env`, restart the API and the worker, then delete the old key. Check the usage page. |
+| `VAPID_PRIVATE_KEY` | Empty the line in `.env`, run `python -m app.services.push setup mailto:…` in `backend`, then run `DELETE FROM push_subscriptions;`. Farmers must turn notifications on again. |
+| Database password | `ALTER ROLE … PASSWORD …` in PostgreSQL, then change `DATABASE_URL`. |
+
+## Putting the website on a server
+
+- Build with `npm run build` in `frontend` and serve `frontend/dist`. Unknown paths must return
+  `index.html`; `/api` must go to the API on the same address.
+- Send every header in `frontend/security-headers.js`. `vite preview` sends the same ones, so the
+  browser tests already run under them. If an address of a map or sign-in service changes, change
+  that file.
+- Serve only over HTTPS and add `Strict-Transport-Security: max-age=31536000` there. Without HTTPS
+  the browser allows neither location, microphone, notifications nor offline use.
+- `sw.js`, `index.html` and `manifest.webmanifest` need `Cache-Control: no-cache`. Files in
+  `/assets` have a hash in their name and may be cached for a year.
+- Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`.
+  Otherwise all visitors look like one network and share one request limit.
+- Run one API process. The request limits live in its memory; several processes would each allow
+  the full amount.
+
+## Load test
+
+`scripts/load_test.py` imitates many people reading public pages. Start the API with
+`API_RATE_LIMIT=1000000` for the test, because all requests come from one computer. It fails if an
+answer is not 200 or if the slowest 5 % of a page take longer than 800 ms.

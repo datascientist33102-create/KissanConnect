@@ -22,3 +22,90 @@ Newest milestone last. The specification is in [spec/](spec).
 Defaults taken from the implementation prompt, section 6, until the owner says otherwise: the
 product may become commercial; the advisor keeps the allow-listed OpenRouter chain; guests keep
 access with a CAPTCHA and a low cap.
+
+Decision 2 ended with M5: chats and quotas are in PostgreSQL now, and Firestore is no longer used.
+
+## M1–M2 Foundation and website
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 13 | PostgreSQL 17 with PostGIS is unpacked into `%LOCALAPPDATA%\KissanConnect` by `scripts/db.ps1`. | No admin rights and no Docker. OneDrive would damage a running database inside the project folder. |
+| 14 | Database code is synchronous and runs in FastAPI's thread pool. | Simpler to read and test, and fast enough at this size. |
+| 15 | An account is deleted in this order: old Firestore chats, our data, the sign-in, then files. The database keeps its data until the sign-in is gone. | If a step fails, the farmer can simply try again. |
+| 16 | Export and deletion need a sign-in from the last five minutes. | A forgotten open session must not be enough. |
+| 17 | `/sign-in` is public and `/account` is protected. | One clear place to send people who are signed out. |
+| 18 | Fonts are hosted with the site. | No visitor data goes to a font service, and Urdu looks the same everywhere. |
+| 19 | The guard against repeated requests is kept in memory. | One API process is enough for now. More processes need a shared store. |
+| 20 | Browser tests use a separate build with a stand-in for Firebase. | Tests need no real accounts, and a normal build never contains the stand-in. |
+
+## M3–M5 Prices, weather and advisor
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 21 | Only mandi rows with a price, a unit and a report date are stored. | A price without them cannot be compared and could mislead. |
+| 22 | Weather is fetched per 0.1° square and shared. | Neighbours have the same forecast, and the provider sees no exact place. |
+| 23 | The district list has the 36 classic districts of Punjab. | They match the official reports and the border data. |
+| 24 | Old Firestore chats are not moved, but they are erased when their owner deletes the account. | They hold little of value, and the promise to delete still holds. |
+| 25 | Schemes come only from official pages, with link and date of the last check. | A wrong scheme could cost a farmer money. |
+
+## M6–M7 Fields and satellite images
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 26 | The advisor gets crop, size, district and crop age, never the name, notes or place of a field. | It needs no more, and typed text could contain instructions. |
+| 27 | 34 of 36 district borders are from geoBoundaries. The other two use the position of their main town. | No border under a free licence was found. The app does not invent one. |
+| 28 | MapLibre loads only on pages with a map and is not part of the 150 KB budget per page. | It is large, and most pages do not need it. |
+| 29 | The satellite background is the EOX mosaic of 2016. | Newer ones forbid commercial use. The page says that it is old. |
+| 30 | Only pixels classed as plants or bare soil count (SCL classes 4 and 5). | Thin cloud and shadow look like a sick crop. |
+| 31 | A field is compared with its own past seasons and with similar fields nearby. Without either, the badge says that no comparison is possible. | "Good" without a comparison would be made up. A farmer can add a past season to get one. |
+| 32 | Falling greenness does not count before day 25 or once the crop ripens. | Both are normal. |
+| 33 | The cloud map of a scene is read first, and pictures are kept only for scenes of the last 120 days. | Saves most of the download on slow connections. |
+
+## M8 Pests and alerts
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 34 | The rules are a "preview" on every page, and weather alone reaches at most "watch". | No expert has checked them, and the [backtest](BACKTEST.md) found them no better than the average rate. |
+| 35 | The rules were not tuned to the three weeks of reports. | That would only make the figures look better. |
+| 36 | The rules are a versioned JSON file, not a table. | A change is reviewed like code, and every score names its version. |
+| 37 | The public map shows risk per district, for wheat sown on 15 November, with the weather at the district's main town. | It reveals no field, and needs 36 forecasts instead of about 3,800. |
+| 38 | Official reports come from configured addresses, and a person approves each one. | The layout changes, and a misread figure would warn the wrong people. |
+| 39 | Farmers' photos are drawn again before they are stored. | This removes the hidden position and anything else inside the file. |
+| 40 | Neighbours learn only that there were reports within 10 km. | Nobody should be able to find out who reported. |
+| 41 | The map colours get steadily darker, districts have a dark outline, and a list and a table hold the same facts. | Colour must not be the only signal. |
+
+## M9 Wording and notifications
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 42 | Every alert has a fixed text in both languages. The model is an extra. | Warnings must not depend on a provider or on credit. |
+| 43 | The model writes only the title and the text, and picks next steps by identifier from a fixed list. Code adds the words of the steps, the confidence and the disclaimer. | What the model does not write it cannot get wrong. |
+| 44 | Text typed by people never goes to this model, not even the field name. | Hidden instructions cannot work if they never arrive. |
+| 45 | A draft is refused for chemicals, numbers that are not in the facts, certainty, links, a wrong language or a missing image date. After two refusals the fixed text stays. | A false alarm costs one request; a wrong warning costs trust. |
+| 46 | The wording is stored by a hash of the facts, the prompt and the model. | The same facts are paid for once. |
+| 47 | No `temperature` is sent, although the design asks for a low one. | Current Claude models refuse the setting. Low effort and the checks take its place. |
+| 48 | Push is only for "warning" and "high risk", one message per farmer and run, never from 21:00 to 06:00. | Too many messages are ignored. |
+| 49 | The server sends push messages only to Google, Mozilla, Apple and Microsoft, and does not follow redirects. | The browser supplies the address. Without this check it could aim the server at any machine. |
+| 50 | A phone belongs to the last person who switched notifications on. | Families share phones. |
+| 51 | Free OpenRouter models are used in development, for the advisor and for everything else that needs a model. Decided by the owner on 2026-12-27. | There is no paid credit yet. Production refuses every free model. |
+| 52 | Free chain: Intellect-4, GLM 5.3, then `openrouter/free` as a last resort on the owner's PC. Intellect-4 alone words the alerts. | Of the free models tried on 2026-12-27 only Intellect-4 gave good Urdu; Nemotron mixed in other languages, and the others were busy. |
+| 53 | A provider's error text is never logged, only the status. | It can hold account details. |
+
+## Voice in the advisor
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 54 | Speech uses the browser, not a service of ours. | It costs nothing and we never receive the sound. Browser makers may; the page says so. |
+| 55 | A spoken question is sent by itself after three seconds, with one large button to cancel, and its answer is read aloud. | People who cannot read cannot check the text or find a second button. |
+| 56 | Urdu is never read by an English voice. The page says that the device has no Urdu voice. | It would be noise. |
+
+## M10 Offline use and hardening
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 57 | Offline, the app shows only saved public information, with its time. Fields, alerts and chats are never stored on the phone. | Phones are shared. |
+| 58 | A new version waits until the person agrees. | A reload would lose what they are typing. |
+| 59 | The website's security headers are in one file, and the browser tests run with them. | A rule that breaks the map or the sign-in is found before release. |
+| 60 | 1,200 API requests per network in five minutes, besides the lower limits of costly routes. | Many phones share one address at a mobile provider. |
+| 61 | Visitors who never signed in get the sign-in code after the page. | It is 30 KB that most of them do not need. |
+| 62 | Pillow CVE-2026-137940 is accepted until there is a fixed version. | It needs TIFF files and `ImageMath`; we accept only JPEG, PNG and WebP and never use it. |

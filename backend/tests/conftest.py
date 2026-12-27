@@ -39,6 +39,7 @@ for name in (
     os.environ[name] = ""
 os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="kissanconnect-test-")
 os.environ["APP_ENV"] = "development"
+os.environ["API_RATE_LIMIT"] = "1000000"
 os.environ["OPENROUTER_MODELS"] = "google/gemini-3.8-flash,deepseek/deepseek-v4-flash"
 
 

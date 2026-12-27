@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 // CI installs Playwright's own Chromium; on a Windows PC the installed Edge is used.
 const browser = process.env.CI ? {} : { channel: "msedge" };
-const python = process.env.CI ? "python" : "../.venv/Scripts/python.exe";
+// Windows starts this through cmd, which does not accept "../" in front of a program.
+const python = process.env.CI ? "python" : "..\\.venv\\Scripts\\python.exe";
 const sizes = { mobile: { width: 375, height: 800 }, desktop: { width: 1280, height: 800 } };
 
 export default defineConfig({
@@ -15,6 +16,8 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "line",
   use: {
     baseURL: "http://127.0.0.1:4174",
+    // Requests made by a service worker would bypass the fake answers. offline.spec allows it.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
     contextOptions: { reducedMotion: "reduce" },
     ...browser,
@@ -23,7 +26,7 @@ export default defineConfig({
     (["mobile", "desktop"] as const).map((size) => ({
       name: `${language}-${size}`,
       // Layout is checked at both sizes; behaviour does not depend on the width.
-      testIgnore: size === "desktop" ? /flows/ : undefined,
+      testIgnore: size === "desktop" ? /flows|offline/ : undefined,
       metadata: { language },
       use: { viewport: sizes[size] },
     })),

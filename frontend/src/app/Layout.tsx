@@ -6,6 +6,7 @@ import ChatWidget from "../features/advisor/ChatWidget";
 import { useUnread } from "../features/alerts/useAlerts";
 import { setLanguage } from "../lib/i18n";
 import { ErrorBoundary, Skeleton } from "../components/ui";
+import AppBar from "./AppBar";
 import { useAuth } from "./auth";
 import "./layout.css";
 
@@ -82,6 +83,7 @@ export default function Layout() {
           </button>
         </div>
       </header>
+      <AppBar />
       <main id="main" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
           <Suspense

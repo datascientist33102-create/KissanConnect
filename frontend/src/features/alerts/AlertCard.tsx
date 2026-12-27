@@ -37,7 +37,7 @@ export default function AlertCard({ alert, linkField = true }: { alert: Alert; l
         ))}
       </ul>
       <p className="alert-note">
-        {alert.text.confidence} {alert.text.disclaimer}
+        {alert.text.confidence} {alert.text.disclaimer} {alert.text.byModel && t("byModel")}
       </p>
       <div className="alert-feedback" role="group" aria-label={t("feedback.label")}>
         {answers.map((answer) => (

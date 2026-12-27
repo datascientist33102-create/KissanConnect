@@ -13,7 +13,7 @@ export type Alert = {
   level: Level;
   createdAt: string;
   read: boolean;
-  text: { title: string; body: string; steps: string[]; confidence: string; disclaimer: string };
+  text: { title: string; body: string; steps: string[]; confidence: string; disclaimer: string; byModel: boolean };
   feedback: Answer | null;
 };
 

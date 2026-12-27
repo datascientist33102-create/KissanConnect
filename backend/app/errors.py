@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger("app.errors")
@@ -64,6 +65,14 @@ async def _handle_http_error(request: Request, exc: Exception) -> JSONResponse:
     return error_response(request, exc.status_code, code, str(exc.detail), exc.headers)
 
 
+async def _handle_unstorable_text(request: Request, exc: Exception) -> JSONResponse:
+    """Text with a zero byte or half a character. Valid JSON, but no database can keep it."""
+    logger.info("text refused", extra={"reason": type(exc).__name__})
+    return error_response(
+        request, 422, "invalid_request", "Some of the information sent is not valid."
+    )
+
+
 async def _handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     # Name the fields, but never echo the submitted values back.
@@ -78,3 +87,5 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ApiError, _handle_api_error)
     app.add_exception_handler(StarletteHTTPException, _handle_http_error)
     app.add_exception_handler(RequestValidationError, _handle_validation_error)
+    app.add_exception_handler(DataError, _handle_unstorable_text)
+    app.add_exception_handler(UnicodeEncodeError, _handle_unstorable_text)

@@ -27,5 +27,9 @@
   .site-nav a.active { box-shadow: inset 0 0 0 1px var(--green-900); border-radius: 8px; }
   .site-footer-row { grid-template-columns: 1fr; }
 }
-#main { min-height: calc(100dvh - 250px); }
+/* The footer starts below the first screen, so that it does not jump while a page loads. */
+#main { min-height: calc(100dvh - 72px); }
 .nav-count { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; margin-inline-start: 0.4rem; padding-inline: 0.35rem; border-radius: 99px; background: var(--red); color: #fff; font: 700 0.875rem/1 "Manrope Variable", sans-serif; }
+.app-bar { padding: 0.5rem 1rem; background: #f6d98f; color: #3f2c05; text-align: center; }
+.app-bar .link-button { color: inherit; }
+html[lang="en"] .language-switch { font-family: "Noto Nastaliq Urdu", "Urdu Typesetting", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; } /* a font of the device: ours is 230 KB, too much for one word */

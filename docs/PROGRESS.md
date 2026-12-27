@@ -1,52 +1,122 @@
 # Progress
 
-## M0 Baseline hardening and tooling: done (2026-12-27)
+Status on 2026-12-27. All milestones, M0–M10, are built.
+Some points still need a person, a key or a real phone: see the lists below.
+All work is on the local branch `rebuild/m0`; nothing has been pushed to GitHub.
 
-### Done
+| Milestone | Status |
+| --- | --- |
+| M0 Hardening and tools | Done |
+| M1 Database, accounts · M2 New website in Urdu and English | Done |
+| M3 Mandi rates · M4 Weather | Done; mandi never tried with the live source |
+| M5 Advisor and schemes | Done |
+| M6 Fields on a map | Done |
+| M7 Crop condition from satellite images | Done |
+| M8 Pest risk and alerts | Done; the rules are a preview |
+| M9 Alert wording and notifications | Done; not tried on a real phone |
+| M10 Installable app and final hardening | Done; two speed targets missed, see Checks |
+| Extra: speaking to the advisor | Done; not tried with a real microphone |
+| Extra: free OpenRouter models everywhere in development | Done, for development only |
 
-| Finding | Fix | Regression tests |
-| --- | --- | --- |
-| R-02 guest cost abuse | Persistent daily caps per client and in total; Turnstile; production needs one or sign-in | `test_advisor.py`, `useAdvisorChat.test.tsx` |
-| R-03 forged history | Client history rejected; the server stores guest turns for 24 hours | `test_advisor.py`, `useAdvisorChat.test.tsx` |
-| R-04 blocking calls | Storage runs in a thread pool; revocation check only on request | `test_advisor.py` |
-| R-05 quota on failure | Reservation returned when no answer is delivered | `test_advisor.py` |
-| R-06 model sprawl | Allow-list, free router refused in production, output guardrail with one retry | `test_settings.py`, `test_guardrails.py`, `test_advisor.py` |
-| R-10 API hygiene | One error shape, request IDs, JSON logs, hidden docs in production, real `/api/ready` | `test_errors.py`, `test_market.py` |
-| R-13 docs drift | README, RUNBOOK, DATA_SOURCES, CONTRIBUTING and Privacy text synced | none |
-| R-15 `.gitignore` BOM | Removed; `.gitattributes` added | none |
+## Done
 
-Tooling: `scripts/check.ps1`, mypy, TypeScript (`allowJs`), Vitest, pre-commit config, brand check, CI steps.
+- **Accounts:** sign-in with Firebase, profile, export of all data, full deletion.
+- **Website:** every page in both languages and both directions, built for phones first.
+- **Weather and mandi:** seven-day forecast for 36 districts or the farmer's place; price history.
+- **Advisor:** remembers the conversation, saved chats, daily limits, a check that blocks pesticide
+  names and doses, optional facts about a field. Six official schemes.
+- **Fields:** draw, walk around with GPS, or edit; seasons and past seasons.
+- **Crop condition:** greenness against own past seasons and nearby fields, dated pictures.
+- **Pests:** daily risk for yellow rust and aphid in wheat, eight kinds of alert, district map,
+  farmers' reports with photo, a review page for experts, a reader for official PDFs, a backtest.
+- **Alert wording:** a model may rephrase alerts from checked facts; a fixed text always exists.
+- **Notifications:** web push, with a switch on the alerts page. They stop at sign-out.
+- **Speaking to the advisor:** one large button to ask by voice in Urdu or English, a moment to
+  cancel before the question is sent, and answers read aloud.
+- **Free models:** the advisor and the alert wording use free OpenRouter models in development.
+- **Installable app:** opens without a connection and shows saved public information with its date.
+  Private pages are never saved on the phone.
+- **Protection:** request size and rate limits, strict browser security headers.
 
-Checked in a real browser at 375 px: no horizontal scroll on eight routes, and the CAPTCHA flow
-with Cloudflare's public test keys.
+### Checks
 
-### Bugs found and root causes
+| Check | Last result |
+| --- | --- |
+| Backend tests | 338 passed |
+| Website unit tests | 51 passed |
+| Browser tests, both languages, phone and desktop | 90 passed |
+| Load | 50 people at once, 94 requests per second, no errors, 95% answered within 56 ms. The live forecast was left out. |
+| Known vulnerabilities | None in the website's production packages; 4 moderate ones in build tools. Python: one in Pillow, in functions we do not use, with no fix yet. |
+| Lighthouse, phone, median of 3 | Accessibility, best practices and SEO 100. Speed: alerts 85, **home 80 (target 85)**. Measured on a slow PC. |
+| JavaScript per page | **About 188 KB compressed (target 150 KB)**. 31 KB of it is sign-in code. |
+| Advisor with a free model, live | One Urdu and one English question answered well in 12–15 seconds |
+| Alert wording with a free model, live | One Urdu and one English text passed our checks |
+| Python types and linters, TypeScript, ESLint, brand | Pass |
+| Satellite images, live | 37 real scenes near Sahiwal: 27 clear, 10 cloudy |
+| Official reports | 3 real PDFs read, 36 districts each, totals match |
+| Backup and restore | A restored copy had the same rows in all 22 tables |
+| `scripts/dev.ps1` | Starts all parts and stops them with Ctrl+C |
 
-- **Mandi page went blank on reload.** The 30-minute cache returned the raw snapshot without `status`, so the page showed neither prices nor "unavailable". Status is now computed on every read.
-- **Advisor returned empty answers from the free router.** Reasoning models spent the 700-token cap on hidden reasoning. The cap is now 2000, with one retry.
-- **A failed question stayed in the chat** and appeared twice after a retry. It now stays only in the input box.
+## NOT VERIFIED
 
-### NOT VERIFIED
+- **Pest rules.** On three real weeks they were no better than the average rate. See
+  [BACKTEST.md](BACKTEST.md).
+- **Live mandi prices:** AMIS could not be reached.
+- **Free models at busy times:** in a trial, 17 of 24 requests were refused because the free service
+  was busy. The advisor then tries the next model, and alerts use the fixed text.
+- **Voice:** real microphones, how well Urdu speech is understood, and Urdu reading voices. Tests use
+  stand-ins. Many computers have no Urdu voice; the page then says so.
+- **iPhone, and screen readers** together with answers read aloud.
+- **A notification on a real phone.**
+- **The daily risk run with live weather.** Tests use fixed weather.
+- **Copernicus fallback:** the catalogue answered; reading images needs keys.
+- **Real Turnstile keys**, and paid advisor models.
+- **Continuous integration:** the workflow is new and has never run, because nothing is pushed.
+- **Urdu texts** have not been read by a native speaker with farm knowledge.
 
-- Signed-in chat, history and quota against real Firestore (tests use a fake store).
-- The Anthropic backup and paid OpenRouter models: neither account has credit.
-- AMIS prices: on 2026-12-27 `amis.pk` failed TLS and timed out on plain HTTP from the development PC.
-- Real Turnstile keys. GitHub Actions: nothing has been pushed.
-- The Urdu guardrail word list needs review by a native speaker with farm knowledge.
+## Bugs found and root causes
 
-### Known issues left for later milestones
+| Bug | Cause |
+| --- | --- |
+| The mandi page went blank on reload | The cached copy lacked its status. It is now worked out on every read. |
+| The advisor gave empty answers | Models spent the whole token limit on hidden reasoning. |
+| The website shipped slow development code | `NODE_ENV=development` in the shared `.env` was obeyed by the build. |
+| Good satellite downloads were cut off | A fixed time limit on a slow connection. Now only stalled downloads stop. |
+| Every satellite result was thrown away | The check "is the field unchanged?" compared bytes instead of shapes. |
+| Satellite pictures were too bright | No brightness correction. |
+| After deleting a field, "Page not found" appeared | The page asked for the deleted field again before it could go back to the list. |
+| The field page scrolled sideways | A hidden file input took the width of normal form fields. |
+| The menu broke into two lines at 1280 px | One more entry than there was room for; the names are shorter now. |
+| Under load, answers took 1–6 seconds | Too few database connections were kept open. |
+| Strange characters in a request gave a server error | The database refused them. They now get a clear "not valid" answer. |
+| Browser tests did not start on Windows from a clean state | `cmd` does not accept `../` in front of a program. |
 
-- Serious colour-contrast failures on every checked route (M1/M2).
-- English only (M1). Privacy and Terms are drafts.
+Picture brightness, the menu, the download limit and the production build were checked by eye or by
+measuring; they have no regression test.
 
-### Blocked: needs Osama
+## Decisions
 
-1. **Replace the Firebase Admin private key.** It was printed in an assistant session on 2026-12-27.
-2. Advisor provider: add credit, or set `OPENROUTER_MODELS=openrouter/free` in `.env` for local testing.
-3. PostgreSQL 16+ with PostGIS, for the M1 database work.
-4. A saved real AMIS page (HTML) and permission to reuse the data, for M3.
-5. Node 24 LTS (this PC has 22.15; Firebase declares 24.12 as its minimum).
+See [DECISIONS.md](DECISIONS.md).
 
-### Next
+## Blocked: needs Osama
 
-M1 Foundation. Not started. TypeScript, Urdu/RTL and the shared UI kit do not need PostgreSQL.
+1. **Replace the Firebase private key.** It was shown in an assistant session on 2026-12-27.
+   Osama chose to do this later. It must happen before real farmers sign in.
+   [Steps](FIREBASE_SETUP.md#replacing-the-private-key)
+2. **Pest rules:** an entomologist or plant pathologist from Punjab has to check them.
+3. **AMIS:** a saved copy of the real page, and permission to reuse the prices.
+4. **Pest Warning wing:** permission to reuse the weekly reports, and older reports for a fair test.
+5. **Provider credit**, or a choice of models for production. Free models are for development only.
+6. **Weather:** a paid plan or another provider if the site becomes commercial.
+7. **Urdu:** a native speaker to read the texts and the list of blocked pesticide names.
+8. **Legal review** of the privacy and terms pages.
+9. **Keys:** Turnstile for guests in production; Copernicus as an optional second image source.
+10. **Node 24** on the development PC (22.15 is installed).
+11. **GitHub:** whether to push, and whether the four PDFs of the plan may be public.
+
+## Next
+
+1. Osama decides about GitHub (point 11). The first push also shows whether CI works.
+2. Try voice and notifications on a real Android phone and an iPhone.
+3. Make the start page lighter to reach the speed targets.
+4. Later: a model that runs on our own server instead of the free ones.

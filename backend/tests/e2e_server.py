@@ -8,10 +8,11 @@ to 127.0.0.1 and refuses to start outside development.
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import uuid4
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conftest  # noqa: E402  blanks real credentials before the app is imported
@@ -106,9 +107,12 @@ def add_pest_routes(app) -> None:
     from app.db.session import Db, new_session
     from app.jobs.reports import store_report
     from app.jobs.risk import run_new_risk, run_risk
-    from app.services import weather
+    from app.services import push, weather
 
     weather.provider = Sky()
+    # Any valid key: the page then offers notifications.
+    key = push._encode(bytes(range(1, 33)))
+    push.settings = SimpleNamespace(vapid_private_key=key, vapid_subject="mailto:a@example.com")
     with new_session() as db:
         run_risk(db)
         name = "wheat-2026-02-week3.pdf"
@@ -122,6 +126,19 @@ def add_pest_routes(app) -> None:
     @app.post("/api/e2e/reviewers/{uid}", status_code=204)
     def make_reviewer(uid: str):
         set_role(f"{uid}@example.com", "reviewer")
+
+
+def drop_leftovers(server: URL) -> None:
+    """On Windows, Playwright kills this program, so the clean-up at the end never runs."""
+    admin = create_engine(server.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    unused = text(
+        "SELECT datname FROM pg_database d WHERE datname ~ '^kissanconnect_e2e_[0-9a-f]{12}$'"
+        " AND NOT EXISTS (SELECT FROM pg_stat_activity a WHERE a.datname = d.datname)"
+    )
+    with admin.connect() as connection:
+        for name in connection.execute(unused).scalars().all():
+            connection.execute(text(f"DROP DATABASE IF EXISTS {name}"))
+    admin.dispose()
 
 
 def main() -> None:
@@ -143,6 +160,7 @@ def main() -> None:
     from app.settings import settings
 
     assert not settings.is_production
+    drop_leftovers(url)
     create_database(url)
     try:
         migrate(url)

@@ -193,6 +193,42 @@ test("saved chats can be reopened and deleted", async ({ page, texts, farmer }) 
   await expect(page.locator(".from-assistant")).toHaveCount(0);
 });
 
+test("a farmer can ask by voice, and can cancel before it is sent", async ({ page, texts }) => {
+  const { voice } = texts.advisor;
+  // Test browsers have no microphone. This stand-in hears one fixed question.
+  await page.addInitScript(() => {
+    class Recognition {
+      onresult?: (event: unknown) => void;
+      onend?: () => void;
+      start() {
+        setTimeout(() => this.onresult?.({ results: [[{ transcript: "When do I water wheat?" }]] }), 50);
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Recognition, webkitSpeechRecognition: Recognition });
+  });
+  await page.goto("/advisor");
+  const question = page.getByRole("textbox", { name: texts.advisor.question });
+  const button = (name: string) => page.locator(".voice-button").and(page.getByRole("button", { name }));
+
+  await button(voice.speak).click();
+  await expect(question).toHaveValue("When do I water wheat?");
+  await button(voice.finish).click();
+  await button(voice.cancel).click();
+  await expect(button(voice.speak)).toBeVisible();
+  await expect(page.locator(".from-user")).toHaveCount(0);
+
+  await question.fill("");
+  await button(voice.speak).click();
+  await expect(question).toHaveValue("When do I water wheat?");
+  await button(voice.finish).click();
+  await expect(page.locator(".from-assistant strong")).toHaveText("Test answer");
+  await expect(page.locator(".from-user")).toHaveCount(1);
+});
+
 test("signing out hides private pages", async ({ page, texts, farmer }) => {
   await addField(page, farmer);
   await page.goto("/account");

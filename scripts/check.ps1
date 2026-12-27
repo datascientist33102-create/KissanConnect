@@ -1,5 +1,8 @@
 # Runs every local check. Three independent groups run side by side.
-# Usage: .\scripts\check.ps1
+# Usage: .\scripts\check.ps1 [-E2e] [-Audit]
+#   -E2e    also runs the browser tests afterwards (several minutes)
+#   -Audit  also asks npm for known vulnerabilities (needs the internet)
+param([switch]$E2e, [switch]$Audit)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
@@ -25,6 +28,12 @@ $groups = [ordered]@{
         @("build", "frontend", "npm.cmd", @("run", "--silent", "build"))
     )
 }
+if ($Audit) { $groups["web"] += , @("npm audit", "frontend", "npm.cmd", @("audit", "--audit-level=high")) }
+
+# Without this, tests that need PostgreSQL are skipped when it is not running, and look fine.
+& (Join-Path $PSScriptRoot "db.ps1") start
+$before = $env:REQUIRE_DATABASE
+$env:REQUIRE_DATABASE = "1"
 
 $runner = {
     param($root, $checks)
@@ -39,9 +48,19 @@ $runner = {
     }
 }
 
-$jobs = foreach ($checks in $groups.Values) { Start-Job $runner -ArgumentList $root, $checks }
-$results = @($jobs | Wait-Job | Receive-Job)
-$jobs | Remove-Job
+try {
+    $jobs = foreach ($checks in $groups.Values) { Start-Job $runner -ArgumentList $root, $checks }
+    $results = @($jobs | Wait-Job | Receive-Job)
+    $jobs | Remove-Job
+    if ($E2e) {
+        # On its own: page timings are only fair when nothing else is using the processor.
+        $groups["browser"] = @(, @("playwright", "frontend", "npm.cmd", @("run", "--silent", "e2e")))
+        Write-Host "Running the browser tests..."
+        $job = Start-Job $runner -ArgumentList $root, $groups["browser"]
+        $results += @($job | Wait-Job | Receive-Job)
+        $job | Remove-Job
+    }
+} finally { $env:REQUIRE_DATABASE = $before }
 
 $expected = ($groups.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum
 $failed = @($results | Where-Object { -not $_.Passed })

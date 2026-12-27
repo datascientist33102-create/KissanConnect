@@ -1,8 +1,10 @@
 import { initializeApp } from "firebase/app";
 import {
+  browserLocalPersistence,
   createUserWithEmailAndPassword,
   EmailAuthProvider,
-  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
   onAuthStateChanged,
   reauthenticateWithCredential,
   sendEmailVerification,
@@ -13,7 +15,10 @@ import {
 } from "firebase/auth";
 import { firebaseConfig } from "./firebaseConfig";
 
-const auth = getAuth(initializeApp(firebaseConfig));
+// Not getAuth(): that also loads Google's pop-up scripts, which this site does not use.
+const auth = initializeAuth(initializeApp(firebaseConfig), {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+});
 
 export const watchUser = (listener: (user: User | null) => void) =>
   onAuthStateChanged(auth, listener);

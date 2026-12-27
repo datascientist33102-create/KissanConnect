@@ -9,10 +9,17 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.errors import error_response
 from app.logging_config import request_id_var
+from app.services.advisor_store import client_network
+from app.services.rate_limit import SlidingWindowRateLimiter
 
 logger = logging.getLogger("app.request")
+LIMIT_WINDOW_MS = 5 * 60 * 1000
+UNLIMITED_PATHS = ("/api/health", "/api/ready")  # asked by monitoring
 MAX_BODY = 256 * 1024
 MAX_PHOTO_BODY = 10 * 1024 * 1024
+# Answers of the API are data. A browser that opens one directly must run nothing in it.
+API_POLICY = "default-src 'none'; frame-ancestors 'none'"
+DOCS_PATHS = ("/docs", "/redoc")  # development only
 PHOTO_PATHS = ("/api/v1/pest/reports",)
 
 
@@ -47,6 +54,8 @@ class RequestContextMiddleware:
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["Referrer-Policy"] = "no-referrer"
                 headers.setdefault("Cache-Control", "no-store")
+                if scope["path"] not in DOCS_PATHS:
+                    headers["Content-Security-Policy"] = API_POLICY
             await send(message)
 
         try:
@@ -70,6 +79,31 @@ class RequestContextMiddleware:
                 },
             )
             request_id_var.reset(token)
+
+
+class RequestLimitMiddleware:
+    """An upper bound per network for the whole API; costly routes have their own, lower limits.
+
+    Many phones share one address at a Pakistani mobile provider, so the bound is generous.
+    """
+
+    def __init__(self, app: ASGIApp, limit: int):
+        self.app = app
+        self.limiter = SlidingWindowRateLimiter(limit, LIMIT_WINDOW_MS)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["path"] in UNLIMITED_PATHS:
+            await self.app(scope, receive, send)
+            return
+        host = scope["client"][0] if scope.get("client") else "unknown"
+        wait = self.limiter.consume(client_network(host))
+        if wait is None:
+            await self.app(scope, receive, send)
+            return
+        response = error_response(
+            Request(scope), 429, "rate_limited", "Too many requests.", {"Retry-After": str(wait)}
+        )
+        await response(scope, receive, send)
 
 
 class BodyLimitMiddleware:

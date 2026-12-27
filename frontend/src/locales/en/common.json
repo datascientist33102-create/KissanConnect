@@ -79,7 +79,8 @@
     "too_many_seasons": "You have saved the maximum number of seasons.",
     "season_overlap": "These dates overlap another season of this field.",
     "bad_photo": "Please choose a JPEG, PNG or WebP photo.",
-    "too_large": "This is too large to send. Please choose a smaller photo."
+    "too_large": "This is too large to send. Please choose a smaller photo.",
+    "too_many_devices": "Notifications are already on for ten devices. Sign out on one of them first."
   },
   "crops": {
     "wheat": "Wheat",
@@ -96,5 +97,13 @@
     "watch": "Watch",
     "warning": "Warning",
     "alert": "High risk"
+  },
+  "offline": {
+    "title": "You are offline.",
+    "saved": "This is a saved copy from {{time}}."
+  },
+  "update": {
+    "title": "A new version is ready.",
+    "action": "Update now"
   }
 }

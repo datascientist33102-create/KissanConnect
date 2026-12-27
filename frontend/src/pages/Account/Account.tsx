@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
+import { useSignedApi } from "../../app/useSignedApi";
 import { useMe, useUpdateMe, type Me } from "../../app/useMe";
 import {
   Button,
@@ -15,6 +16,7 @@ import {
   Skeleton,
   TextField,
 } from "../../components/ui";
+import { stopPush } from "../../features/alerts/usePush";
 import { api, ApiError } from "../../lib/api";
 import { useDistricts } from "../../lib/district";
 import { isLanguage, setLanguage } from "../../lib/i18n";
@@ -212,9 +214,11 @@ export default function Account() {
   const { user } = useAuth();
   const me = useMe();
   const client = useQueryClient();
+  const call = useSignedApi();
   if (!user) return null;
 
   async function signOut() {
+    await stopPush(call).catch(() => undefined);
     const { leave } = await import("../../lib/firebase");
     await leave(); // the route guard then opens the home page
     // The next person on this phone must not see cached personal data.

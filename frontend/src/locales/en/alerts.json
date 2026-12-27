@@ -57,5 +57,14 @@
       "approved": "Confirmed",
       "rejected": "Not confirmed"
     }
+  },
+  "byModel": "Worded by AI from the measured facts.",
+  "push": {
+    "off": "Get a notification on this phone when a field needs a look. None are sent between 9 pm and 6 am.",
+    "on": "Notifications are on for this phone.",
+    "blocked": "Notifications are blocked. Allow them for this site in your browser settings.",
+    "unsupported": "This browser cannot show notifications here. On an iPhone, first add this site to the home screen.",
+    "start": "Turn on notifications",
+    "stop": "Turn off"
   }
 }

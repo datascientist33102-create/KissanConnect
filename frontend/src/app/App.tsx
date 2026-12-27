@@ -11,12 +11,15 @@ import { pages } from "./routes";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Ask even when offline: the service worker may have a saved copy.
+      networkMode: "always",
       staleTime: 5 * 60_000,
       refetchOnWindowFocus: false,
       // Retry only what may fix itself: a lost connection or a server fault.
       retry: (count, error) =>
         count < 1 && error instanceof ApiError && (error.status === 0 || error.status >= 500),
     },
+    mutations: { networkMode: "always" },
   },
 });
 

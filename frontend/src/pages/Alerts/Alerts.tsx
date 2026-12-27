@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import { EmptyState, ErrorNotice, PageShell, Skeleton } from "../../components/ui";
 import AlertCard from "../../features/alerts/AlertCard";
+import PushSwitch from "../../features/alerts/PushSwitch";
 import { useAlerts, useMarkRead } from "../../features/alerts/useAlerts";
 import RiskMap from "../../features/pests/RiskMap";
 import "./Alerts.css";
@@ -45,7 +46,10 @@ export default function Alerts() {
         <section aria-labelledby="my-alerts-title">
           <h2 id="my-alerts-title">{t("mine")}</h2>
           {user ? (
-            <MyAlerts />
+            <>
+              <PushSwitch />
+              <MyAlerts />
+            </>
           ) : (
             <p>
               {t("signedOut")} <Link to="/sign-in?next=/alerts">{t("signIn")}</Link>

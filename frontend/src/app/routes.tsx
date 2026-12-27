@@ -1,65 +1,75 @@
 import { lazy, type ComponentType } from "react";
+import { matchPath } from "react-router-dom";
 
-type Page = { path: string; title: string; component: ComponentType; signedIn?: boolean };
+type Load = () => Promise<{ default: ComponentType }>;
+type Entry = { path: string; title: string; load: Load; signedIn?: boolean };
 
 /** One entry per page. `title` is a key in the "common" texts under `titles`. */
-export const pages: Page[] = [
-  { path: "/", title: "home", component: lazy(() => import("../pages/Home/Home")) },
-  { path: "mandi", title: "mandi", component: lazy(() => import("../pages/Mandi/Mandi")) },
-  { path: "weather", title: "weather", component: lazy(() => import("../pages/Weather/Weather")) },
+const entries: Entry[] = [
+  { path: "/", title: "home", load: () => import("../pages/Home/Home") },
+  { path: "mandi", title: "mandi", load: () => import("../pages/Mandi/Mandi") },
+  { path: "weather", title: "weather", load: () => import("../pages/Weather/Weather") },
   {
     path: "calculator",
     title: "calculator",
-    component: lazy(() => import("../pages/Calculator/Calculator")),
+    load: () => import("../pages/Calculator/Calculator"),
   },
-  { path: "advisor", title: "advisor", component: lazy(() => import("../pages/Advisor/Advisor")) },
-  { path: "sign-in", title: "signIn", component: lazy(() => import("../pages/SignIn/SignIn")) },
+  { path: "advisor", title: "advisor", load: () => import("../pages/Advisor/Advisor") },
+  { path: "sign-in", title: "signIn", load: () => import("../pages/SignIn/SignIn") },
   {
     path: "my-farm",
     title: "myFarm",
-    component: lazy(() => import("../pages/MyFarm/MyFarm")),
+    load: () => import("../pages/MyFarm/MyFarm"),
     signedIn: true,
   },
   {
     path: "my-farm/new",
     title: "fieldNew",
-    component: lazy(() => import("../pages/FieldEdit/FieldEdit")),
+    load: () => import("../pages/FieldEdit/FieldEdit"),
     signedIn: true,
   },
   {
     path: "my-farm/:id",
     title: "fieldDetail",
-    component: lazy(() => import("../pages/FieldDetail/FieldDetail")),
+    load: () => import("../pages/FieldDetail/FieldDetail"),
     signedIn: true,
   },
   {
     path: "my-farm/:id/edit",
     title: "fieldEdit",
-    component: lazy(() => import("../pages/FieldEdit/FieldEdit")),
+    load: () => import("../pages/FieldEdit/FieldEdit"),
     signedIn: true,
   },
   {
     path: "account",
     title: "account",
-    component: lazy(() => import("../pages/Account/Account")),
+    load: () => import("../pages/Account/Account"),
     signedIn: true,
   },
-  { path: "alerts", title: "alerts", component: lazy(() => import("../pages/Alerts/Alerts")) },
+  { path: "alerts", title: "alerts", load: () => import("../pages/Alerts/Alerts") },
   {
     path: "review",
     title: "review",
-    component: lazy(() => import("../pages/Review/Review")),
+    load: () => import("../pages/Review/Review"),
     signedIn: true,
   },
-  { path: "schemes", title: "schemes", component: lazy(() => import("../pages/Schemes/Schemes")) },
+  { path: "schemes", title: "schemes", load: () => import("../pages/Schemes/Schemes") },
   {
     path: "community",
     title: "community",
-    component: lazy(() => import("../pages/Community/Community")),
+    load: () => import("../pages/Community/Community"),
   },
-  { path: "about", title: "about", component: lazy(() => import("../pages/About/About")) },
-  { path: "contact", title: "contact", component: lazy(() => import("../pages/Contact/Contact")) },
-  { path: "privacy", title: "privacy", component: lazy(() => import("../pages/Privacy/Privacy")) },
-  { path: "terms", title: "terms", component: lazy(() => import("../pages/Terms/Terms")) },
-  { path: "*", title: "notFound", component: lazy(() => import("../pages/NotFound/NotFound")) },
+  { path: "about", title: "about", load: () => import("../pages/About/About") },
+  { path: "contact", title: "contact", load: () => import("../pages/Contact/Contact") },
+  { path: "privacy", title: "privacy", load: () => import("../pages/Privacy/Privacy") },
+  { path: "terms", title: "terms", load: () => import("../pages/Terms/Terms") },
+  { path: "*", title: "notFound", load: () => import("../pages/NotFound/NotFound") },
 ];
+
+export const pages = entries.map((entry) => ({ ...entry, component: lazy(entry.load) }));
+
+/** Start fetching the page behind an address at once, not only when React gets to it. */
+export function preloadPage(address: string) {
+  const entry = entries.find(({ path }) => matchPath(path, address));
+  void entry?.load().catch(() => undefined); // React asks again and shows the error
+}

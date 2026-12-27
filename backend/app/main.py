@@ -6,7 +6,11 @@ from fastapi.responses import JSONResponse
 from app.db.session import database_ok
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging
-from app.middleware import BodyLimitMiddleware, RequestContextMiddleware
+from app.middleware import (
+    BodyLimitMiddleware,
+    RequestContextMiddleware,
+    RequestLimitMiddleware,
+)
 from app.routes.advisor import router as advisor_router
 from app.routes.alerts import router as alerts_router
 from app.routes.contact import router as contact_router
@@ -33,6 +37,7 @@ def create_app(config: Settings = settings) -> FastAPI:
     )
     # Middleware added last runs first, so CORS wraps everything, including 500s.
     app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(RequestLimitMiddleware, limit=config.api_rate_limit)
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,

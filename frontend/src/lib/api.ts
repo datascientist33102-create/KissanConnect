@@ -1,3 +1,5 @@
+import { noteAnswer } from "./pwa";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -36,6 +38,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     if (options.signal?.aborted) throw cause;
     throw new ApiError("Could not reach the server.", 0, "network");
   }
+  noteAnswer(response);
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload === null) {

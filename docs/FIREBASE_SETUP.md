@@ -1,26 +1,53 @@
 # Firebase setup
 
-## Firebase Web App
+Firebase is used for **sign-in only**. Profiles, chats, fields and alerts are in PostgreSQL.
 
-1. In Firebase Console, choose the project that will own KissanConnect accounts.
-2. Register a Web App and enable Email/Password Authentication.
-3. Put its `apiKey`, `authDomain`, `projectId`, and `appId` into the matching `VITE_FIREBASE_*` values in the root `.env` file.
-4. Restrict the browser API key to the intended local/deployed HTTP referrers and required Firebase APIs. Enable App Check before public launch.
+## 1. The website
 
-These `VITE_` values are public browser configuration. They are bundled into JavaScript and must never contain service-account private keys or the OpenRouter key.
+1. In the [Firebase Console](https://console.firebase.google.com), open or create the project.
+2. Under Authentication → Sign-in method, enable **Email/Password**.
+3. Under Authentication → Settings → Authorized domains, add the address of the live website when
+   there is one.
+4. Under Project settings → General, register a Web App. Copy `apiKey`, `authDomain`, `projectId`
+   and `appId` into the four `VITE_FIREBASE_*` lines of `.env`.
 
-## Firebase Admin (Python API)
+These four values are public: they are built into the website. Before launch, restrict the browser
+key to the website's address in Google Cloud → APIs & Services → Credentials.
 
-Enable Firestore in the same project. For local development, create a service account with only the access needed for KissanConnect's user profile, advisor session, and advisor quota collections. Set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` in the ignored project-root `.env`. The private key should be quoted and its line breaks represented by `\n`.
+## 2. The API
 
-Keep the private key on the server. Never paste it into a React `VITE_` setting or commit it. For production, use Google Application Default Credentials or workload identity instead of a downloaded key.
+The API checks sign-ins and deletes the sign-in when a farmer deletes the account.
 
-The advisor checks Firebase ID tokens, limits each account to the configured daily quota, and stores a rolling eight-message history in `advisorChats/{uid}/sessions/{sessionId}`. Client Firestore access to advisor collections should remain denied; the Python API uses Firebase Admin.
+1. Under Project settings → Service accounts, generate a new private key. A JSON file downloads.
+2. Copy `project_id`, `client_email` and `private_key` into `FIREBASE_PROJECT_ID`,
+   `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` in `.env`. Keep the quotes around the key and
+   the `\n` marks inside it.
+3. Delete the JSON file.
 
-## Local run
+On a server, prefer Application Default Credentials or workload identity to a downloaded key.
 
-Follow the two-terminal instructions in the root README. The API health route is `/api/health` on port 8000. The React app runs on port 5173 and proxies `/api` to the Python API.
+## Replacing the private key
 
-## Live integration still needed
+Do this whenever the key may have been seen by someone else.
 
-The account and advisor flows require credentials and Firebase Console configuration. No service-account key or AI provider key is included in this checkout. Verify Firestore rules against the intended project before using real user data.
+1. Generate a new key as above and update `.env`.
+2. Restart the API and sign in once to check it.
+3. In Google Cloud → IAM & Admin → Service Accounts → Keys, delete the **old** key. Until then the
+   old one still works.
+
+## Old chats in Firestore
+
+Versions before M5 kept advisor chats in Firestore, in `advisorChats` and `advisorUsage`. They were
+not moved to PostgreSQL. When a farmer deletes the account, their old chats there are deleted too;
+if Firestore cannot be reached, the deletion stops and can be tried again. Nothing new is written.
+Once both collections are empty, `backend/app/services/legacy_firestore.py` can be removed. Browser
+access to Firestore should be denied for everyone.
+
+## Problems
+
+- **Sign-in is switched off on the website:** a `VITE_FIREBASE_*` value is missing. Restart the
+  website after changing `.env`.
+- **"Set all three Firebase service-account values together":** one of the three `FIREBASE_*`
+  values is missing.
+- **Every signed-in request answers 401:** the website and the API use different projects, or the
+  clock of the computer is wrong.
