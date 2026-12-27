@@ -48,7 +48,7 @@ test("without a connection the app opens and shows dated, saved information", as
 test("private information is never stored on the phone", async ({ page, farmer }) => {
   await install(page);
   await page.request.get("/api/v1/me", { headers: { Authorization: `Bearer ${farmer}` } });
-  await page.goto("/my-farm");
+  await page.goto("/farm");
   await page.goto("/alerts");
   await expect(page.locator(".district-detail")).toBeVisible();
   const saved = await page.evaluate(async () => {

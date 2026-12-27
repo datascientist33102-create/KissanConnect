@@ -1,39 +1,73 @@
-/* The palette and scale. Every text/background pair used in the app meets 4.5:1. */
+/* The approved design as values. Every text/background pair used in the app meets 4.5:1. */
 :root {
-  --green-950: #0f2e21;
-  --green-900: #174d38;
-  --green-700: #2a6b4a;
-  --green-100: #dfebd6;
-  --green-50: #eff4e9;
-  --gold: #e8a020;
-  --gold-100: #fbeecb;
-  --cream: #fbf9f2;
+  color-scheme: light;
+  --ink: #1c2618;
+  --soft: #4c5a45; /* quieter text */
+  --leaf: #28602f; /* buttons, lines, links */
+  --leaf-dark: #1b4721; /* a pressed or hovered button */
+  --leaf-pale: #e0eddb;
+  --sun: #f3ae3d; /* the one thing to notice */
+  --sun-pale: #fdf0d4;
+  --on-sun: #2b1c00;
+  --sun-text: #5e3c00; /* text on --sun-pale */
+  --mist: #eef3ea; /* quiet sections */
   --paper: #fff;
-  --ink: #1c2f27;
-  --muted: #4d5d54;
-  --line: #d9e0d2;
-  --red: #96301f;
-  --red-100: #fdece7;
+  --line: #d3dbcc;
+  --edge: #7f8f77; /* the border of a form control, 3:1 on white */
+  --danger: #9b2713;
+  --danger-pale: #fbeae6;
 
-  --text-s: 0.9375rem;
-  --text-m: 1.0625rem;
-  --text-l: 1.25rem;
-  --radius: 12px;
-  --shadow: 0 10px 30px rgb(23 60 40 / 9%);
-  --font-body: "DM Sans Variable", system-ui, sans-serif;
-  --font-display: "Manrope Variable", var(--font-body);
-  --leading: 1.6;
+  /* Risk levels. The word always stands beside the colour. */
+  --level-low: #dbe4d3;
+  --level-watch: #f6cf6b;
+  --level-warning: #e98632;
+  --level-alert: #b8321a;
+
+  --panel-farmer: #1f4d27;
+  --panel-expert: #5a3c12;
+  --panel-admin: #1c2618;
+
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.125rem;
+  --radius: 16px; /* photos and boxes */
+  --radius-s: 10px; /* buttons and inputs */
+  --shadow: 0 6px 28px rgb(20 32 15 / 28%);
+  --header: 62px;
+
+  /* Old names. Only pages that are not yet rebuilt use them; remove them with the last one. */
+  --green-950: var(--ink);
+  --green-900: var(--leaf);
+  --green-700: var(--leaf);
+  --green-100: var(--leaf-pale);
+  --green-50: var(--mist);
+  --gold: var(--sun);
+  --gold-100: var(--sun-pale);
+  --cream: var(--paper);
+  --muted: var(--soft);
+  --red: var(--level-alert);
+  --red-100: var(--danger-pale);
 }
 
-/* Nastaliq is tall and slopes, so it needs more line height and no tight tracking. */
+/* Custom properties are resolved where they are set, so English inside Urdu needs its own. */
+:root,
+:lang(en) {
+  --font-body: "Anek Latin Variable", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --leading: 1.5;
+  --leading-title: 1.15;
+  --h1: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+  --h2: clamp(1.3125rem, 1.15rem + 0.6vw, 1.625rem);
+  --h3: 1.125rem;
+}
+
+/* Nastaliq is tall and slopes, so it needs more line height and smaller titles. */
 :lang(ur) {
   --font-body: "Noto Nastaliq Urdu Variable", "Jameel Noori Nastaleeq", serif;
   --font-display: var(--font-body);
-  --leading: 2.2;
-}
-/* Custom properties are resolved where they are set, so English inside Urdu needs its own. */
-:lang(en) {
-  --font-body: "DM Sans Variable", system-ui, sans-serif;
-  --font-display: "Manrope Variable", var(--font-body);
-  --leading: 1.6;
+  --leading: 2.15;
+  --leading-title: 2;
+  --h1: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  --h2: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+  --h3: 1rem;
 }

@@ -35,7 +35,7 @@ export default function FieldMosaic({ className = "" }: { className?: string }) 
       <g transform={`rotate(-14 ${width / 2} ${height / 2}) scale(1.35) translate(-72 -62)`}>
         {VIGOUR.flatMap((row, y) =>
           row.map((vigour, x) => (
-            <g key={`${x}-${y}`} className="mosaic-parcel" style={{ animationDelay: `${(x + y) * 45}ms` }}>
+            <g key={`${x}-${y}`}>
               <rect
                 className={`vigour-${vigour}`}
                 x={x * SIZE + 2}
@@ -64,7 +64,6 @@ export default function FieldMosaic({ className = "" }: { className?: string }) 
           height={SIZE - 4}
         />
       </g>
-      <rect className="mosaic-scan" width="90" height={height} />
     </svg>
   );
 }

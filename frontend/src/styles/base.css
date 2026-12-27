@@ -1,37 +1,44 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-width: 320px; background: var(--cream); color: var(--ink); font: 400 var(--text-m)/var(--leading) var(--font-body); }
+/* What gets the keyboard focus must not hide under the menu or the ask box. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-block: calc(var(--header) + 1rem) 6rem; }
+body { margin: 0; min-width: 320px; overflow-x: clip; background: var(--paper); color: var(--ink); font: 400 var(--text-m)/var(--leading) var(--font-body); }
 [lang] { font-family: var(--font-body); }
-h1, h2, h3 { margin: 0; color: var(--green-950); font-family: var(--font-display); font-weight: 750; line-height: calc(var(--leading) * 0.76); text-wrap: balance; }
-h1 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem); }
-h2 { font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem); }
-h3 { font-size: var(--text-l); }
-:lang(en) h1, :lang(en) h2 { letter-spacing: -0.025em; }
+h1, h2, h3 { margin: 0; color: inherit; font-family: var(--font-display); font-weight: 600; line-height: var(--leading-title); text-wrap: balance; }
+h1 { font-size: var(--h1); }
+h2 { font-size: var(--h2); }
+h3 { font-size: var(--h3); }
+:lang(en) h1, :lang(en) h2 { letter-spacing: -0.01em; }
 p { margin: 0; text-wrap: pretty; }
-a { color: var(--green-900); text-underline-offset: 0.2em; }
+a { color: var(--leaf); text-underline-offset: 0.2em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+input[type="range"], input[type="radio"], input[type="checkbox"] { accent-color: var(--leaf); }
+input[type="range"] { width: 100%; height: 44px; margin: 0; }
 svg { flex-shrink: 0; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 main:focus { outline: none; }
-.wrap { width: min(1160px, 100% - 2rem); margin-inline: auto; }
-.page { padding-block: clamp(2rem, 5vw, 4rem); min-height: 65vh; }
-.page-enter { animation: page-in 0.28s ease; }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+.wrap { width: min(1200px, 100% - max(2rem, 6vw)); margin-inline: auto; }
+.page { padding-block: clamp(1.625rem, 4vw, 2.875rem); min-height: 62vh; }
+/* The answer of a page fades in; nothing flies. */
+.page-enter { animation: page-in 0.4s ease; }
+@keyframes page-in { from { opacity: 0; } }
 
-/* Content rises as it scrolls into view. Without support it is simply visible. */
-@supports (animation-timeline: view()) {
-  .reveal { animation: page-in linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
-}
+/* Parts of a page. `.section` is a band over the full width, `.is-mist` makes it quiet. */
+.section { padding-block: clamp(1.625rem, 4vw, 3rem); }
+.is-mist { background: var(--mist); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: clamp(1.625rem, 4vw, 4rem); }
+.lead-text { max-width: 38em; color: var(--soft); }
+.big-number { color: var(--leaf); font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); font-weight: 600; line-height: var(--leading-title); }
+.plain-list { margin: 1.125rem 0 0; padding: 0; border-block-end: 1px solid var(--line); list-style: none; }
+.plain-list > li { padding-block: 1rem; border-block-start: 1px solid var(--line); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media print {
-  .site-header, .site-footer, .chat-launcher, .no-print { display: none !important; }
-  body { background: #fff; }
+  .site-header, .site-footer, .ask, .panel-side, .panel-foot, .no-print { display: none !important; }
 }
 .visually-hidden { position: absolute; width: 1px !important; height: 1px !important; min-height: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .prose { display: grid; gap: 1.75rem; max-width: 44rem; }
 .prose section { display: grid; gap: 0.4rem; }
-.prose h2 { font-size: var(--text-l); }
 .prose ul { margin: 0; padding-inline-start: 1.25rem; }

@@ -1,0 +1,29 @@
+.panel { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+.panel-farmer { --side: var(--panel-farmer); }
+.panel-expert { --side: var(--panel-expert); }
+.panel-admin { --side: var(--panel-admin); }
+.panel-side { position: sticky; inset-block-start: var(--header); display: flex; flex-direction: column; height: calc(100dvh - var(--header)); padding: 1.25rem 0.75rem; overflow: auto; background: var(--side); color: #fff; }
+.panel-who { padding: 0 0.75rem 1rem; }
+.panel-who > * { display: block; overflow-wrap: anywhere; }
+.panel-who span { color: #e6ecdf; font-size: var(--text-s); }
+.panel-tabs { display: grid; gap: 3px; }
+.panel-tabs a { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.375rem 0.75rem; border-radius: var(--radius-s); color: #fff; font-weight: 500; line-height: calc(var(--leading) * 0.92); text-decoration: none; }
+.panel-tabs a:hover { background: rgb(255 255 255 / 12%); }
+.panel-tabs a[aria-current="page"] { background: #fff; color: var(--side); font-weight: 600; }
+.panel-tabs a:focus-visible, .panel-out :focus-visible { outline-offset: -3px; }
+.panel-count { min-width: 1.5rem; margin-inline-start: auto; padding-inline: 0.375rem; border-radius: 9px; background: var(--sun); color: var(--on-sun); font-size: 0.875rem; font-weight: 600; line-height: 1.5rem; text-align: center; }
+.panel-out { display: grid; justify-items: start; margin-block-start: auto; padding: 1rem 0.75rem 0; }
+.panel-out :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #fff; text-decoration: underline; text-underline-offset: 0.2em; }
+/* The room at the end lets the last line rise above the ask box. */
+.panel-body { min-width: 0; padding-block-end: 7.5rem; }
+.panel-body .wrap { width: auto; max-width: 1100px; margin-inline: clamp(1rem, 3vw, 2.75rem); }
+.panel-body .page { min-height: 0; }
+.panel-foot { display: none; }
+@media (max-width: 860px) {
+  .panel { display: block; }
+  .panel-side { z-index: 5; display: block; height: auto; padding: 0.5rem 0; }
+  .panel-who, .panel-out, .panel-tabs svg { display: none; }
+  .panel-tabs { display: flex; gap: 4px; padding-inline: 0.75rem; overflow-x: auto; }
+  .panel-tabs a { flex: none; white-space: nowrap; }
+  .panel-foot { display: flex; }
+}

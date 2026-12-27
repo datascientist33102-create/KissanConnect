@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ApiError } from "../lib/api";
 import { AuthProvider } from "./auth";
 import Layout from "./Layout";
@@ -25,11 +25,18 @@ const queryClient = new QueryClient({
 
 function Titled({ title, component: Component }: Pick<(typeof pages)[number], "title" | "component">) {
   const { t } = useTranslation();
-  const name = t(`titles.${title}`);
+  const name = title && t(`titles.${title}`);
   useEffect(() => {
+    if (!name) return;
     document.title = title === "home" ? `${t("brand")} | ${name}` : `${name} | ${t("brand")}`;
   }, [name, t, title]);
   return <Component />;
+}
+
+/** Links in old bookmarks and notifications start with /my-farm. */
+function OldFarmAddress() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={pathname.replace(/^\/my-farm/, "/farm") + search + hash} replace />;
 }
 
 export default function App() {
@@ -47,6 +54,7 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             {pages.filter((page) => !page.signedIn).map(route)}
+            <Route path="my-farm/*" element={<OldFarmAddress />} />
             <Route element={<RequireAuth />}>
               {pages.filter((page) => page.signedIn).map(route)}
             </Route>

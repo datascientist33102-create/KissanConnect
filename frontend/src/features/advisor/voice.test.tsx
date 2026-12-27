@@ -2,8 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import i18n, { setLanguage, startI18n } from "../../lib/i18n";
-import CompactChat from "./CompactChat";
+import Conversation from "./Conversation";
 import { findVoice, splitForSpeech, withoutMarkdown } from "./speech";
+import { useAdvisorChat } from "./useAdvisorChat";
 import { SEND_DELAY_MS } from "./useSpokenQuestion";
 
 class FakeRecognition {
@@ -57,11 +58,13 @@ const text = (key: string) => i18n.t(key, { ns: "advisor" });
 const box = () => screen.getByRole("textbox");
 const flush = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
+const Chat = () => <Conversation chat={useAdvisorChat()} />;
+
 async function openChat() {
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <CompactChat />
+        <Chat />
       </MemoryRouter>
     </QueryClientProvider>,
   );

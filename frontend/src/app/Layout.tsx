@@ -1,39 +1,24 @@
-import { Languages, Leaf, Menu, UserRound, X } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import ChatWidget from "../features/advisor/ChatWidget";
-import { useUnread } from "../features/alerts/useAlerts";
-import { setLanguage } from "../lib/i18n";
+import { Outlet, useLocation } from "react-router-dom";
 import { ErrorBoundary, Skeleton } from "../components/ui";
+import ChatWidget from "../features/advisor/ChatWidget";
 import AppBar from "./AppBar";
-import { useAuth } from "./auth";
+import Header from "./Header";
+import PageList from "./PageList";
 import "./layout.css";
 
-const links = ["my-farm", "alerts", "weather", "mandi", "calculator", "advisor", "schemes"];
-
-function Brand() {
-  const { t } = useTranslation();
-  return (
-    <Link className="brand" to="/">
-      <span className="brand-mark">
-        <Leaf size={22} aria-hidden="true" />
-      </span>
-      {t("brand")}
-    </Link>
-  );
-}
+/** The advisor has its own box, and experts and administrators do not get one. */
+export const hasAskBox = (pathname: string) =>
+  !/^\/(advisor|panel|panel\/(expert|admin|farmer\/advisor)(\/.*)?)$/.test(pathname);
 
 export default function Layout() {
-  const { t, i18n } = useTranslation();
-  const { user } = useAuth();
-  const unread = useUnread();
+  const { t } = useTranslation();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
-  const other = i18n.language === "ur" ? "en" : "ur";
+  const inPanel = /^\/panel(\/|$)/.test(pathname);
 
+  // Braces matter: newer browsers return a promise here, and React would call it as a clean-up.
   useEffect(() => {
-    setOpen(false);
     window.scrollTo(0, 0);
   }, [pathname]);
 
@@ -42,50 +27,11 @@ export default function Layout() {
       <a className="skip-link" href="#main">
         {t("skip")}
       </a>
-      <header className="site-header">
-        <div className="wrap site-header-row">
-          <Brand />
-          <nav id="site-nav" className={open ? "site-nav is-open" : "site-nav"} aria-label={t("nav.label")}>
-            {links.map((name) => (
-              <NavLink key={name} to={`/${name}`}>
-                {t(`nav.${name === "my-farm" ? "myFarm" : name}`)}
-                {name === "alerts" && unread > 0 && (
-                  <span className="nav-count">
-                    {unread}
-                    <span className="visually-hidden"> {t("nav.unread")}</span>
-                  </span>
-                )}
-              </NavLink>
-            ))}
-            <NavLink className="nav-account" to={user ? "/account" : "/sign-in"}>
-              <UserRound size={18} aria-hidden="true" />
-              {t(user ? "nav.account" : "nav.signIn")}
-            </NavLink>
-          </nav>
-          <button
-            className="language-switch"
-            type="button"
-            lang={other}
-            onClick={() => void setLanguage(other)}
-          >
-            <Languages size={18} aria-hidden="true" />
-            {other === "ur" ? "اردو" : "English"}
-          </button>
-          <button
-            className="menu-button"
-            type="button"
-            aria-label={t(open ? "nav.close" : "nav.open")}
-            aria-expanded={open}
-            aria-controls="site-nav"
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-          </button>
-        </div>
-      </header>
+      <Header inPanel={inPanel} />
       <AppBar />
       <main id="main" tabIndex={-1}>
-        <ErrorBoundary key={pathname}>
+        {/* A panel keeps its side menu while its tabs change. */}
+        <ErrorBoundary key={inPanel ? "panel" : pathname}>
           <Suspense
             fallback={
               <div className="wrap page">
@@ -99,20 +45,18 @@ export default function Layout() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      <footer className="site-footer">
-        <div className="wrap site-footer-row">
-          <Brand />
-          <p>{t("footer.note")}</p>
+      {!inPanel && (
+        <footer className="site-footer">
           <nav aria-label={t("footer.label")}>
-            {["about", "community", "contact", "privacy", "terms"].map((name) => (
-              <Link key={name} to={`/${name}`}>
-                {t(`titles.${name}`)}
-              </Link>
-            ))}
+            <PageList />
           </nav>
-        </div>
-      </footer>
-      {pathname !== "/advisor" && <ChatWidget />}
+          <div className="wrap">
+            <p>{t("footer.note")}</p>
+            <p>{t("footer.credits")}</p>
+          </div>
+        </footer>
+      )}
+      {hasAskBox(pathname) && <ChatWidget />}
     </>
   );
 }

@@ -1,14 +1,20 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { startI18n } from "../lib/i18n";
 import { safeNext } from "../pages/SignIn/SignIn";
 import App from "./App";
+import { hasAskBox } from "./Layout";
 
 vi.mock("../lib/firebaseConfig", () => ({ firebaseConfig: {}, firebaseReady: false }));
 
+// The first visit to a page also loads its code, which takes a while on a busy computer.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 30_000 });
+
 beforeAll(async () => {
-  window.scrollTo = () => undefined;
+  // As in current browsers: a promise. An effect that returns it breaks the next page change.
+  window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;
   await startI18n("en");
 });
 beforeEach(() => {
@@ -35,6 +41,76 @@ test("switching language changes the text, the direction and the title", async (
   await userEvent.click(screen.getByRole("button", { name: "English" }));
   await waitFor(() => expect(document.documentElement).toHaveAttribute("dir", "ltr"));
 });
+
+test("the language switch keeps the page and marks the language in use", async () => {
+  open("/forecast");
+  expect(await screen.findByRole("heading", { level: 1, name: "Risk forecast" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "اردو" })).toHaveAttribute("aria-pressed", "false");
+});
+
+const menu = () => screen.getByRole("navigation", { name: "All pages" });
+
+test("the list of all pages opens, closes with Escape and gives the focus back", async () => {
+  open("/calculator");
+  const button = screen.getByRole("button", { name: "All pages" });
+  expect(screen.queryByRole("navigation", { name: "All pages" })).toBeNull();
+  await userEvent.click(button);
+  expect(button).toHaveAttribute("aria-expanded", "true");
+  for (const name of ["My farm", "What is coming", "Decide", "Kissan Connect"])
+    expect(within(menu()).getByRole("heading", { name })).toBeVisible();
+  await userEvent.tab();
+  expect(within(menu()).getByRole("link", { name: "My farm" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("navigation", { name: "All pages" })).toBeNull();
+  expect(button).toHaveFocus();
+});
+
+test("the list closes when somebody uses the rest of the page or opens a page", async () => {
+  open("/calculator");
+  const button = screen.getByRole("button", { name: "All pages" });
+  await userEvent.click(button);
+  await userEvent.click(await screen.findByLabelText("Seed"));
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(button);
+  await userEvent.click(within(menu()).getByRole("link", { name: "Pink bollworm on cotton" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Pink bollworm on cotton" })).toBeVisible();
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("main")).toHaveFocus();
+});
+
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
+}
+
+test.each([
+  ["/my-farm", "/farm"],
+  ["/my-farm/new", "/farm/new"],
+  ["/my-farm/abc-1/edit?from=alert", "/farm/abc-1/edit?from=alert"],
+])("the old address %s leads to %s", async (old, now) => {
+  render(
+    <MemoryRouter initialEntries={[old]}>
+      <App />
+      <Address />
+    </MemoryRouter>,
+  );
+  // Signed out, so the sign-in page remembers the new address.
+  await waitFor(() =>
+    expect(screen.getByText(/^\/sign-in/)).toHaveTextContent(`/sign-in?next=${encodeURIComponent(now)}`),
+  );
+});
+
+test.each([
+  ["/", true],
+  ["/farm/abc", true],
+  ["/panel/farmer", true],
+  ["/panel/farmer/advisor", false],
+  ["/panel/expert", false],
+  ["/panel/admin/people", false],
+  ["/panel", false],
+  ["/advisor", false],
+])("%s has an ask box: %s", (path, expected) => expect(hasAskBox(path)).toBe(expected));
 
 test("a signed-out visitor is sent to sign in", async () => {
   open("/account");

@@ -1,5 +1,4 @@
-import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/anek-latin";
 import "@fontsource-variable/noto-nastaliq-urdu";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

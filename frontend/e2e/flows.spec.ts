@@ -1,7 +1,7 @@
 import { addField, addImages, morningRun, expect, SQUARE, test } from "./fixtures";
 
 test("signed-out visitors return to the page they asked for", async ({ page, texts }) => {
-  await page.goto("/my-farm");
+  await page.goto("/farm");
   const { account, farm } = texts;
   await page.getByLabel(account.email).fill("returning-farmer@example.com");
   await page.getByLabel(account.password).fill("wrong");
@@ -9,14 +9,14 @@ test("signed-out visitors return to the page they asked for", async ({ page, tex
   await expect(page.getByRole("alert")).toContainText(account.authErrors.wrong);
   await page.getByLabel(account.password).fill("correct-password");
   await page.getByRole("button", { name: account.actions.signIn }).click();
-  await expect(page).toHaveURL(/\/my-farm$/);
+  await expect(page).toHaveURL(/\/farm$/);
   await expect(page.getByRole("heading", { level: 1, name: farm.title })).toBeVisible();
 });
 
 test("a farmer draws, edits and deletes a field", async ({ page, texts, farmer }) => {
   expect(farmer).toBeTruthy();
   const { farm } = texts;
-  await page.goto("/my-farm/new");
+  await page.goto("/farm/new");
   const map = page.locator(".map-canvas canvas");
   await expect(map).toBeVisible();
   await page.getByRole("button", { name: farm.form.save }).click();
@@ -59,7 +59,7 @@ test("walking around a field adds corners, but not with a poor signal", async ({
 }) => {
   expect(farmer).toBeTruthy();
   await context.grantPermissions(["geolocation"]);
-  await page.goto("/my-farm/new");
+  await page.goto("/farm/new");
   const walk = page.getByRole("button", { name: texts.farm.map.walk });
   for (const [longitude, latitude] of SQUARE.slice(0, 3)) {
     const before = await page.locator(".map-corner").count();
@@ -83,7 +83,7 @@ test("an estimate is saved to a field and opens again from it", async ({ page, t
   await page.getByLabel(calculator.cost.seed).fill("5000");
   await page.getByRole("button", { name: calculator.save, exact: true }).click();
   await expect(page.getByText(calculator.saved)).toBeVisible();
-  await page.goto(`/my-farm/${id}`);
+  await page.goto(`/farm/${id}`);
   // The drawing area must fill its frame.
   const frame = await page.locator(".map-frame").boundingBox();
   await expect(page.locator(".map-canvas canvas")).toHaveCSS("height", `${frame!.height}px`);
@@ -96,7 +96,7 @@ test("an estimate is saved to a field and opens again from it", async ({ page, t
 test("a field shows its condition with pictures that prove it", async ({ page, texts, farmer }) => {
   const { health, detail, form } = texts.farm;
   const id = await addField(page, farmer);
-  await page.goto(`/my-farm/${id}`);
+  await page.goto(`/farm/${id}`);
   await expect(page.getByText(health.waiting)).toBeVisible();
   await addImages(page, id);
   await page.reload();
@@ -156,7 +156,7 @@ test("the risk map answers by click, by list and by table", async ({ page, texts
 test("a report with a photo is reviewed by an expert", async ({ page, texts, farmer }) => {
   const { alerts, review } = texts;
   const id = await addField(page, farmer);
-  await page.goto(`/my-farm/${id}`);
+  await page.goto(`/farm/${id}`);
   await page.getByLabel(alerts.report.symptoms).fill("Yellow stripes on lower leaves");
   // A real picture, drawn by the browser itself.
   const image = await page.locator(".field-map").screenshot({ type: "jpeg" });
@@ -234,7 +234,7 @@ test("signing out hides private pages", async ({ page, texts, farmer }) => {
   await page.goto("/account");
   await page.getByRole("button", { name: texts.account.signOut }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.goto("/my-farm");
+  await page.goto("/farm");
   await expect(page).toHaveURL(/\/sign-in\?next=/);
 });
 

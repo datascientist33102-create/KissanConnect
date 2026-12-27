@@ -2,9 +2,12 @@ import { lazy, type ComponentType } from "react";
 import { matchPath } from "react-router-dom";
 
 type Load = () => Promise<{ default: ComponentType }>;
-type Entry = { path: string; title: string; load: Load; signedIn?: boolean };
+type Entry = { path: string; title?: string; load: Load; signedIn?: boolean };
 
-/** One entry per page. `title` is a key in the "common" texts under `titles`. */
+/**
+ * One entry per page. `title` is a key in the "common" texts under `titles`.
+ * Panels have none: PanelShell names the open tab.
+ */
 const entries: Entry[] = [
   { path: "/", title: "home", load: () => import("../pages/Home/Home") },
   { path: "mandi", title: "mandi", load: () => import("../pages/Mandi/Mandi") },
@@ -17,25 +20,25 @@ const entries: Entry[] = [
   { path: "advisor", title: "advisor", load: () => import("../pages/Advisor/Advisor") },
   { path: "sign-in", title: "signIn", load: () => import("../pages/SignIn/SignIn") },
   {
-    path: "my-farm",
+    path: "farm",
     title: "myFarm",
     load: () => import("../pages/MyFarm/MyFarm"),
     signedIn: true,
   },
   {
-    path: "my-farm/new",
+    path: "farm/new",
     title: "fieldNew",
     load: () => import("../pages/FieldEdit/FieldEdit"),
     signedIn: true,
   },
   {
-    path: "my-farm/:id",
+    path: "farm/:id",
     title: "fieldDetail",
     load: () => import("../pages/FieldDetail/FieldDetail"),
     signedIn: true,
   },
   {
-    path: "my-farm/:id/edit",
+    path: "farm/:id/edit",
     title: "fieldEdit",
     load: () => import("../pages/FieldEdit/FieldEdit"),
     signedIn: true,
@@ -53,6 +56,13 @@ const entries: Entry[] = [
     load: () => import("../pages/Review/Review"),
     signedIn: true,
   },
+  { path: "forecast", title: "forecast", load: () => import("../pages/Forecast/Forecast") },
+  { path: "cotton", title: "cotton", load: () => import("../pages/Cotton/Cotton") },
+  { path: "survey", title: "survey", load: () => import("../pages/Survey/Survey") },
+  { path: "panel", load: () => import("../components/panel/PanelHome"), signedIn: true },
+  { path: "panel/farmer/:tab?", load: () => import("../panels/farmer"), signedIn: true },
+  { path: "panel/expert/:tab?", load: () => import("../panels/expert"), signedIn: true },
+  { path: "panel/admin/:tab?", load: () => import("../panels/admin"), signedIn: true },
   { path: "schemes", title: "schemes", load: () => import("../pages/Schemes/Schemes") },
   {
     path: "community",

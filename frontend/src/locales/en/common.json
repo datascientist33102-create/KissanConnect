@@ -6,23 +6,24 @@
   "reload": "Reload the page",
   "nav": {
     "label": "Main",
-    "open": "Open menu",
-    "close": "Close menu",
     "weather": "Weather",
     "mandi": "Mandi",
-    "calculator": "Calculator",
-    "advisor": "Advisor",
-    "about": "About",
     "account": "Account",
     "signIn": "Sign in",
-    "schemes": "Schemes",
     "myFarm": "My farm",
     "alerts": "Alerts",
-    "unread": "new"
+    "unread": "new",
+    "forecast": "Risk forecast",
+    "cotton": "Pink bollworm",
+    "allPages": "All pages",
+    "closePages": "Close",
+    "language": "Language",
+    "panel": "My panel"
   },
   "footer": {
     "label": "More pages",
-    "note": "Prices and forecasts change. Check the source and date before you decide."
+    "note": "Prices and forecasts change. Check the source and date before you decide.",
+    "credits": "Weather: Open-Meteo (CC BY 4.0). Contains modified Copernicus Sentinel data. The photos show real crops, not a customer’s farm. Photos (CC0): Shubham Patil on WordPress Photos, Michał Bielejewski on StockSnap, and rawpixel."
   },
   "titles": {
     "home": "Farm tools for Punjab",
@@ -44,7 +45,10 @@
     "fieldEdit": "Edit field",
     "fieldDetail": "Field",
     "alerts": "Pest alerts",
-    "review": "Report review"
+    "review": "Report review",
+    "forecast": "Risk forecast",
+    "cotton": "Pink bollworm on cotton",
+    "survey": "Survey my field"
   },
   "notFound": {
     "title": "There is nothing planted here",
@@ -74,7 +78,7 @@
     "field_shape": "The outline is not a closed shape. Its lines must not cross.",
     "field_too_small": "The field is too small. It must be at least half an acre.",
     "field_too_large": "The field is too large. The limit is 200 hectares (494 acres).",
-    "field_outside_region": "The field must be inside Punjab, Pakistan.",
+    "field_outside_region": "The field must be inside Pakistan.",
     "too_many_fields": "You have saved the maximum of 20 fields.",
     "too_many_seasons": "You have saved the maximum number of seasons.",
     "season_overlap": "These dates overlap another season of this field.",
@@ -105,5 +109,59 @@
   "update": {
     "title": "A new version is ready.",
     "action": "Update now"
+  },
+  "groups": {
+    "farm": "My farm",
+    "coming": "What is coming",
+    "decide": "Decide",
+    "site": "Kissan Connect"
+  },
+  "showTable": "Show as a table",
+  "building": {
+    "title": "We are still building this",
+    "body": "Nothing is shown here until it works with real information.",
+    "home": "Go to the home page",
+    "forecast": "This page will show the pest risk of the next seven days for each district.",
+    "cotton": "This page will show when each generation of pink bollworm is expected.",
+    "survey": "Here you will be able to ask for a short report about your field, made from satellite pictures.",
+    "panel": "The parts of this panel will appear here one by one."
+  },
+  "panel": {
+    "tabs": "Panel tabs",
+    "site": "Go to the website",
+    "signOut": "Sign out",
+    "soon": "Being built",
+    "roles": {
+      "farmer": "Farmer",
+      "expert": "Crop expert",
+      "admin": "Administrator"
+    },
+    "refused": {
+      "title": "This panel is not for your account",
+      "body": "This is the panel for: {{panel}}. Your account has the role: {{role}}.",
+      "own": "Open my panel"
+    }
+  },
+  "ask": {
+    "label": "Ask about your field",
+    "send": "Ask",
+    "speak": "Ask by voice",
+    "close": "Close the answer",
+    "card": "Answer",
+    "thinking": "Preparing an answer",
+    "show": "Show me: {{page}}",
+    "more": "Open the whole chat",
+    "start": "Press the button and say your question.",
+    "suggest": {
+      "farm": "How do I check wheat for yellow rust?",
+      "alerts": "How do I scout a field for pests?",
+      "forecast": "Which weather helps yellow rust?",
+      "cotton": "When does pink bollworm come?",
+      "survey": "What can a satellite see in my field?",
+      "weather": "What decides when wheat needs water?",
+      "mandi": "How do I compare mandi prices?",
+      "calculator": "Which costs should I count for wheat?",
+      "schemes": "Which government help can I get?"
+    }
   }
 }
