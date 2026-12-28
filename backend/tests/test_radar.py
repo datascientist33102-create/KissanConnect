@@ -539,6 +539,7 @@ def test_only_the_radar_parts_of_the_server_know_radar():
     }
     assert known == {
         "db/models.py",
+        "hosted.py",  # only when the job runs
         "jobs/radar.py",
         "jobs/schedule.py",
         "jobs/worker.py",

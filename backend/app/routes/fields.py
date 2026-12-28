@@ -36,7 +36,7 @@ from app.services.fields import (
     own_fields,
     parse_boundary,
 )
-from app.services.files import delete_field_files, delete_photos, field_folder
+from app.services.files import delete_field_files, delete_photos, field_folder, stored
 from app.services.radar import radar_json
 
 router = APIRouter(prefix="/api/v1/fields", tags=["fields"])
@@ -300,7 +300,7 @@ def read_picture(field_id: UUID, asset_id: UUID, user: CurrentUser, db: Db):
     asset = db.get(EvidenceAsset, asset_id)
     if asset is None or asset.field_id != field_id:
         raise ApiError(404, "not_found", "This picture was not found.")
-    path = field_folder(field_id) / asset.filename
+    path = stored(field_folder(field_id) / asset.filename)
     if not path.is_file():
         raise ApiError(404, "not_found", "This picture was not found.")
     return FileResponse(

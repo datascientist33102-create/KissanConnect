@@ -18,7 +18,7 @@ from app.errors import ApiError
 from app.pest.outlook import districts_with_calendar
 from app.pest.rules import load_rules, pest_json
 from app.services.fields import get_own_field, lock_account
-from app.services.files import delete_photos, photo_path, save_photo
+from app.services.files import delete_photos, photo_path, save_photo, stored
 from app.services.rate_limit import SlidingWindowRateLimiter
 from app.services.weather import provider
 
@@ -227,7 +227,7 @@ def read_photo(report_id: UUID, user: CurrentUser, db: Db):
         if user.role == "reviewer"
         else _own_report(db, user, report_id)
     )
-    path = photo_path(report_id)
-    if report is None or not path.is_file():
+    path = stored(photo_path(report_id)) if report else None
+    if path is None or not path.is_file():
         raise ApiError(404, "not_found", "This photo was not found.")
     return FileResponse(path, media_type="image/jpeg", headers=PHOTO_HEADERS)

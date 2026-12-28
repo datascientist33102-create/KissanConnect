@@ -189,7 +189,7 @@ def test_revocation_is_only_checked_when_requested(monkeypatch):
     monkeypatch.setattr(
         firebase.auth,
         "verify_id_token",
-        lambda _token, app, check_revoked: seen.append(check_revoked) or {},
+        lambda _token, app, check_revoked, clock_skew_seconds: seen.append(check_revoked) or {},
     )
     firebase.verify_id_token("t")
     firebase.verify_id_token("t", check_revoked=True)
@@ -315,3 +315,14 @@ def test_field_context_is_added_only_for_the_owner(model, auth, call):
     assert len(model.calls) == 1
     ask(headers=ALICE)
     assert "sahiwal" not in model.calls[1][0]
+
+
+def test_a_token_from_a_slightly_faster_clock_is_accepted(monkeypatch):
+    """Google's clock was 1.8 seconds ahead of the server: every fresh sign-in was refused."""
+    seen = {}
+    monkeypatch.setattr(firebase, "get_firebase_app", lambda: object())
+    monkeypatch.setattr(
+        firebase.auth, "verify_id_token", lambda _token, **options: seen.update(options) or {}
+    )
+    firebase.verify_id_token("t")
+    assert 5 <= seen["clock_skew_seconds"] <= 60

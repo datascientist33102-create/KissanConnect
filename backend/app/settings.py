@@ -76,6 +76,9 @@ class Settings:
     firebase_private_key: str | None = configured_value("FIREBASE_PRIVATE_KEY")
     # Pictures of fields and other files the server makes. Never inside the git repository.
     data_dir: Path = Path(os.getenv("DATA_DIR") or PROJECT_ROOT / "data")
+    # A free host has little memory and loses its files at every restart. Then pictures also go
+    # into the database, and satellite images are read one by one. Render sets RENDER itself.
+    small_host: bool = (os.getenv("SMALL_HOST") or os.getenv("RENDER")) == "true"
     # Optional free keys for the fallback satellite source (dataspace.copernicus.eu).
     cdse_s3_access_key: str | None = configured_value("CDSE_S3_ACCESS_KEY")
     cdse_s3_secret_key: str | None = configured_value("CDSE_S3_SECRET_KEY")
@@ -95,6 +98,11 @@ class Settings:
     api_rate_limit: int = int(os.getenv("API_RATE_LIMIT", "1200"))
     rate_limit_max: int = int(os.getenv("RATE_LIMIT_MAX", "20"))
     rate_limit_window_ms: int = int(os.getenv("RATE_LIMIT_WINDOW_MS", "900000"))
+
+    @property
+    def image_readers(self) -> int:
+        """How many satellite scenes are read at the same time."""
+        return 1 if self.small_host else 4
 
     @property
     def is_production(self) -> bool:

@@ -6,6 +6,9 @@ from firebase_admin import auth, credentials
 
 from app.settings import settings
 
+# A token made this second looks like one from the future if the server's clock is a little slow.
+CLOCK_SKEW_SECONDS = 30
+
 
 @lru_cache(maxsize=1)
 def get_firebase_app():
@@ -51,4 +54,6 @@ def verify_id_token(token: str, *, check_revoked: bool = False) -> dict:
     app = get_firebase_app()
     if not app:
         raise RuntimeError("Firebase Admin is not configured on the server.")
-    return auth.verify_id_token(token, app=app, check_revoked=check_revoked)
+    return auth.verify_id_token(
+        token, app=app, check_revoked=check_revoked, clock_skew_seconds=CLOCK_SKEW_SECONDS
+    )

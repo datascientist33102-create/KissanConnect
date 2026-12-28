@@ -86,6 +86,20 @@ measuring; they have no regression test.
 
 See [DECISIONS.md](DECISIONS.md).
 
+## Osama's review, 2026-12-28
+
+| No. | Reported | State |
+| --- | --- | --- |
+| 1 | "Use my location" on the weather page does not work | open |
+| 2 | Sign-up asks only for email and password; it should also ask for the farm: place, coordinates, size | open |
+| 3 | A password of 8 characters was not accepted | open |
+| 4 | Sign in with Google, X and others | open |
+| 5 | No alert system to be seen | open |
+| 6 | The risk forecast does not work well | open |
+| 7 | A photo of the field that the AI looks at | open |
+| 8 | All features online: satellite, radar, alerts, mandi rates | open |
+| 9 | Mandi rates must be correct and official | open: AMIS does not answer |
+
 ## Blocked: needs Osama
 
 1. **Replace the Firebase private key.** It was shown in an assistant session on 2026-12-27. It must

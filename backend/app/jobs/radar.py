@@ -18,11 +18,11 @@ from app.satellite import radar_reader
 from app.satellite.radar import too_small
 from app.satellite.radar_reader import Echo, RadarScene, SceneUnreadable, best_per_pass
 from app.services.radar import radar_start
+from app.settings import settings
 
 logger = logging.getLogger("app.satellite")
 RECHECK_DAYS = 10  # some scenes are published late
 MAX_WINDOW_DAYS = 180
-READERS = 4
 LOCK = 748_202
 
 
@@ -57,7 +57,7 @@ def _run(session: Session, only_new: bool) -> dict[str, Any]:
     failed: dict[UUID, list[date]] = defaultdict(list)
     work = [(scene, list(fields.values())) for scene, fields in wanted.values()]
     work.sort(key=lambda item: item[0].acquired_at, reverse=True)
-    with ThreadPoolExecutor(READERS) as pool:
+    with ThreadPoolExecutor(settings.image_readers) as pool:
         for (scene, fields), echoes in zip(work, pool.map(_read, work), strict=True):
             if echoes is None:
                 counts["failed_scenes"] += 1

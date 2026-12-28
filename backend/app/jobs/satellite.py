@@ -25,12 +25,12 @@ from app.satellite.chips import KINDS, draw_chip
 from app.satellite.reader import FieldPixels, read_fields
 from app.services.field_health import season_start
 from app.services.files import save_chip
+from app.settings import settings
 
 logger = logging.getLogger("app.satellite")
 RECHECK_DAYS = 10  # some scenes are published late
 MAX_WINDOW_DAYS = 550
 PICTURE_DAYS = 120
-READERS = 4
 LOCK = 748_201
 
 
@@ -87,7 +87,7 @@ def _run(session: Session, only_new: bool) -> dict[str, Any]:
     work = [(scene, list(fields.values())) for scene, fields in wanted.values()]
     # Newest first: a farmer wants to know about today before last year.
     work.sort(key=lambda item: item[0].acquired_at, reverse=True)
-    with ThreadPoolExecutor(READERS) as pool:
+    with ThreadPoolExecutor(settings.image_readers) as pool:
         for (scene, fields), pixels in zip(work, pool.map(_read, work), strict=True):
             if pixels is None:
                 counts["failed_scenes"] += 1

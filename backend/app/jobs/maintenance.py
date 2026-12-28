@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, defer
 
 from app.db.models import District, Field, WeatherCell
 from app.services.advisor_store import purge
-from app.services.files import chips_folder, delete_field_files
+from app.services.files import chips_folder, delete_field_files, delete_orphan_copies
 from app.services.weather import cell_for, refresh_cells
 
 
@@ -16,15 +16,16 @@ def purge_guest_chats(session: Session) -> dict[str, Any]:
 
 def purge_orphan_pictures(session: Session) -> dict[str, Any]:
     """Delete pictures whose field is gone, in case the server stopped halfway through."""
+    copies = delete_orphan_copies()
     if not chips_folder().exists():
-        return {"deleted": 0}
+        return {"deleted": 0, "copies": copies}
     # List folders first: a field created after this point cannot look like an orphan.
     folders = [folder.name for folder in chips_folder().iterdir() if folder.is_dir()]
     fields = {str(field_id) for field_id in session.scalars(select(Field.id))}
     orphans = [name for name in folders if name not in fields]
     for name in orphans:
         delete_field_files(UUID(name))
-    return {"deleted": len(orphans)}
+    return {"deleted": len(orphans), "copies": copies}
 
 
 def refresh_weather(session: Session) -> dict[str, Any]:

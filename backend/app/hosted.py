@@ -1,4 +1,4 @@
-"""The whole site in one process, for a small free host: website, API and light daily work.
+"""The whole site in one process, for a small free host: website, API and background work.
 
 Run with: uvicorn app.hosted:app --proxy-headers
 A real server uses `app.main` behind a web server, and the worker of `app.jobs.worker`.
@@ -23,52 +23,75 @@ from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.db.models import JobRun
+from app.db.models import JobRequest, JobRun
 from app.db.session import new_session
-from app.jobs.cotton import load_weather_history, run_cotton_heat
-from app.jobs.maintenance import purge_guest_chats, refresh_weather
-from app.jobs.outlook import run_outlook
-from app.jobs.runner import Job, run_job
+from app.jobs.runner import Job, close_interrupted_runs, run_job
+from app.jobs.worker import FUNCTIONS
 from app.main import app as api
 from app.settings import PROJECT_ROOT
 
 logger = logging.getLogger("app.jobs")
 WEBSITE = Path(os.getenv("WEBSITE_DIR") or PROJECT_ROOT / "frontend" / "dist")
 HEADERS_FILE = "security-headers.json"  # written by scripts/host/build.sh
-CHECK_SECONDS = 300
+CHECK_SECONDS = 60
 # A free host sleeps when nobody visits, so work is done by age, not at a fixed hour. The order
-# matters: the outlook reads the weather. Images and reports need the real worker.
-JOBS: tuple[tuple[str, Job, timedelta], ...] = (
-    ("purge_guest_chats", purge_guest_chats, timedelta(hours=1)),
-    ("refresh_weather", refresh_weather, timedelta(hours=3)),
-    ("run_outlook", run_outlook, timedelta(hours=12)),
-    ("load_weather_history", load_weather_history, timedelta(minutes=15)),
-    ("run_cotton_heat", run_cotton_heat, timedelta(hours=12)),
+# matters: the outlook reads the weather, risks and surveys read the images, alerts the risks.
+AGES = {
+    "purge_guest_chats": timedelta(hours=1),
+    "refresh_weather": timedelta(hours=3),
+    "run_outlook": timedelta(hours=12),
+    "run_new_risk": timedelta(minutes=5),
+    "ingest_new_fields": timedelta(minutes=5),
+    "ingest_new_radar": timedelta(minutes=5),
+    "make_surveys": timedelta(minutes=5),
+    "ingest_satellite": timedelta(hours=12),
+    "ingest_radar": timedelta(hours=24),
+    "run_risk": timedelta(hours=24),
+    "run_cotton_heat": timedelta(hours=12),
+    "deliver_alerts": timedelta(minutes=15),
+    "load_weather_history": timedelta(minutes=15),
+    "ingest_mandi": timedelta(hours=12),
+    "ingest_official_reports": timedelta(days=2),
+    "compare_forecasts": timedelta(days=7),
+    "purge_orphan_pictures": timedelta(hours=24),
+}
+JOBS: tuple[tuple[str, Job, timedelta], ...] = tuple(
+    (name, FUNCTIONS[name], age) for name, age in AGES.items()
 )
+# What the build does, so that the first visitor already finds a forecast.
+FIRST_JOBS = ("refresh_weather", "run_outlook", "load_weather_history", "run_cotton_heat")
 
 
-def run_due_jobs(stop: Event | None = None) -> list[str]:
-    """Run what has not been tried for too long. A failed job waits its time too, so that a
-    source with a fault is not asked again and again."""
+def run_due_jobs(stop: Event | None = None, only: tuple[str, ...] | None = None) -> list[str]:
+    """Run what an administrator asked for and what has not been tried for too long. A failed job
+    waits its time too, so that a source with a fault is not asked again and again."""
     with new_session() as session:
         rows = session.execute(select(JobRun.job, func.max(JobRun.started_at)).group_by(JobRun.job))
         last = {name: started for name, started in rows}
+        open_requests = select(JobRequest.job).where(JobRequest.started_at.is_(None))
+        asked = set(session.scalars(open_requests))
     done = []
     for name, job, age in JOBS:
         if stop is not None and stop.is_set():
             break
-        if name not in last or datetime.now(UTC) - last[name] >= age:
+        if only is not None and name not in only:
+            continue
+        if name in asked or name not in last or datetime.now(UTC) - last[name] >= age:
             run_job(name, job)
             done.append(name)
     return done
 
 
 def _keep_working(stop: Event) -> None:
+    started = False
     while True:
         try:
+            if not started:
+                close_interrupted_runs()  # a restart can stop a job halfway
+                started = True
             run_due_jobs(stop)
         except Exception:
-            logger.exception("light jobs failed")
+            logger.exception("background work failed")
         if stop.wait(CHECK_SECONDS):
             return
 

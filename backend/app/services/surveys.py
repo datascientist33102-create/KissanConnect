@@ -26,7 +26,7 @@ from app.satellite.health import MAX_AGE_DAYS, MIN_SPREAD, Health
 from app.satellite.weak_areas import Grid, find_weak_areas
 from app.services.field_health import field_health
 from app.services.fields import ACRES_PER_HECTARE, days_since_sowing
-from app.services.files import field_folder
+from app.services.files import field_folder, stored
 
 OPEN = ("received", "planned")
 PICTURES = ("rgb", "ndvi")
@@ -130,7 +130,7 @@ def _pictures(db: Session, field: Field, row: FieldObservation) -> dict[str, byt
             EvidenceAsset.field_id == field.id, EvidenceAsset.day == row.day
         )
     )
-    paths = {asset.kind: field_folder(field.id) / asset.filename for asset in assets}
+    paths = {asset.kind: stored(field_folder(field.id) / asset.filename) for asset in assets}
     return {kind: path.read_bytes() for kind, path in paths.items() if path.is_file()}
 
 

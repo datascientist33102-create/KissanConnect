@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    LargeBinary,
     MetaData,
     Numeric,
     String,
@@ -932,3 +933,13 @@ class FarmerReport(Base):
     review_note: Mapped[str | None] = mapped_column(String(200))
     reviewed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None]
+
+
+class StoredFile(Base):
+    """A copy of a picture, for hosts that lose their files at a restart (settings.small_host)."""
+
+    __tablename__ = "stored_files"
+
+    path: Mapped[str] = mapped_column(String(200), primary_key=True)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    saved_at: Mapped[datetime] = mapped_column(server_default=func.now())
