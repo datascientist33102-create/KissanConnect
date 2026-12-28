@@ -124,7 +124,8 @@ export async function checkPage(page: Page, language: Language) {
       [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim());
     const controls = "button, select, input:not([type=hidden]), textarea, nav a, .button, summary";
     return {
-      overflow: document.documentElement.scrollWidth - innerWidth,
+      // Without the scroll bar, which only a visible window has.
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       tinyText: [...document.querySelectorAll("body *")]
         .filter((e) => visible(e) && hasText(e) && parseFloat(getComputedStyle(e).fontSize) < 12)
         .map(name),
