@@ -599,3 +599,15 @@ def test_the_catalogue_is_not_told_exactly_where_a_field_is():
     assert search_area([plot]) == (73.1, 30.6, 73.2, 30.7)
     southwest = Target(1, uuid4(), box(-0.02, -0.03, -0.01, -0.02), day, day)
     assert search_area([southwest]) == (-0.1, -0.1, 0.0, 0.0)
+
+
+def test_a_coarse_reading_gives_the_same_average_and_full_pictures(make_scene):
+    scene = make_scene()
+    fine, coarse = (
+        read_fields(scene, [PLOT, PLOT], pictures=[True, False], coarse=detail) for detail in (1, 8)
+    )
+    assert coarse[0].statistics()["ndvi"]["mean"] == fine[0].statistics()["ndvi"]["mean"]
+    assert coarse[0].valid_fraction == 1
+    assert coarse[0].visual.shape == (3, coarse[0].view.size, coarse[0].view.size)
+    assert coarse[1].visual is None
+    assert coarse[0].view.size % 16 == 0

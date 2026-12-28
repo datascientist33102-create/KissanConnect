@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -25,6 +26,14 @@ GDAL_OPTIONS = {
     "GDAL_HTTP_CONNECTTIMEOUT": "10",
     "GDAL_HTTP_MAX_RETRY": "3",
     "GDAL_HTTP_RETRY_DELAY": "1",
+    # In megabytes. The default is a share of the whole machine, far too much on a small host.
+    "GDAL_CACHEMAX": 64,
+}
+# The two layers behind each index.
+INDEX_BANDS = {
+    "ndvi": ("nir", "red"),
+    "ndre": ("nir08", "rededge1"),
+    "ndmi": ("nir", "swir16"),
 }
 PIXEL_M = 10
 MARGIN_M = 80
@@ -38,6 +47,7 @@ MIN_PIXELS = 5
 MAX_CLEAR_RED = 0.5
 # With less of the field in view, an average would describe the gaps between clouds.
 MIN_VALID_FRACTION = 0.6
+LAYERS_AT_ONCE = 3
 MAX_GRID_CELLS = 1000  # a few kilobytes for each image, also for the biggest field
 Array = NDArray[np.float64]
 
@@ -120,12 +130,12 @@ def _cell(dots: Array, step: int) -> float | None:
     return round(float(known.mean()), 2) if known.size and known.size * 2 >= step**2 else None
 
 
-def view_of(polygon: BaseGeometry, crs: rasterio.crs.CRS) -> View:
+def view_of(polygon: BaseGeometry, crs: rasterio.crs.CRS, coarse: int = 1) -> View:
     outline = shape(transform_geom("EPSG:4326", crs, mapping(polygon)))
     left, bottom, right, top = outline.bounds
     side = max(right - left, top - bottom) + 2 * MARGIN_M
     # Whole 20 m steps, so that 10 m and 20 m bands line up exactly.
-    size = 2 * math.ceil(max(side, MIN_VIEW_M) / 20)
+    size = 2 * coarse * math.ceil(max(side, MIN_VIEW_M) / 20 / coarse)
     half = size * PIXEL_M / 2
     return View(
         left=math.floor(((left + right) / 2 - half) / 20) * 20,
@@ -135,8 +145,12 @@ def view_of(polygon: BaseGeometry, crs: rasterio.crs.CRS) -> View:
     )
 
 
-def read_view(dataset: rasterio.DatasetReader, view: View) -> NDArray:
-    """Read a view as 10 m pixels. Parts beyond the edge of the tile are 0, meaning no data."""
+def read_view(dataset: rasterio.DatasetReader, view: View, coarse: int = 1) -> NDArray:
+    """Read a view as 10 m pixels. Parts beyond the edge of the tile are 0, meaning no data.
+
+    With `coarse` 8 the smaller copy inside the file with 80 m pixels is read, and each of its
+    pixels is repeated. That is a fraction of the data and enough for the average of a large area.
+    """
     step = round(dataset.res[0] / PIXEL_M)
     count = view.size // step
     column = round((view.left - dataset.bounds.left) / dataset.res[0])
@@ -144,6 +158,13 @@ def read_view(dataset: rasterio.DatasetReader, view: View) -> NDArray:
     result = np.zeros((dataset.count, count, count), dtype=dataset.dtypes[0])
     first_row, last_row = max(row, 0), min(row + count, dataset.height)
     first_column, last_column = max(column, 0), min(column + count, dataset.width)
+    whole = (last_row - first_row, last_column - first_column) == (count, count)
+    small = coarse * PIXEL_M / dataset.res[0]
+    if whole and small > 1:
+        side = round(count / small)
+        window = Window(first_column, first_row, count, count)
+        image = dataset.read(window=window, out_shape=(dataset.count, side, side))
+        return image.repeat(coarse, axis=1).repeat(coarse, axis=2)
     if first_row < last_row and first_column < last_column:
         window = Window(first_column, first_row, last_column - first_column, last_row - first_row)
         result[
@@ -168,55 +189,71 @@ def field_mask(view: View) -> NDArray[np.bool_]:
     return inside
 
 
-def _read_band(band: Band, views: Sequence[View]) -> list[Array]:
-    with rasterio.open(band.href) as dataset:
-        raw = [read_view(dataset, view)[0] for view in views]
+def _read_layer(scene: Scene, name: str, views: Sequence[View], coarse: int = 1) -> list[NDArray]:
+    if not views:
+        return []
+    with (
+        rasterio.Env(**GDAL_OPTIONS, **scene.gdal_options),
+        rasterio.open(scene.bands[name].href) as dataset,
+    ):
+        return [read_view(dataset, view, coarse) for view in views]
+
+
+def _reflectance(band: Band, layer: Sequence[NDArray]) -> list[Array]:
     return [
-        np.where(pixels == 0, np.nan, (pixels * band.scale + band.offset).clip(min=0))
-        for pixels in raw
+        np.where(pixels[0] == 0, np.nan, (pixels[0] * band.scale + band.offset).clip(min=0))
+        for pixels in layer
     ]
 
 
 def read_fields(
-    scene: Scene, polygons: Sequence[BaseGeometry], pictures: bool = True
+    scene: Scene,
+    polygons: Sequence[BaseGeometry],
+    pictures: bool | Sequence[bool] = True,
+    indices: Sequence[str] = tuple(INDEX_BANDS),
+    coarse: int = 1,
 ) -> list[FieldPixels]:
     """Open the scene once and read every field in it.
 
     The cloud map is tiny and the other layers are not, so it is read first and the rest is
-    only fetched for fields that are in clear view.
+    only fetched for fields that are in clear view. `pictures` is one answer for all fields or
+    one for each; a picture always has the full detail.
     """
+    wanted = [pictures] * len(polygons) if isinstance(pictures, bool) else pictures
     with rasterio.Env(**GDAL_OPTIONS, **scene.gdal_options):
         with rasterio.open(scene.bands["scl"].href) as dataset:
-            views = [view_of(polygon, dataset.crs) for polygon in polygons]
-            classes = [read_view(dataset, view)[0] for view in views]
+            views = [view_of(polygon, dataset.crs, coarse) for polygon in polygons]
+            classes = [read_view(dataset, view, coarse)[0] for view in views]
         results = [
             FieldPixels(view, field_mask(view), np.isin(image, CLEAR_CLASSES), {})
             for view, image in zip(views, classes, strict=True)
         ]
-        in_view = [i for i, item in enumerate(results) if item.valid_fraction >= MIN_VALID_FRACTION]
-        if not in_view:
-            return results
-        views = [views[i] for i in in_view]
-        red, nir, rededge, nir_narrow, swir = (
-            _read_band(scene.bands[name], views)
-            for name in ("red", "nir", "rededge1", "nir08", "swir16")
-        )
-        visual: list[NDArray] = []
-        if pictures:
-            with rasterio.open(scene.bands["visual"].href) as dataset:
-                visual = [read_view(dataset, view) for view in views]
+    in_view = [i for i, item in enumerate(results) if item.valid_fraction >= MIN_VALID_FRACTION]
+    if not in_view:
+        return results
+    views = [views[i] for i in in_view]
+    needed = sorted({"red"} | {band for index in indices for band in INDEX_BANDS[index]})
+    # Most of the time is spent waiting for the image store, so a few layers are read at once.
+    with ThreadPoolExecutor(LAYERS_AT_ONCE) as pool:
+        shown = [i for i in in_view if wanted[i]]
+        colours = pool.submit(_read_layer, scene, "visual", [results[i].view for i in shown])
+        raw = pool.map(lambda name: _read_layer(scene, name, views, coarse), needed)
+        layers = {
+            name: _reflectance(scene.bands[name], layer)
+            for name, layer in zip(needed, raw, strict=True)
+        }
+        visual = dict(zip(shown, colours.result(), strict=True))
     for position, i in enumerate(in_view):
-        dark_enough = np.nan_to_num(red[position], nan=0.0) <= MAX_CLEAR_RED
+        dark_enough = np.nan_to_num(layers["red"][position], nan=0.0) <= MAX_CLEAR_RED
         results[i] = replace(results[i], clear=results[i].clear & dark_enough)
         if results[i].valid_fraction < MIN_VALID_FRACTION:
             continue
         results[i] = replace(
             results[i],
             indices={
-                "ndvi": _ratio(nir[position], red[position]),
-                "ndre": _ratio(nir_narrow[position], rededge[position]),
-                "ndmi": _ratio(nir[position], swir[position]),
+                index: _ratio(*(layers[band][position] for band in INDEX_BANDS[index]))
+                for index in indices
             },
-            visual=visual[position] if pictures else None,
+            visual=visual.get(i),
         )
     return results

@@ -15,7 +15,7 @@ from pydantic import (
 )
 from sqlalchemy import func, select
 
-from app.db.models import EvidenceAsset, FarmerReport, FieldSeason, RiskScore
+from app.db.models import EvidenceAsset, FarmerReport, FieldSeason, PhotoCheck, RiskScore
 from app.db.models import Field as FieldRow
 from app.db.session import Db
 from app.dependencies import CurrentUser
@@ -36,7 +36,13 @@ from app.services.fields import (
     own_fields,
     parse_boundary,
 )
-from app.services.files import delete_field_files, delete_photos, field_folder, stored
+from app.services.files import (
+    delete_check_photos,
+    delete_field_files,
+    delete_photos,
+    field_folder,
+    stored,
+)
 from app.services.radar import radar_json
 
 router = APIRouter(prefix="/api/v1/fields", tags=["fields"])
@@ -197,10 +203,12 @@ def update_field(field_id: UUID, changes: FieldChanges, user: CurrentUser, db: D
 def delete_field(field_id: UUID, user: CurrentUser, db: Db):
     field = get_own_field(db, user, field_id)
     photos = db.scalars(select(FarmerReport.id).where(FarmerReport.field_id == field_id)).all()
+    checks = db.scalars(select(PhotoCheck.id).where(PhotoCheck.field_id == field_id)).all()
     db.delete(field)
     db.commit()
     delete_field_files(field_id)
     delete_photos(photos)
+    delete_check_photos(checks)
 
 
 @router.post("/{field_id}/seasons", status_code=201)

@@ -21,7 +21,7 @@ MAX_PHOTO_BODY = 10 * 1024 * 1024
 # Answers of the API are data. A browser that opens one directly must run nothing in it.
 API_POLICY = "default-src 'none'; frame-ancestors 'none'"
 DOCS_PATHS = ("/docs", "/redoc")  # development only
-PHOTO_PATHS = re.compile(r"/api/v1/pest/reports(/[^/]+/photo)?")
+PHOTO_PATHS = re.compile(r"/api/v1/(pest/reports(/[^/]+/photo)?|photo-checks)")
 
 
 class RequestContextMiddleware:

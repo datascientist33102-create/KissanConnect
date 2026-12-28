@@ -26,6 +26,7 @@ from app.jobs.runner import Job, close_interrupted_runs, run_job
 from app.jobs.satellite import ingest_new_fields, ingest_satellite
 from app.jobs.schedule import SCHEDULE, TIMEZONE
 from app.jobs.surveys import make_surveys
+from app.jobs.watch import load_past_years, watch_districts
 from app.logging_config import configure_logging
 from app.services.market import ingest_mandi
 
@@ -38,6 +39,8 @@ FUNCTIONS: dict[str, Job] = {
     "ingest_new_fields": ingest_new_fields,
     "ingest_radar": ingest_radar,
     "ingest_new_radar": ingest_new_radar,
+    "watch_districts": watch_districts,
+    "load_past_years": load_past_years,
     "run_risk": run_risk,
     "run_outlook": run_outlook,
     "load_weather_history": load_weather_history,

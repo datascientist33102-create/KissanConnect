@@ -63,7 +63,7 @@ The design uses real photographs, plain readable backgrounds and calm movement. 
 | Accent | Sunrise amber #f3ae3d for the one thing to notice |
 | Text | Dark green-black #1c2618; quieter text #4c5a45 |
 | Risk levels | Low #dbe4d3, Watch #f6cf6b, Warning #e98632, Alert #b8321a, always with the word beside the colour |
-| Letters | Anek Latin for English, Noto Nastaliq Urdu for Urdu |
+| Letters | Anek Latin for English, Vazirmatn for Urdu (changed by the owner on 28 December 2026) |
 | Text size | Body 16 px; page titles 26 to 36 px; nothing below 14 px |
 | Buttons and inputs | At least 44 px high, 10 px corners |
 | Photos | Real crops and real satellite images, 16 px corners; long text never sits on a photo |
@@ -503,6 +503,81 @@ The rules stay in charge until a model has proved itself.
 New images update a prediction each time. Training happens again only when enough new field answers have arrived.
 
 We have found no open data that links pest records with satellite images, so pest training must wait for official records and farmers’ answers. Crop detection can come first, using the [Pakistan crop survey](https://data.adb.org/node/1351) of the Asian Development Bank: about 137,000 points from 2022–23, listed under CC BY 4.0. Its files have not been opened yet.
+
+## Satellite system: live pest watch
+
+Pest warnings stay free for every farmer, and they will use satellite images as soon as each new image is released. The first part covers the 122 districts with enough farmland and needs no sign-in, no account and no key. The other 41 are mostly mountain or city districts; they keep their weather.
+
+We tried it on real farmland on 28 December 2026. The system found cropland by itself in three districts and read every image of the last 20 days. The newest one had been taken that same day.
+
+| Place | Farmland in the 1 km square | Newest clear image | Greenness, 0 to 1 | Images hidden by cloud or haze |
+| --- | --- | --- | --- | --- |
+| Peshawar | 97% | 28 December 2026 | 0.53 | 2 of 4 |
+| Multan | 100% | 25 December 2026 | 0.54 | 2 of 4 |
+| Sahiwal | 100% | 20 December 2026 | 0.54 | 0 of 2 |
+
+Today the website reads images only for fields that farmers have added. The online version has no farmers yet, so nothing on it looks live. Step 1 below changes that.
+
+### How the parts work together
+
+*Diagram: Every new image can change what the farmer sees (from the satellite to the farmer’s phone)*
+
+New satellite image, 7-day weather, pest findings →\
+Live reader · finds clear farmland, measures greenness and water →\
+Database · keeps every measurement with its date →\
+Pest rules decide the warning; trained models run beside them and are only compared until proved →\
+Forecast page, farmer’s field page, phone notification →\
+The farmer answers “found” or “not found”, and the answer returns to the database
+
+### What we build, in order
+
+| Step | What people get | How it works | Finished when |
+| --- | --- | --- | --- |
+| 1. Live district watch | The date, greenness and water of the newest image of 122 farming districts, beside the pest forecast | Fixed squares of farmland in each district; each new image is compared with the same weeks of earlier years | Every farming district shows a real image date and its source |
+| 2. Live watch of a farmer’s field | A picture and a pest warning for the farmer’s own field | Built already; it starts online when sign-in is switched on | A new field shows its images on the online website |
+| 3. Weather danger for fields | Warnings of frost, heat, strong wind and heavy rain | The 7-day weather is compared with limits for each crop, each limit with a named source | Tests on past weather give the right days |
+| 4. Expected growth | “This field grows slower than expected; go and look” | A trained model learns how a healthy field should look in this place and week | It beats a simple average on a season it has never seen |
+| 5. Which crop grows where | Warnings only for crops that really grow there | Presto, a free satellite model from NASA Harvest, fine-tuned with crop points from Pakistan | It is right on districts it has never seen |
+| 6. Pest model | A better pest forecast | The same images and weather, joined with real pest findings | It beats the rules for one silent season |
+
+Until step 6 is proved, the pest rules decide every warning. Satellite images only add a sign that a field is weaker than normal.
+
+### Where the live data comes from
+
+Everything here is free and works without a key, so Google Earth Engine is not needed. Its free level is limited to 150 computing hours a month and is not for commercial use.
+
+| Source | What it gives | How fresh |
+| --- | --- | --- |
+| [Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/), European Union | Greenness and water in the crop, 10 m per dot | A new pass every few days, usually readable within hours |
+| Sentinel-1 radar, European Union | Change of a field under clouds | Every 6 to 12 days |
+| [Open-Meteo](https://open-meteo.com) | Heat, humidity, rain and wind for the next 7 days | Every 3 hours |
+| [ESA WorldCover](https://esa-worldcover.org/en) | Where the farmland is, 10 m per dot | Map of 2021 |
+| Farmers’ reports and answers | What was really found in the field | At once |
+| Official pest reports | Pests found by the departments | Weekly in season; permission needed |
+
+### How we train the models
+
+1. **Collect:** the system saves the images and weather of farmland squares in all provinces. Step 1 fills this collection every day.
+2. **Train in the cloud:** on Kaggle, which gives about 30 hours of free graphics computing a week.
+3. **Compare:** every model must beat a simple method on seasons and districts it has never seen. If it does not, we do not use it.
+4. **Bring it in:** the finished model is saved with its version, data and test result. The daily job runs it on each new image, and the website shows the result.
+5. **Learn again:** farmers’ “found” and “not found” answers become new training data after each season.
+
+Steps 1 to 4 need no pest records. Step 6 does, and no open collection for Pakistan exists. The farmers’ answers are therefore the most valuable data we have.
+
+### What a satellite cannot do
+
+One dot covers 10 × 10 metres, so no satellite can see an insect or name a disease. It shows that a field is weak, not why. The farmer’s own look, or a photo from the field, gives the reason.
+
+### Needed from the project owner
+
+| Needed | For |
+| --- | --- |
+| New Firebase key, placed in Render | Step 2: farmers sign in and add fields online |
+| Free Kaggle account | Steps 4 to 6: training |
+| Crop survey files downloaded from the [Asian Development Bank](https://data.adb.org/node/1351) | Step 5 |
+| Permission to use the Punjab pest reports | Step 6, and stronger warnings now |
+| A crop expert who checks the limits and the results | Steps 3 to 6 |
 
 ## Security, privacy and tests
 

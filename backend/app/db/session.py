@@ -17,6 +17,7 @@ def get_engine() -> Engine:
     return create_engine(
         settings.database_url,
         pool_pre_ping=True,
+        hide_parameters=True,  # an error text must not carry phone numbers or places into the log
         # FastAPI answers up to 40 requests at once. With fewer kept connections, busy moments
         # open and close extra ones all the time, and opening one is slow.
         pool_size=20,

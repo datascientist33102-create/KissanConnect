@@ -13,7 +13,7 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.db.models import EvidenceAsset, FarmerReport, StoredFile
+from app.db.models import EvidenceAsset, FarmerReport, PhotoCheck, StoredFile, WatchArea
 from app.db.session import new_session
 from app.settings import settings
 
@@ -32,6 +32,20 @@ def photo_path(report_id: UUID) -> Path:
     return settings.data_dir / "reports" / f"{report_id}.jpg"
 
 
+def check_photo_path(check_id: UUID) -> Path:
+    return settings.data_dir / "photo-checks" / f"{check_id}.jpg"
+
+
+def area_picture_path(area_id: int) -> Path:
+    return settings.data_dir / "watch" / f"{area_id}.png"
+
+
+def save_area_picture(area_id: int, content: bytes) -> None:
+    path = area_picture_path(area_id)
+    _write(path, content)
+    _copy_to_database(path, content)
+
+
 def save_chip(field_id: UUID, name: str, content: bytes) -> None:
     path = field_folder(field_id) / name
     _write(path, content)
@@ -41,6 +55,12 @@ def save_chip(field_id: UUID, name: str, content: bytes) -> None:
 def save_photo(report_id: UUID, content: bytes) -> None:
     """An older photo of the report goes only when the new one is completely on the disk."""
     path = photo_path(report_id)
+    _write(path, content)
+    _copy_to_database(path, content)
+
+
+def save_check_photo(check_id: UUID, content: bytes) -> None:
+    path = check_photo_path(check_id)
     _write(path, content)
     _copy_to_database(path, content)
 
@@ -56,7 +76,14 @@ def stored(path: Path) -> Path:
 
 
 def delete_photos(report_ids: Iterable[UUID]) -> None:
-    paths = [photo_path(report_id) for report_id in report_ids]
+    _delete([photo_path(report_id) for report_id in report_ids])
+
+
+def delete_check_photos(check_ids: Iterable[UUID]) -> None:
+    _delete([check_photo_path(check_id) for check_id in check_ids])
+
+
+def _delete(paths: list[Path]) -> None:
     for path in paths:
         for file in (path, _partial(path)):  # a crash can leave half a photo
             file.unlink(missing_ok=True)
@@ -79,13 +106,15 @@ def delete_field_files(field_id: UUID) -> None:
 
 
 def delete_orphan_copies() -> int:
-    """Remove copies whose field, picture or report is gone, after a deletion stopped halfway."""
+    """Remove copies whose owner in the database is gone, after a deletion stopped halfway."""
     with new_session() as session:
         old = StoredFile.saved_at < datetime.now(UTC) - ORPHAN_AGE
         paths = set(session.scalars(select(StoredFile.path).where(old)))
         chips = session.scalars(select(EvidenceAsset))
         known = {_key(field_folder(chip.field_id) / chip.filename) for chip in chips}
         known |= {_key(photo_path(report_id)) for report_id in session.scalars(_with_photo())}
+        known |= {_key(check_photo_path(check)) for check in session.scalars(select(PhotoCheck.id))}
+        known |= {_key(area_picture_path(area)) for area in session.scalars(select(WatchArea.id))}
         orphans = paths - known
         session.execute(delete(StoredFile).where(StoredFile.path.in_(orphans)))
         session.commit()

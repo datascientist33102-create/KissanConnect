@@ -11,6 +11,7 @@ settled before a public or commercial launch.
 | Past weather | [Open-Meteo archive](https://open-meteo.com/en/docs/historical-weather-api) | As above | The backtest, and every day the high and low of places where cotton grows |
 | Mandi rates | [AMIS Punjab](https://amis.pk/) | **Open question:** no permission to reuse the data yet | Only rows with price, unit and report date are stored. **Never read from the live site:** it could not be reached from the development PC on 2026-12-27. |
 | Satellite images | Copernicus Sentinel-2 L2A, from [Earth Search](https://earth-search.aws.element84.com/v1) on AWS. Fallback: [Copernicus Data Space](https://dataspace.copernicus.eu/) | Free and open, also for commercial use. Credit: "Contains modified Copernicus Sentinel data" | Greenness and leaf water per field, and small pictures with date and cloud share. The fallback needs free keys; its image reads are not verified. |
+| Farmland map | [ESA WorldCover](https://esa-worldcover.org/en) 10 m 2021 v200, read once by `scripts/build_watch_areas.py` | CC BY 4.0. Credit on the page: "ESA WorldCover 2021" | Where to place the farmland squares of the live district watch, in `app/data/watch-areas.json`. |
 | Radar images | Copernicus Sentinel-1, terrain corrected (`sentinel-1-rtc`), from the [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) | Data: the catalogue states CC BY 4.0 for this collection. The [Copernicus licence](https://ads.atmosphere.copernicus.eu/licences/ec-sentinel) allows copying, sharing and changing with the credit "Contains modified Copernicus Sentinel data"; it does not name commercial use. **Open question, service:** the [terms](https://planetarycomputer.microsoft.com/terms) (January 2023) call it a preview "solely for evaluation and testing", "not meant for production use (though such use is not prohibited)", without any guarantee. The collection page also says that an **account is required** for the access token, yet on 2026-12-28 the service gave tokens without one. Ask Microsoft, or move to another source, before launch. | The direction of change of a whole field under clouds. Never a greenness, a pest sign or part of a risk. See [api-radar.md](api-radar.md). |
 | Satellite background | [EOxCloudless 2016](https://cloudless.eox.at) by EOX | CC BY 4.0, credit on the map. Later years are non-commercial and must not be used. | Finding a field on the map. From 2016, so not for judging a crop; the page says so. |
 | Street map | [OpenFreeMap](https://openfreemap.org/) with OpenStreetMap data | ODbL, credit on the map | The other background |
@@ -54,7 +55,7 @@ The About page names the sites that the photos come from. The photographers are 
 
 | Part | Licence |
 | --- | --- |
-| Anek Latin, Noto Nastaliq Urdu (hosted with the site) | SIL Open Font License 1.1 |
+| Anek Latin, Vazirmatn (hosted with the site) | SIL Open Font License 1.1 |
 | Lucide icons | ISC |
 | MapLibre GL | BSD 3-Clause |
 

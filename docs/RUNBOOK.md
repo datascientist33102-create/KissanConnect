@@ -47,6 +47,8 @@ Without the worker there are no new images, risks, alerts or notifications. Time
 | `run_new_risk` | every 5 minutes | First risk score and outlook of new or changed fields |
 | `ingest_official_reports` | Mon–Wed 10:00 | Reads the PDFs in `PEST_REPORT_URLS` into the review list |
 | `ingest_satellite` | 15:00 and 21:00 | New satellite images of every field |
+| `watch_districts` | 12:00, 16:00 and 20:00 | New satellite images of the farmland squares of 122 districts, for the public pages. Stops after 15 minutes and goes on the next time |
+| `load_past_years` | Every hour | The same weeks of three earlier years for those squares, a part at a time |
 | `ingest_new_fields` | every 5 minutes | Images of fields that were just added |
 | `ingest_radar` | 22:00 | New radar passes of every field from half a hectare up |
 | `ingest_new_radar` | every 5 minutes | Radar passes of fields that were just added |
@@ -306,6 +308,10 @@ The build makes the website, prepares the database and calculates the first fore
    address as `DATABASE_URL`.
 3. After a new push, start the update by hand in Render: Manual Deploy.
 
+All jobs of the worker run here too, one after the other, by age and not at a fixed hour. The
+database keeps a copy of every picture, because the disk is emptied at each restart. The first
+satellite images of all districts need several hours of running time.
+
 What this version leaves out:
 
 - **Sign-in is off** until the Firebase values are set, after the private key was replaced. The
@@ -313,8 +319,10 @@ What this version leaves out:
   address of the site must be an authorised domain in Firebase. After a new key was downloaded,
   `.venv\Scripts\python.exe scripts\host\signin_settings.py` puts it into `.env` and copies the
   seven lines for Render (Environment, Add from .env). It shows no value.
-- **No satellite images, reports, price list or phone notifications.** They need the real worker.
-- **Files are lost at every restart**, also farmers' photos. Do not let farmers send photos to it.
+- **The photo check and the advisor need credit.** They use a paid model on OpenRouter. Put
+  `OPENROUTER_API_KEY` into Render and add credit at OpenRouter; without credit it answers 402.
+- **Phone notifications and the advisor need keys** (see Settings). Without them these parts say
+  that they are off.
 - **It sleeps after 15 minutes without a visitor.** The next visit waits about a minute, and the
   forecast is made again if it is more than 12 hours old.
 - It asks search engines to stay away. The limits of the free services and of the free weather

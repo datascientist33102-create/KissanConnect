@@ -61,7 +61,10 @@ class User(Base):
 
 class FarmerProfile(Base):
     __tablename__ = "farmer_profiles"
-    __table_args__ = (CheckConstraint("land_acres BETWEEN 0 AND 100000", name="land_acres"),)
+    __table_args__ = (
+        CheckConstraint("land_acres BETWEEN 0 AND 100000", name="land_acres"),
+        CheckConstraint("(farm_latitude IS NULL) = (farm_longitude IS NULL)", name="farm_location"),
+    )
 
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
@@ -71,6 +74,9 @@ class FarmerProfile(Base):
     village: Mapped[str | None] = mapped_column(String(100))
     primary_crop: Mapped[str | None] = mapped_column(String(80))
     land_acres: Mapped[Decimal | None] = mapped_column(Numeric(9, 2))
+    # Often the home of a person: only the owner ever reads these two, and nothing logs them.
+    farm_latitude: Mapped[float | None]
+    farm_longitude: Mapped[float | None]
 
     user: Mapped[User] = relationship(back_populates="profile")
 
@@ -480,6 +486,48 @@ class FieldObservation(Base):
     grid: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
 
     scene: Mapped[SatelliteScene] = relationship()
+
+
+class WatchArea(Base):
+    """A square of farmland, about 1 km wide, that shows how a district is doing.
+
+    Seeded by a migration from app/data/watch-areas.json. It is not the field of any user.
+    """
+
+    __tablename__ = "watch_areas"
+    __table_args__ = (
+        CheckConstraint("cropland BETWEEN 0 AND 1", name="cropland"),
+        UniqueConstraint("district_id", "part", name="uq_watch_areas_district_part"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    district_id: Mapped[str] = mapped_column(ForeignKey("districts.id"))
+    part: Mapped[int]
+    boundary: Mapped[WKBElement] = mapped_column(Geometry("POLYGON", srid=4326))
+    cropland: Mapped[float]
+    checked_until: Mapped[date | None]
+    # The same weeks of earlier years have been read up to this day of the present year.
+    past_until: Mapped[date | None]
+    picture_day: Mapped[date | None]
+
+
+class AreaObservation(Base):
+    """What one satellite pass saw of one square. Too cloudy passes have no index values."""
+
+    __tablename__ = "area_observations"
+    __table_args__ = (
+        UniqueConstraint("area_id", "day", name="uq_area_observations_area_day"),
+        CheckConstraint("valid_fraction BETWEEN 0 AND 1", name="valid_fraction"),
+        CheckConstraint("(ndvi IS NULL) = (ndmi IS NULL)", name="complete"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    area_id: Mapped[int] = mapped_column(ForeignKey("watch_areas.id", ondelete="CASCADE"))
+    scene_id: Mapped[str] = mapped_column(ForeignKey("satellite_scenes.id"))
+    day: Mapped[date]
+    valid_fraction: Mapped[float]
+    ndvi: Mapped[float | None]
+    ndmi: Mapped[float | None]
 
 
 class RadarObservation(Base):
@@ -933,6 +981,25 @@ class FarmerReport(Base):
     review_note: Mapped[str | None] = mapped_column(String(200))
     reviewed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None]
+
+
+class PhotoCheck(Base):
+    """A photo that the AI looked at for a farmer. A hint only: nothing else reads the result."""
+
+    __tablename__ = "photo_checks"
+    __table_args__ = (CheckConstraint("language IN ('en','ur')", name="language"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    field_id: Mapped[UUID | None] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    crop: Mapped[str] = mapped_column(String(20))
+    words: Mapped[str | None] = mapped_column(String(500))
+    language: Mapped[str] = mapped_column(String(2))
+    # Empty while the model is still looking.
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    model: Mapped[str] = mapped_column(String(80))
+    prompt_version: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class StoredFile(Base):

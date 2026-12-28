@@ -17,6 +17,9 @@ SCHEDULE: dict[str, BaseTrigger] = {
     "ingest_new_fields": IntervalTrigger(minutes=5, timezone=TIMEZONE),
     "ingest_radar": CronTrigger(hour=22, timezone=TIMEZONE),
     "ingest_new_radar": IntervalTrigger(minutes=5, timezone=TIMEZONE),
+    "watch_districts": CronTrigger(hour="12,16,20", timezone=TIMEZONE),
+    # A small part each time, until every square has its earlier years.
+    "load_past_years": IntervalTrigger(hours=1, timezone=TIMEZONE),
     "run_risk": CronTrigger(hour=5, timezone=TIMEZONE),
     "run_outlook": CronTrigger(hour=5, minute=30, timezone=TIMEZONE),
     "load_weather_history": IntervalTrigger(minutes=15, timezone=TIMEZONE),

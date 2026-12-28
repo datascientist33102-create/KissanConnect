@@ -14,6 +14,23 @@ Firebase is used for **sign-in only**. Profiles, chats, fields and alerts are in
 These four values are public: they are built into the website. Before launch, restrict the browser
 key to the website's address in Google Cloud → APIs & Services → Credentials.
 
+### Sign in with Google and others
+
+The buttons appear only for the services named in `VITE_SIGN_IN_WITH`, for example `google` or
+`google,x`.
+
+1. Google: under Authentication → Sign-in method, enable **Google** and choose a support email.
+2. Under Authorized domains, the address of the website must be in the list.
+3. Set `VITE_SIGN_IN_WITH=google` in `.env` (or in Render) and build the website again.
+4. If the browser key is restricted to the website's address, also allow the `authDomain`.
+
+X, Facebook, Microsoft and Apple each need a developer account of the project owner. Their keys go
+into Firebase, and the callback address that Firebase shows goes into their settings. Apple's
+account costs money.
+
+If people say that a good password is refused, look at Authentication → Settings → Password policy.
+The website itself accepts any password of 8 characters.
+
 ## 2. The API
 
 The API checks sign-ins and deletes the sign-in when a farmer deletes the account.

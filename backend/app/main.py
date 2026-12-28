@@ -25,10 +25,12 @@ from app.routes.mandi import router as mandi_router
 from app.routes.me import router as me_router
 from app.routes.outlook import router as outlook_router
 from app.routes.pest import router as pest_router
+from app.routes.photo_checks import router as photo_checks_router
 from app.routes.push import router as push_router
 from app.routes.review import old_router as old_review_router
 from app.routes.review import router as review_router
 from app.routes.rules import router as rules_router
+from app.routes.satellite import router as satellite_router
 from app.routes.schemes import router as schemes_router
 from app.routes.surveys import router as surveys_router
 from app.routes.weather import router as weather_router
@@ -91,7 +93,9 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(fields_router)
     app.include_router(alerts_router)
     app.include_router(pest_router)
+    app.include_router(photo_checks_router)
     app.include_router(outlook_router)
+    app.include_router(satellite_router)
     app.include_router(cotton_router)
     app.include_router(checks_router)
     app.include_router(accuracy_router)

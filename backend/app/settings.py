@@ -40,6 +40,12 @@ DEVELOPMENT_ONLY_MODELS = frozenset(
         "google/gemma-4-31b-it:free",
     }
 )
+# Who may look at a farmer's photo: the models above that accept pictures. The free host of Gemma
+# is often busy, so there is a second free one for development.
+ALLOWED_PHOTO_MODELS = frozenset({"google/gemini-3.8-flash", "openai/gpt-5.4-mini"})
+DEVELOPMENT_ONLY_PHOTO_MODELS = frozenset(
+    {"google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"}
+)
 ALERT_TEXT_PROVIDERS = ("anthropic", "openrouter")
 
 
@@ -93,6 +99,9 @@ class Settings:
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
     advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))
     advisor_guest_total_daily_limit: int = int(os.getenv("ADVISOR_GUEST_TOTAL_DAILY_LIMIT", "300"))
+    # Who looks at the photos of farmers: one pinned model. The limit is per farmer and day.
+    photo_model: str = os.getenv("PHOTO_MODEL") or "google/gemini-3.8-flash"
+    photo_daily_limit: int = int(os.getenv("PHOTO_DAILY_LIMIT", "5"))
     turnstile_secret_key: str | None = configured_value("TURNSTILE_SECRET_KEY")
     # All requests of one network in five minutes.
     api_rate_limit: int = int(os.getenv("API_RATE_LIMIT", "1200"))
@@ -102,7 +111,7 @@ class Settings:
     @property
     def image_readers(self) -> int:
         """How many satellite scenes are read at the same time."""
-        return 1 if self.small_host else 4
+        return 2 if self.small_host else 4
 
     @property
     def is_production(self) -> bool:
@@ -133,6 +142,19 @@ def _validate_alert_text(config: Settings) -> None:
         )
 
 
+def _validate_photo_check(config: Settings) -> None:
+    allowed = ALLOWED_PHOTO_MODELS
+    if not config.is_production:
+        allowed = allowed | DEVELOPMENT_ONLY_PHOTO_MODELS
+    if config.photo_model not in allowed:
+        raise ValueError(
+            "PHOTO_MODEL must be one model that accepts pictures and is allowed when "
+            f"APP_ENV={config.environment}, not {config.photo_model}"
+        )
+    if not 1 <= config.photo_daily_limit <= 100:
+        raise ValueError("PHOTO_DAILY_LIMIT must be between 1 and 100")
+
+
 def validate_settings(config: Settings) -> None:
     """Stop at start-up with a clear message instead of failing on a farmer's request."""
     if config.environment not in ("development", "production"):
@@ -160,6 +182,7 @@ def validate_settings(config: Settings) -> None:
             + ", ".join(rejected)
         )
     _validate_alert_text(config)
+    _validate_photo_check(config)
     if config.rate_limit_max < 1 or config.rate_limit_window_ms < 1:
         raise ValueError("RATE_LIMIT_MAX and RATE_LIMIT_WINDOW_MS must be positive integers.")
     if config.firebase_private_key and not all(
