@@ -61,6 +61,10 @@ function Install-Database {
         & "$env:SystemRoot\System32\tar.exe" -xf $archive -C $downloads
         if ($LASTEXITCODE -ne 0) { throw "Could not unpack PostGIS" }
         Copy-Item (Join-Path $downloads "$postgis\*") (Join-Path $base "pgsql") -Recurse -Force
+        # Its libcurl.dll needs two files that the bundle lacks, so PostGIS would only load where Git is
+        # on PATH. PostgreSQL brings a complete one: put that back.
+        & "$env:SystemRoot\System32\tar.exe" -xf (Join-Path $downloads "postgresql.zip") -C $base "pgsql/bin/libcurl.dll"
+        if ($LASTEXITCODE -ne 0) { throw "Could not restore libcurl.dll" }
     }
 
     $envFile = Join-Path $root ".env"
