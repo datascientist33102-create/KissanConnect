@@ -114,6 +114,11 @@ is corrected and tested: a lost database connection made the whole run count as 
 one, too little memory, is made less likely, but that part works only on Linux and was not tested
 here. Which of them it was is NOT VERIFIED.
 
+**Sign-in online, 2026-12-28, 22:45 (Pakistan):** switched on in Render. A throwaway account on the
+live site was registered with an 8-character-plus password, saved its farm details, opened the photo
+page, downloaded its data, deleted itself and could not sign in afterwards. Google and other services
+are not switched on yet. The Firebase key is still the one that was shown on 2026-12-27.
+
 ## Blocked: needs Osama
 
 1. **Replace the Firebase private key.** It was shown in an assistant session on 2026-12-27. It must
