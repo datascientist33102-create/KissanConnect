@@ -35,6 +35,7 @@ from app.services.field_health import exported_observations
 from app.services.fields import field_json, own_fields
 from app.services.files import delete_field_files, delete_photos
 from app.services.legacy_firestore import delete_legacy_chats
+from app.services.radar import exported_radar
 from app.services.surveys import exported_surveys
 
 logger = logging.getLogger("app.account")
@@ -160,7 +161,11 @@ def export_account(identity: RecentIdentity, db: Db):
             "pausedAt": user.paused_at.isoformat() if user.paused_at else None,
         },
         "fields": [
-            {**field_json(field), "satellite": exported_observations(db, field)}
+            {
+                **field_json(field),
+                "satellite": exported_observations(db, field),
+                "radar": exported_radar(db, field),
+            }
             for field in own_fields(db, user)
         ],
         "alerts": [

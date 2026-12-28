@@ -6,12 +6,14 @@ import type en from "../src/locales/en";
 import type cottonWords from "../src/locales/en/later/cotton.json";
 import type expertWords from "../src/locales/en/later/expert.json";
 import type forecastWords from "../src/locales/en/later/forecast.json";
+import type radarWords from "../src/locales/en/later/radar.json";
 import type surveyWords from "../src/locales/en/later/survey.json";
 
 export type Language = "en" | "ur";
 type Texts = typeof en & {
   cotton: typeof cottonWords;
   forecast: typeof forecastWords;
+  radar: typeof radarWords;
   survey: typeof surveyWords;
   expert: typeof expertWords;
 };

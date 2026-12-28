@@ -37,6 +37,7 @@ from app.services.fields import (
     parse_boundary,
 )
 from app.services.files import delete_field_files, delete_photos, field_folder
+from app.services.radar import radar_json
 
 router = APIRouter(prefix="/api/v1/fields", tags=["fields"])
 
@@ -177,7 +178,7 @@ def update_field(field_id: UUID, changes: FieldChanges, user: CurrentUser, db: D
     if "irrigation" in sent:
         field.season.irrigation = changes.irrigation
     if "sowingDate" in sent and field.season.sowing_date != changes.sowingDate:
-        field.season.images_checked_until = None
+        field.season.images_checked_until = field.season.radar_checked_until = None
         field.season.sowing_date = changes.sowingDate
     if changes.boundary is not None:
         polygon = parse_boundary(changes.boundary.coordinates[0])
@@ -244,6 +245,11 @@ def add_past_season(field_id: UUID, payload: PastSeason, user: CurrentUser, db: 
 @router.get("/{field_id}/health")
 def read_health(field_id: UUID, user: CurrentUser, db: Db):
     return health_json(db, get_own_field(db, user, field_id))
+
+
+@router.get("/{field_id}/radar")
+def read_radar(field_id: UUID, user: CurrentUser, db: Db):
+    return radar_json(db, get_own_field(db, user, field_id))
 
 
 @router.get("/{field_id}/risks")

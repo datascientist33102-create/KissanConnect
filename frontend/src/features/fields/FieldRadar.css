@@ -1,0 +1,8 @@
+.field-radar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; max-inline-size: 48rem; min-width: 0; }
+.radar-result { font-weight: 600; }
+.radar-result.is-main { font-size: var(--text-l); }
+.chart .radar-key { flex: none; inline-size: 16px; block-size: 16px; }
+.radar-chart .chart-line.is-third { stroke: #b8561a; }
+.radar-chart .chart-line.is-fourth { stroke: #7a4fa3; }
+.radar-chart .chart-mark.is-third { fill: #b8561a; }
+.radar-chart .chart-mark.is-fourth { fill: #7a4fa3; }

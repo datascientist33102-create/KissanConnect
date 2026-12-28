@@ -27,7 +27,14 @@ def add_satellite_route(app) -> None:
     from geoalchemy2.shape import to_shape
     from rasterio.crs import CRS
 
-    from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason, SatelliteScene
+    from app.db.models import (
+        EvidenceAsset,
+        Field,
+        FieldObservation,
+        FieldSeason,
+        RadarObservation,
+        SatelliteScene,
+    )
     from app.db.session import Db
     from app.satellite.chips import KINDS, draw_chip
     from app.satellite.reader import FieldPixels, view_of
@@ -96,6 +103,25 @@ def add_satellite_route(app) -> None:
                     )
                     save_chip(field_id, asset.filename, draw_chip(pixels, kind, at.date(), 12))
                     db.add(asset)
+        # Radar passes of two orbits, each with a clear rise in the last weeks.
+        field.season.radar_checked_until = now.date()
+        for orbit, number, first, start in (
+            ("ascending", 173, 63, -16.4),
+            ("descending", 107, 67, -14.9),
+        ):
+            for i, rise in enumerate((0, -0.3, -0.4, 0.2, 1.6, 2.4)):
+                db.add(
+                    RadarObservation(
+                        field_id=field_id,
+                        scene_id=f"{field_id}-radar-{number}-{i}",
+                        day=now.date() - timedelta(days=first - 12 * i),
+                        orbit=orbit,
+                        relative_orbit=number,
+                        vv_db=start + 6,
+                        vh_db=round(start + rise, 2),
+                        dots=400,
+                    )
+                )
         db.commit()
 
 

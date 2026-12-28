@@ -237,7 +237,7 @@ Weather gives the early warning. Satellite images show how each field is doing. 
 | Punjab weekly pest reports | Where pests were really found | Weekly in season | Free; permission needed | Reader built; 3 reports tested |
 | Farmer reports and answers | What is in this field and nearby | Any time | Free | Reports work; answers are new |
 | Trap counts | Moths in a cotton field | When a farmer counts | Free | New, step 2 |
-| Sentinel-1 radar | Growth when clouds hide the field | About every 6 to 12 days | Free | New, step 2 |
+| Sentinel-1 radar | Direction of change of a whole field when clouds hide it | About every 6 to 12 days, from two sides | Free; terms to settle | Built; misses slow growth |
 | AMIS mandi prices | Market prices | Daily | Free | Built; source not answering |
 | Phone photos read by a model | Which disease or insect it may be | When a farmer sends one | Low | Step 5 |
 | Drone photos | Weak spots inside one field | On request | Paid flights | Later |
@@ -247,6 +247,8 @@ If a source is late, the last good data stays with its date and the page says it
 ### What satellite images can show
 
 One dot covers 10 × 10 metres. That shows a weak field or a weak corner, but never a leaf or an insect, so an image alone can never name a pest. Between 26 October and 27 December 2026 the satellites photographed a point near Sahiwal on 17 days, 11 of them with little cloud. Winter fog and monsoon clouds can hide a field for weeks.
+
+Radar sees through clouds, but it only shows whether the echo of a whole field became stronger, weaker or stayed the same. Rain, irrigation and ploughing change it too. It gives no greenness and no pest sign, and it never changes a risk or a warning. In a first check near Sahiwal it raised almost no false changes, but it missed most of the growth of young wheat, so “no clear change” never means “no growth”.
 
 ### Coverage across Pakistan
 
@@ -373,7 +375,7 @@ Expert and admin panels · each role sees only its part
 | API server | Python, FastAPI, SQLAlchemy |
 | Background worker | Python, APScheduler |
 | Database | PostgreSQL with PostGIS, installed directly, no Docker |
-| Satellite reader | Rasterio on Sentinel-2 images |
+| Satellite reader | Rasterio on Sentinel-2 images and Sentinel-1 radar |
 | Sign-in | Firebase, for sign-in only |
 | Phone notifications | Web push |
 | Language model | OpenRouter; the model’s name is only in the settings |
@@ -392,7 +394,7 @@ A page or panel tab can be changed or removed without touching the others.
 | `backend/app/routes/` | One file for each API area |
 | `backend/app/services/` | The work behind each area |
 | `backend/app/pest/` | Risk rules; daily outlook and bollworm heat (new) |
-| `backend/app/satellite/` | Satellite reading; radar (new) |
+| `backend/app/satellite/` | Satellite and radar reading |
 | `backend/app/ai/` | Advisor and alert wording |
 | `backend/app/jobs/` | Background jobs |
 | `docs/` | A copy of this document, the design source, progress and decisions |
@@ -412,7 +414,7 @@ A page or panel tab can be changed or removed without touching the others.
 | Official pest reports | Monday to Wednesday, 10:00 | Working |
 | Past weather for cotton places | Every 15 minutes, until all are loaded | Built |
 | Bollworm heat for cotton fields | 06:00 | Built; alerts wait for the expert |
-| Radar images | Daily | New, step 2 |
+| Radar images | 22:00; every 5 minutes for a new field | Built |
 | Compare forecasts with findings | Thursday, 11:00 | Built |
 
 New: if a job fails twice in a row, the administrator is told.
@@ -437,6 +439,7 @@ The current tables for accounts, fields, seasons, weather, images, risk, alerts,
 | `weather_history` | Daily high and low of past years where cotton grows; heat is worked out from it, and the limits stay in a versioned file | 2 |
 | `trap_counts` | Moths, traps, nights and date | 2 |
 | `field_seasons` (changed) | Crop variety and irrigation type | 2 |
+| `radar_observations` | Mean radar echo of a field for each pass and orbit | 2 |
 | `field_checks` | “Found” or “not found” for a warning or an ordinary visit | 3 |
 | `forecast_comparisons` | Each week: the forecast of a district against what was found | 3 |
 | `model_versions`, `model_predictions` | Trained models and their silent predictions | 4 |
@@ -459,6 +462,7 @@ All start with `/api/v1`. Current addresses stay until no page uses them.
 | `GET /fields/{id}/outlook` | Risk for one field | Owner |
 | `POST /fields/{id}/surveys` | Ask for a survey | Owner |
 | `GET /surveys`, `GET /surveys/{id}`, `DELETE /surveys/{id}` | Follow, read or cancel | Owner |
+| `GET /fields/{id}/radar` | How the radar echo changed, by orbit | Owner |
 | `GET /fields/{id}/generations` | Bollworm heat and generation | Owner |
 | `POST /fields/{id}/trap-counts` | Save a trap count | Owner |
 | `POST /fields/{id}/checks` | Found or not found | Owner |

@@ -120,6 +120,26 @@ test("a field shows its condition with pictures that prove it", async ({ page, t
   await expect(past.getByText(detail.pastSaved)).toBeVisible();
 });
 
+test("radar shows how a field changed, one line for each orbit", async ({ page, language, texts, farmer }, info) => {
+  const { radar } = texts;
+  const id = await addField(page, farmer);
+  await addImages(page, id);
+  await page.goto(`/farm/${id}`);
+  const section = page.getByRole("region", { name: radar.title });
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.locator(".radar-result")).toContainText(radar.state.rising.split("}} ").at(-1)!);
+  await expect(section.getByText(radar.limits)).toBeVisible();
+  const chart = section.locator("figure");
+  if (!(await chart.isVisible())) await section.getByText(radar.showChart).click();
+  await expect(chart.locator(".chart-line")).toHaveCount(2);
+  await chart.locator("svg[role=img]").press("ArrowRight");
+  await expect(chart.locator(".chart-value")).toContainText("dB");
+  await chart.getByText(texts.common.showTable).click();
+  await expect(chart.getByRole("row")).toHaveCount(13);
+  await checkPage(page, language);
+  await section.screenshot({ path: info.outputPath("radar.png") });
+});
+
 test("an alert is counted, read and answered", async ({ page, texts, farmer }) => {
   const { alerts, common } = texts;
   await addField(page, farmer, "River plot");

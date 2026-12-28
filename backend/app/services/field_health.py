@@ -6,7 +6,7 @@ from geoalchemy2 import Geography
 from sqlalchemy import cast, delete, func, select
 from sqlalchemy.orm import Session, aliased, joinedload, undefer
 
-from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason
+from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason, RadarObservation
 from app.satellite import CREDIT
 from app.satellite.health import Health, Observation, Season, assess
 from app.services.fields import days_since_sowing
@@ -172,7 +172,7 @@ def evidence_json(db: Session, field: Field, start: date | None, end: date | Non
 
 def forget_images(db: Session, field: Field) -> None:
     """A moved boundary makes everything measured so far wrong."""
-    for model in (EvidenceAsset, FieldObservation):
+    for model in (EvidenceAsset, FieldObservation, RadarObservation):
         db.execute(delete(model).where(model.field_id == field.id))
     for season in field.seasons:
-        season.images_checked_until = None
+        season.images_checked_until = season.radar_checked_until = None

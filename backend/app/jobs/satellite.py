@@ -1,8 +1,9 @@
 """Fetch new satellite scenes for every registered field."""
 
 import logging
+import math
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass
@@ -46,25 +47,25 @@ class Target:
 
 def ingest_satellite(session: Session) -> dict[str, Any]:
     """The daily run over every field."""
-    return _ingest(session, only_new=False)
+    return run_alone(session, LOCK, lambda: _run(session, only_new=False))
 
 
 def ingest_new_fields(session: Session) -> dict[str, Any]:
     """Runs often, so a farmer who adds a field does not wait until tomorrow."""
-    return _ingest(session, only_new=True)
+    return run_alone(session, LOCK, lambda: _run(session, only_new=True))
 
 
-def _ingest(session: Session, only_new: bool) -> dict[str, Any]:
-    # The daily run and the quick one must not do the same work at the same time. The lock
-    # has its own connection because it has to outlive this session's commits.
+def run_alone(session: Session, lock: int, work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    """The daily run and the quick one must not do the same work at the same time."""
+    # The lock has its own connection because it has to outlive this session's commits.
     with closing(session.get_bind().connect()) as guard:  # type: ignore[union-attr]
         guard = guard.execution_options(isolation_level="AUTOCOMMIT")
-        if not guard.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": LOCK}):
+        if not guard.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": lock}):
             return {"skipped": "another run is active"}
         try:
-            return _run(session, only_new)
+            return work()
         finally:
-            guard.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": LOCK})
+            guard.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock})
 
 
 def _run(session: Session, only_new: bool) -> dict[str, Any]:
@@ -73,9 +74,8 @@ def _run(session: Session, only_new: bool) -> dict[str, Any]:
     known = _known_days(session, {target.field_id for target in targets})
     session.commit()
     wanted: dict[str, tuple[Scene, dict[UUID, Target]]] = {}
-    for group in _nearby(targets):
-        area = MultiPolygon([target.shape for target in group]).bounds
-        scenes = find_scenes(area, group[0].start, group[0].end)
+    for group in nearby(targets):
+        scenes = find_scenes(search_area(group), group[0].start, group[0].end)
         for target in group:
             for scene in best_per_day(scenes, target.shape):
                 if scene.day not in known[target.field_id]:
@@ -113,7 +113,7 @@ def _run(session: Session, only_new: bool) -> dict[str, Any]:
     for target in targets:
         missed = [day for day in failed[target.field_id] if target.start <= day <= target.end]
         season = session.get(FieldSeason, target.season_id)
-        if season is not None and _unchanged(session, target):
+        if season is not None and unchanged(session, target):
             # Stop just before a scene that could not be read, so the next run tries it again.
             season.images_checked_until = min(missed) - timedelta(days=1) if missed else target.end
         session.commit()
@@ -143,7 +143,19 @@ def _targets(session: Session, only_new: bool, today: date) -> list[Target]:
     return targets
 
 
-def _nearby(targets: Iterable[Target]) -> list[list[Target]]:
+def search_area(group: Iterable[Target]) -> tuple[float, float, float, float]:
+    """What the image catalogue is asked for, in steps of a tenth of a degree (about 10 km).
+    The exact place of a field is personal data, and the search does not need it."""
+    west, south, east, north = MultiPolygon([target.shape for target in group]).bounds
+    return (
+        math.floor(west * 10) / 10,
+        math.floor(south * 10) / 10,
+        math.ceil(east * 10) / 10,
+        math.ceil(north * 10) / 10,
+    )
+
+
+def nearby(targets: Iterable[Target]) -> list[list[Target]]:
     """Group targets with the same dates by half-degree square, so one search serves many."""
     groups: dict[tuple, list[Target]] = defaultdict(list)
     for target in targets:
@@ -171,7 +183,7 @@ def _read(work: tuple[Scene, list[Target]]) -> list[FieldPixels] | None:
         return None
 
 
-def _unchanged(session: Session, target: Target) -> bool:
+def unchanged(session: Session, target: Target) -> bool:
     """Hold the field still while writing. False if it was deleted or redrawn meanwhile."""
     boundary = session.scalar(
         select(Field.boundary).where(Field.id == target.field_id).with_for_update()
@@ -182,7 +194,7 @@ def _unchanged(session: Session, target: Target) -> bool:
 def _store(session: Session, scene: Scene, target: Target, pixels: FieldPixels) -> str:
     """Returns "clear", "cloudy", or "outdated" when the field is no longer the same."""
     stats = pixels.statistics()
-    if not _unchanged(session, target):
+    if not unchanged(session, target):
         return "outdated"
     means = {name: stats[name]["mean"] for name in stats} if stats else {}
     session.execute(

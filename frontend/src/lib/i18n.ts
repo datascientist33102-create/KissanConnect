@@ -11,7 +11,7 @@ const bundles = {
 };
 /** Words of one page or panel only. They arrive with it, so other pages stay small. */
 const later = import.meta.glob<Record<string, unknown>>("../locales/*/later/*.json", { import: "default" });
-export type LaterWords = "forecast" | "accuracy" | "survey" | "cotton" | "farmer" | "expert" | "admin";
+export type LaterWords = "forecast" | "accuracy" | "survey" | "cotton" | "farmer" | "expert" | "admin" | "radar";
 const wanted = new Set<LaterWords>();
 
 export function isLanguage(value: unknown): value is Language {

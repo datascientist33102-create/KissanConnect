@@ -15,6 +15,8 @@ SCHEDULE: dict[str, BaseTrigger] = {
     # Each day's images are published in the afternoon, Pakistan time.
     "ingest_satellite": CronTrigger(hour="15,21", timezone=TIMEZONE),
     "ingest_new_fields": IntervalTrigger(minutes=5, timezone=TIMEZONE),
+    "ingest_radar": CronTrigger(hour=22, timezone=TIMEZONE),
+    "ingest_new_radar": IntervalTrigger(minutes=5, timezone=TIMEZONE),
     "run_risk": CronTrigger(hour=5, timezone=TIMEZONE),
     "run_outlook": CronTrigger(hour=5, minute=30, timezone=TIMEZONE),
     "load_weather_history": IntervalTrigger(minutes=15, timezone=TIMEZONE),

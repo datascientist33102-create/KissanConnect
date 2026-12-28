@@ -587,3 +587,15 @@ def test_live_search_and_read():
     [pixels] = read_fields(scene, [plot], pictures=False)
     assert pixels.valid_fraction > 0.9
     assert -0.2 < pixels.statistics()["ndvi"]["mean"] < 1
+
+
+def test_the_catalogue_is_not_told_exactly_where_a_field_is():
+    from uuid import uuid4
+
+    from app.jobs.satellite import Target, search_area
+
+    day = date(2026, 12, 1)
+    plot = Target(1, uuid4(), box(73.1012, 30.6634, 73.1041, 30.6655), day, day)
+    assert search_area([plot]) == (73.1, 30.6, 73.2, 30.7)
+    southwest = Target(1, uuid4(), box(-0.02, -0.03, -0.01, -0.02), day, day)
+    assert search_area([southwest]) == (-0.1, -0.1, 0.0, 0.0)

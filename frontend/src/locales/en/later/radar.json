@@ -1,0 +1,38 @@
+{
+  "title": "Seen through clouds",
+  "noClearImage": "There is no clear image from the last 10 days. Radar can see through clouds and fog.",
+  "state": {
+    "rising": "Between {{from}} and {{to}} the radar echo of this field became stronger. The plants may have grown.",
+    "falling": "Between {{from}} and {{to}} the radar echo of this field became weaker. This can happen after a harvest, early in the season or when the soil dries.",
+    "steady": "Between {{from}} and {{to}} radar saw no clear change. The crop can still have grown: radar often misses slow growth.",
+    "unclear": "Between {{from}} and {{to}} the radar passes do not agree. We cannot say how the field changed."
+  },
+  "reason": {
+    "too_few_passes": "There are not enough radar passes to compare yet. The satellite comes back about every 12 days.",
+    "no_recent_pass": "The last radar pass was on {{date}}. That is too long ago to say how the field is now.",
+    "no_passes": "There is no radar pass of this field yet.",
+    "not_checked_yet": "We are fetching the radar passes of this field. This usually takes a few minutes.",
+    "field_too_small": "This field is too small for radar. It needs at least about 1.2 acres."
+  },
+  "lastRadar": "Last radar pass: {{date}}.",
+  "lastClear": "Last clear image: {{date}}.",
+  "neverClear": "There is no clear image yet.",
+  "limits": "Radar does not show how green or healthy the crop is, and it never shows a pest. Rain, irrigation and ploughing change it too.",
+  "showChart": "Show the radar chart",
+  "chart": {
+    "title": "Change of the radar echo",
+    "help": "Each line starts at 0 on its first pass. The echo is measured in decibels (dB).",
+    "point": "{{date}}, {{pass}}: {{change}} dB."
+  },
+  "pass": {
+    "ascending": "evening pass",
+    "descending": "morning pass",
+    "numbered": "{{name}} {{number}}"
+  },
+  "column": {
+    "date": "Date",
+    "pass": "Pass",
+    "change": "Change (dB)"
+  },
+  "source": "Radar images:"
+}

@@ -155,6 +155,14 @@ test("every satellite picture has its date and cloud, with the credit", async ()
   expect(screen.getByText(/Greenness went from 0\.09 on .* to 0\.82/)).toBeVisible();
 });
 
+test("radar stands below the greenness, with its own words", async () => {
+  openPage(<FieldDetail />, {}, AT);
+  const radar = await screen.findByRole("heading", { name: "Seen through clouds" });
+  const growth = screen.getByRole("heading", { name: "Growth from space" });
+  expect(growth.compareDocumentPosition(radar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(await screen.findByText(/not enough radar passes/)).toBeVisible();
+});
+
 test("a failed outlook leaves the rest of the page usable", async () => {
   openPage(<FieldDetail />, { "GET /api/v1/fields/a1/outlook": refuse(503, "database_unavailable") }, AT);
   expect(await screen.findByRole("alert")).toHaveTextContent("not available right now");

@@ -125,3 +125,9 @@ Decision 2 ended with M5: chats and quotas are in PostgreSQL now, and Firestore 
 | 71 | The cotton preview uses 546 degree days for each later generation, outside the guide's 450 to 500. | Only 546 reaches the guide's own end point of 3,556. The page shows this open point. |
 | 72 | Generation limits stay in a data file and heat is worked out on request. The planned tables `generation_rules` and `field_heat` were not needed. | A corrected sowing date shows at once, and no copy can go stale. |
 | 73 | A large page or panel loads its own words. | The start page would otherwise carry the text of every panel. |
+| 74 | Radar gives only a direction of change for a whole field. It never feeds a risk, an alert, a greenness value or the weak areas, and a test fails if another part of the server starts to read it. | For small areas it follows greenness only weakly, and water and ploughing change it too. |
+| 75 | Each radar orbit is compared with itself only. Different directions give "unclear". | The same bare ground differs by about 1.5 dB between two orbits. |
+| 76 | Limits for radar: 1.5 dB, two new passes against those of the 36 days before the newest, at least 50 dots and 80% of the field. | Our own assumptions, all in `satellite/radar.py`. In a first check they gave almost no false change but missed 5 of 7 fields that turned green, so the page says that a crop can still have grown. |
+| 77 | Radar has its own two jobs and lock. | A fault of its source must not stop the ordinary images. |
+| 78 | The radar access token is given to the image library as a setting, not in the address, and what that library logs about signatures is replaced. | Addresses end up in error texts, and the image store repeats parts of a refused token. |
+| 79 | Image catalogues are searched with an area rounded outwards to a tenth of a degree. | The place of a field is personal data, and the search does not need it. |

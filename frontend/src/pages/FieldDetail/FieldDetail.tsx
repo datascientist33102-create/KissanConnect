@@ -1,4 +1,4 @@
-import { useMemo, useRef, type FormEvent } from "react";
+import { lazy, useMemo, useRef, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -12,6 +12,7 @@ import {
   Skeleton,
   TextField,
 } from "../../components/ui";
+import { Later } from "../../components/ui/Later";
 import AlertCard from "../../features/alerts/AlertCard";
 import { useAlerts } from "../../features/alerts/useAlerts";
 import { estimateProfit } from "../../features/calculator/estimate";
@@ -33,9 +34,14 @@ import { useLanguage } from "../../features/pests/usePests";
 import { useFieldRisk } from "../../features/pests/useOutlook";
 import { useDistricts } from "../../lib/district";
 import { useFormat } from "../../lib/format";
+import { loadWords } from "../../lib/i18n";
 import NotFound from "../NotFound/NotFound";
 import "./FieldDetail.css";
 
+const FieldRadar = lazy(async () => {
+  const [part] = await Promise.all([import("../../features/fields/FieldRadar"), loadWords("radar")]);
+  return part;
+});
 const SHOWN_ALERTS = 3;
 
 function CropSelect({ id }: { id: string }) {
@@ -298,6 +304,9 @@ function FieldView({ field }: { field: SavedField }) {
       <FieldHeader field={field} />
       <FieldRisk field={field} />
       <FieldHealth fieldId={field.id} />
+      <Later height="20rem">
+        <FieldRadar fieldId={field.id} />
+      </Later>
       <Section>
         <div className="columns">
           <Seasons field={field} />

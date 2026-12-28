@@ -1,8 +1,7 @@
 # Progress
 
 **Status on 2026-12-28:** step 1 of [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md) is built and ready for the
-owner's review. Of steps 2 and 3, everything is built that needs no outside expert or partner, except
-radar images. The work is on the branch `rebuild/step-1`; it is not on GitHub yet.
+owner's review. Of steps 2 and 3, everything is built that needs no outside expert or partner. The work is on the branch `rebuild/step-1`; it is not on GitHub yet.
 
 | Package | Status |
 | --- | --- |
@@ -13,7 +12,7 @@ radar images. The work is on the branch `rebuild/step-1`; it is not on GitHub ye
 | 2.1 Bollworm values confirmed | **Waits for a cotton expert.** No cotton alert is sent before |
 | 2.2 Heat · 2.3 Trap counts · 2.4 Pink bollworm page and alerts | Built |
 | 2.5 Rice pests | **Waits for an expert** |
-| 2.6 Radar images | Not started |
+| 2.6 Radar images | Built. It shows a direction of change, but misses slow growth, so the goal "growth is shown under clouds" is only partly met |
 | 2.7 Crop growth by district | Built; empty until 10 owners have fields in one district |
 | 3 "Found / not found", accuracy page | Built. Visits need a partner, older reports need permission |
 | 4 Trained model · 5 Photos and crop detection | Not started; they need recorded seasons |
@@ -22,13 +21,15 @@ radar images. The work is on the branch `rebuild/step-1`; it is not on GitHub ye
 
 | Check | Last result |
 | --- | --- |
-| Server tests | 618 passed |
-| Website unit tests | 410 passed |
-| Browser tests: both languages, phone and desktop | 122 passed |
+| Server tests | 652 passed, and 1 of the 2 tests against live sources |
+| Website unit tests | 426 passed |
+| Browser tests: both languages, phone and desktop | 124 passed |
 | Types, linters, brand spelling | Pass |
-| Database | The development database was backed up and brought from version 0007 to 0014 |
+| Database | The development database was backed up and brought from version 0007 to 0015 |
 | Jobs with live services | Weather for 162 places; outlook for 133 districts; past weather for the first 10 of 54 cotton places. No failures |
 | Weak areas on real images | 12 test shapes near Sahiwal: cloudy days left out, the clear day of 15 December read |
+| One field from drawing to both answers, with live images | A test shape near Sahiwal: 6 ordinary images and 11 radar passes read, no failures. Last clear image 15 December, last radar pass 28 December |
+| Radar against real change | 184 squares of 150 m near Sahiwal: of 174 that stayed bare, 173 "steady"; of 7 that turned green, only 1 "rising" |
 | Lighthouse, phone | Accessibility, best practices and SEO 100 on every page measured |
 | Lighthouse speed (target 85) | With the processor setting for a PC of this speed (2x): alerts 89, weather 87, forecast 86, cotton 86, **home 83**, one run each. With the standard setting (4x), median of 3: home 79, cotton 75, forecast 63 |
 | Code per page, compressed (target 150 KB) | Home 142–144 KB, accuracy 148–150 KB, **forecast 152–154 KB, cotton 152–155 KB**. The sign-in code, 31 KB, comes after the page and is not counted |
@@ -40,7 +41,9 @@ radar images. The work is on the branch `rebuild/step-1`; it is not on GitHub ye
 - **Bollworm values.** They match the worked example in the guide, but the guide names no sources.
 - **Crop calendars.** Each has a source; no expert has checked them.
 - **Accuracy page and crop growth with real answers.** Nothing has been recorded yet.
-- **A field from start to end with live satellite images** in this version. Reading was tested alone.
+- **Radar:** the 1.5 dB limit is our own and was only compared with one area in one season. Renewing
+  the access token during a long run was tested with made-up answers only.
+- **Terms of the radar source** for a public service. See [DATA_SOURCES.md](DATA_SOURCES.md).
 - **Official reports** are not fetched: no address is set until Punjab gives permission.
 - **Live mandi prices:** AMIS could not be reached.
 - **Free models at busy times:** in a trial, 17 of 24 requests were refused.
@@ -71,6 +74,7 @@ radar images. The work is on the branch `rebuild/step-1`; it is not on GitHub ye
 | White words on a pale button after a tap | The colour for "pointer above" was stronger than the colour for "chosen". |
 | A warning without any finding nearby | The limit "Watch" was missing for good weather plus a weak field. It is now in `assess_risk`. |
 | The forecast page jumped and was slow | No room was kept for the map, answers were not compressed, and hidden tables were built at once. |
+| The radar table made the field page scroll sideways on a phone | A grid column grew with the table inside it. The browser test now opens the table. |
 | A tab was too narrow for a finger | The shortest Urdu word was 43 px wide. |
 
 Picture brightness, the menu, the download limit and the production build were checked by eye or by

@@ -19,6 +19,7 @@ from app.jobs.cotton import load_weather_history, run_cotton_heat
 from app.jobs.deliver import deliver_alerts
 from app.jobs.maintenance import purge_guest_chats, purge_orphan_pictures, refresh_weather
 from app.jobs.outlook import run_new_fields, run_outlook
+from app.jobs.radar import ingest_new_radar, ingest_radar
 from app.jobs.reports import ingest_official_reports
 from app.jobs.risk import run_risk
 from app.jobs.runner import Job, close_interrupted_runs, run_job
@@ -35,6 +36,8 @@ FUNCTIONS: dict[str, Job] = {
     "ingest_mandi": ingest_mandi,
     "ingest_satellite": ingest_satellite,
     "ingest_new_fields": ingest_new_fields,
+    "ingest_radar": ingest_radar,
+    "ingest_new_radar": ingest_new_radar,
     "run_risk": run_risk,
     "run_outlook": run_outlook,
     "load_weather_history": load_weather_history,

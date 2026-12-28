@@ -1,0 +1,142 @@
+[
+ {
+  "id": "S1D_IW_GRDH_1SDV_20261220T131142_20261220T131211_005989_00B931_rtc",
+  "bbox": [
+   70.9128152825075,
+   30.00234870940011,
+   73.85570520562868,
+   32.167199133371
+  ],
+  "type": "Feature",
+  "links": [],
+  "assets": {
+   "vh": {
+    "href": "https://sentinel1euwestrtc.blob.core.windows.net/sentinel1-grd-rtc/GRD/2026/12/20/IW/DV/S1D_IW_GRDH_1SDV_20261220T131142_20261220T131211_005989_00B931_F28A/measurement/iw-vh.rtc.tiff",
+    "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+   },
+   "vv": {
+    "href": "https://sentinel1euwestrtc.blob.core.windows.net/sentinel1-grd-rtc/GRD/2026/12/20/IW/DV/S1D_IW_GRDH_1SDV_20261220T131142_20261220T131211_005989_00B931_F28A/measurement/iw-vv.rtc.tiff",
+    "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+   }
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      73.3994785648888,
+      30.459665928060403
+     ],
+     [
+      73.85570520562868,
+      30.5273117393843
+     ],
+     [
+      73.53422532228907,
+      32.167199133371
+     ],
+     [
+      70.9128152825075,
+      31.76625392493156
+     ],
+     [
+      71.30774694693821,
+      30.00234870940011
+     ],
+     [
+      72.18129380071048,
+      30.145465404638273
+     ],
+     [
+      72.16806269968012,
+      30.208943872337777
+     ],
+     [
+      73.06999619691277,
+      30.350015535357645
+     ],
+     [
+      73.05854952176264,
+      30.408125146835868
+     ],
+     [
+      73.3994785648888,
+      30.459665928060403
+     ]
+    ]
+   ]
+  },
+  "collection": "sentinel-1-rtc",
+  "properties": {
+   "datetime": "2026-12-20T13:11:57.176350Z",
+   "platform": "sentinel-1d",
+   "sat:orbit_state": "ascending",
+   "sat:relative_orbit": 173,
+   "proj:code": "EPSG:32643"
+  },
+  "stac_extensions": [],
+  "stac_version": "1.0.0"
+ },
+ {
+  "id": "S1D_IW_GRDH_1SDV_20261216T010720_20261216T010745_005923_00B6E6_rtc",
+  "bbox": [
+   71.4965738649517,
+   30.198724416542284,
+   74.40821912649466,
+   32.10649448035687
+  ],
+  "type": "Feature",
+  "links": [],
+  "assets": {
+   "vh": {
+    "href": "https://sentinel1euwestrtc.blob.core.windows.net/sentinel1-grd-rtc/GRD/2026/12/16/IW/DV/S1D_IW_GRDH_1SDV_20261216T010720_20261216T010745_005923_00B6E6_E56D/measurement/iw-vh.rtc.tiff",
+    "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+   },
+   "vv": {
+    "href": "https://sentinel1euwestrtc.blob.core.windows.net/sentinel1-grd-rtc/GRD/2026/12/16/IW/DV/S1D_IW_GRDH_1SDV_20261216T010720_20261216T010745_005923_00B6E6_E56D/measurement/iw-vv.rtc.tiff",
+    "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+   }
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      74.13094289596759,
+      30.4609958336733
+     ],
+     [
+      74.40821912649466,
+      31.705901077682014
+     ],
+     [
+      71.79100760761406,
+      32.10649448035687
+     ],
+     [
+      71.4965738649517,
+      30.602247555290425
+     ],
+     [
+      74.07180813495785,
+      30.198724416542284
+     ],
+     [
+      74.13094289596759,
+      30.4609958336733
+     ]
+    ]
+   ]
+  },
+  "collection": "sentinel-1-rtc",
+  "properties": {
+   "datetime": "2026-12-16T01:07:32.839544Z",
+   "platform": "sentinel-1d",
+   "sat:orbit_state": "descending",
+   "sat:relative_orbit": 107,
+   "proj:code": "EPSG:32643"
+  },
+  "stac_extensions": [],
+  "stac_version": "1.0.0"
+ }
+]

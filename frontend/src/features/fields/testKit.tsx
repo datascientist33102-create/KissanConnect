@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { AuthContext } from "../../app/auth";
 import type { Outlook, OutlookDay, RiskLevel } from "../pests/useOutlook";
+import type { Radar } from "./useRadar";
 
 /** Only for tests: a signed-in farmer, answers for the API, and records of what was sent. */
 const farmer = { uid: "f1", getIdToken: async () => "token" } as unknown as User;
@@ -54,6 +55,13 @@ export function outlook(scores: (number | null)[], more: Partial<Outlook> = {}):
   };
 }
 
+export const RADAR: Radar = {
+  state: "not_enough_passes", reason: "too_few_passes", comparedFrom: null, comparedTo: null, lastRadarDate: null,
+  lastClearDate: null, noClearImage: false, orbits: [],
+  source: { name: "Microsoft Planetary Computer, Sentinel-1 RTC", url: "https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc" },
+  credit: "Contains modified Copernicus Sentinel data",
+};
+
 type Answer = unknown | ((init: RequestInit) => Response);
 export type Sent = { method: string; path: string; body: unknown };
 
@@ -65,6 +73,7 @@ const usual: Record<string, Answer> = {
     badge: "unknown", reasons: [], checkedUntil: null, lastClearDate: null, change10d: null, zHistory: null,
     zPeers: null, percentVsNormal: null, observations: [], curve: [], normalBand: [], credit: "",
   },
+  "GET /api/v1/fields/a1/radar": RADAR,
   "GET /api/v1/districts": {
     districts: [
       { id: "sahiwal", name: { en: "Sahiwal", ur: "ساہیوال" }, province: "punjab", supportLevel: "preview", lat: 30.66, lon: 73.1 },

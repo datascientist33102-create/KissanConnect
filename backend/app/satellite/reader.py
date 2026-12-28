@@ -135,7 +135,7 @@ def view_of(polygon: BaseGeometry, crs: rasterio.crs.CRS) -> View:
     )
 
 
-def _read(dataset: rasterio.DatasetReader, view: View) -> NDArray:
+def read_view(dataset: rasterio.DatasetReader, view: View) -> NDArray:
     """Read a view as 10 m pixels. Parts beyond the edge of the tile are 0, meaning no data."""
     step = round(dataset.res[0] / PIXEL_M)
     count = view.size // step
@@ -159,7 +159,7 @@ def _ratio(a: Array, b: Array) -> Array:
         return np.where(total > 0, (a - b) / total, np.nan)
 
 
-def _mask(view: View) -> NDArray[np.bool_]:
+def field_mask(view: View) -> NDArray[np.bool_]:
     area = [(view.outline, 1)]
     grid = {"out_shape": (view.size, view.size), "transform": view.transform}
     inside = rasterize(area, **grid).astype(bool)
@@ -170,7 +170,7 @@ def _mask(view: View) -> NDArray[np.bool_]:
 
 def _read_band(band: Band, views: Sequence[View]) -> list[Array]:
     with rasterio.open(band.href) as dataset:
-        raw = [_read(dataset, view)[0] for view in views]
+        raw = [read_view(dataset, view)[0] for view in views]
     return [
         np.where(pixels == 0, np.nan, (pixels * band.scale + band.offset).clip(min=0))
         for pixels in raw
@@ -188,9 +188,9 @@ def read_fields(
     with rasterio.Env(**GDAL_OPTIONS, **scene.gdal_options):
         with rasterio.open(scene.bands["scl"].href) as dataset:
             views = [view_of(polygon, dataset.crs) for polygon in polygons]
-            classes = [_read(dataset, view)[0] for view in views]
+            classes = [read_view(dataset, view)[0] for view in views]
         results = [
-            FieldPixels(view, _mask(view), np.isin(image, CLEAR_CLASSES), {})
+            FieldPixels(view, field_mask(view), np.isin(image, CLEAR_CLASSES), {})
             for view, image in zip(views, classes, strict=True)
         ]
         in_view = [i for i, item in enumerate(results) if item.valid_fraction >= MIN_VALID_FRACTION]
@@ -204,7 +204,7 @@ def read_fields(
         visual: list[NDArray] = []
         if pictures:
             with rasterio.open(scene.bands["visual"].href) as dataset:
-                visual = [_read(dataset, view) for view in views]
+                visual = [read_view(dataset, view) for view in views]
     for position, i in enumerate(in_view):
         dark_enough = np.nan_to_num(red[position], nan=0.0) <= MAX_CLEAR_RED
         results[i] = replace(results[i], clear=results[i].clear & dark_enough)

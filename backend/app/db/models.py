@@ -405,6 +405,7 @@ class FieldSeason(Base):
     irrigation: Mapped[str | None] = mapped_column(String(20))
     # Satellite images up to this day are stored. Empty means none have been looked for yet.
     images_checked_until: Mapped[date | None]
+    radar_checked_until: Mapped[date | None]
     estimate: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
@@ -478,6 +479,30 @@ class FieldObservation(Base):
     grid: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
 
     scene: Mapped[SatelliteScene] = relationship()
+
+
+class RadarObservation(Base):
+    """The mean radar echo of one field in one pass. It sees through clouds, but it is no
+    greenness and no health: only `app.satellite.radar` may say what it means."""
+
+    __tablename__ = "radar_observations"
+    __table_args__ = (
+        UniqueConstraint(
+            "field_id", "day", "relative_orbit", name="uq_radar_observations_field_day_orbit"
+        ),
+        CheckConstraint("orbit IN ('ascending','descending')", name="orbit"),
+        CheckConstraint("dots > 0", name="dots"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    field_id: Mapped[UUID] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"))
+    scene_id: Mapped[str] = mapped_column(String(120))
+    day: Mapped[date]
+    orbit: Mapped[str] = mapped_column(String(10))
+    relative_orbit: Mapped[int]
+    vv_db: Mapped[float]
+    vh_db: Mapped[float]
+    dots: Mapped[int]
 
 
 class EvidenceAsset(Base):
