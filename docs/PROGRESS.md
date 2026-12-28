@@ -15,17 +15,18 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
 | 2.6 Radar images | Built. It shows a direction of change, but misses slow growth, so the goal "growth is shown under clouds" is only partly met |
 | 2.7 Crop growth by district | Built; empty until 10 owners have fields in one district |
 | 3 "Found / not found", accuracy page | Built. Visits need a partner, older reports need permission |
-| 4 Trained model · 5 Photos and crop detection | Not started; they need recorded seasons |
+| Live district watch by satellite | Built: on this PC 119 of 122 districts seen clearly at least once |
+| 4 Trained model · 5 Crop detection | Not started; they need recorded seasons |
 
 ### Checks
 
 | Check | Last result |
 | --- | --- |
-| Server tests | 663 passed, and 1 of the 2 tests against live sources |
-| Website unit tests | 426 passed |
-| Browser tests: both languages, phone and desktop | 124 passed |
+| Server tests | 758 passed on 2026-12-28. The 2 tests against live sources were not run again; before, 1 of them passed |
+| Website unit tests | 502 passed; 6 of them after a correction, run again with their own files |
+| Browser tests: both languages, phone and desktop | 150 passed |
 | Types, linters, brand spelling | Pass |
-| Database | The development database was backed up and brought from version 0007 to 0015 |
+| Database | The development database was backed up and brought from version 0007 to 0019 |
 | Jobs with live services | Weather for 162 places; outlook for 133 districts; past weather for the first 10 of 54 cotton places. No failures |
 | Weak areas on real images | 12 test shapes near Sahiwal: cloudy days left out, the clear day of 15 December read |
 | One field from drawing to both answers, with live images | A test shape near Sahiwal: 6 ordinary images and 11 radar passes read, no failures. Last clear image 15 December, last radar pass 28 December |
@@ -90,15 +91,21 @@ See [DECISIONS.md](DECISIONS.md).
 
 | No. | Reported | State |
 | --- | --- | --- |
-| 1 | "Use my location" on the weather page does not work | open |
-| 2 | Sign-up asks only for email and password; it should also ask for the farm: place, coordinates, size | open |
-| 3 | A password of 8 characters was not accepted | open |
-| 4 | Sign in with Google, X and others | open |
-| 5 | No alert system to be seen | open |
-| 6 | The risk forecast does not work well | open |
-| 7 | A photo of the field that the AI looks at | open |
-| 8 | All features online: satellite, radar, alerts, mandi rates | open |
-| 9 | Mandi rates must be correct and official | open: AMIS does not answer |
+| 1 | "Use my location" on the weather page does not work | Changed: two tries, a separate message for each cause, typed coordinates as a way out. Which cause Osama met is not known |
+| 2 | Sign-up asks only for email and password; it should also ask for the farm: place, coordinates, size | Done: a second step with name, district, phone, village, land, crop and place |
+| 3 | A password of 8 characters was not accepted | The form accepts 8. Online the button is off, because sign-in has no keys there. A refusal by Firebase now names the missing rule |
+| 4 | Sign in with Google, X and others | Built. Each service must be switched on in Firebase ([steps](FIREBASE_SETUP.md#sign-in-with-google-and-others)) |
+| 5 | No alert system to be seen | Done: `/alerts` shows every visitor the pest risk of a district, without an account |
+| 6 | The risk forecast does not work well | Done: the answer for the own district first, seven day buttons, opens on the pest that matters there |
+| 7 | A photo of the field that the AI looks at | Built: `/photo`. No real model has answered yet: the free ones were busy, the paid one needs credit |
+| 8 | All features online: satellite, radar, alerts, mandi rates | All jobs run in the trial version. Farmers' fields wait for sign-in |
+| 9 | Mandi rates must be correct and official | Open: AMIS does not answer, and no other official daily list was found |
+| 10 | Satellite plan and live data | Plan in [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md). Its step 1, the live district watch, is built and reads real images |
+| 11 | The Urdu font | Done: Vazirmatn, larger |
+
+NOT VERIFIED from this round: a real registration or Google sign-in with the new form, a photo answered
+by a real model, a real position on a phone, and the speed of the live watch on the free host. With
+two readers it used at most 261 MB of memory on the PC (limit of the host: 512 MB).
 
 ## Blocked: needs Osama
 

@@ -1,0 +1,27 @@
+{
+  "title": "Live from the satellite: {{place}}",
+  "intro": "We read every new free satellite image of sample farmland in this district, about 1 km wide each.",
+  "image": "Newest clear image",
+  "greenness": "Greenness, from 0 to 1",
+  "usual": "Same weeks in earlier years",
+  "range": "{{low}} to {{high}}",
+  "compared": {
+    "greener": "Farmland in {{place}} is greener than in the same weeks of the last {{n}} years.",
+    "usual": "Farmland in {{place}} is about as green as in the same weeks of the last {{n}} years.",
+    "less_green": "Farmland in {{place}} is less green than in the same weeks of the last {{n}} years.",
+    "unknown": "Farmland in {{place}} was seen, but there are not enough images of earlier years to compare yet."
+  },
+  "state": {
+    "seen": "A clear image is available.",
+    "cloudy": "Clouds or fog hid the farmland of {{place}} for the last two weeks.",
+    "waiting": "The first image of {{place}} has not been read yet.",
+    "no_farmland": "{{place}} has too little open farmland for a satellite sample. The weather and the forecast still work."
+  },
+  "passes": "Images taken in the last 30 days: {{n}}. With a clear view: {{clear}}. Last one: {{day}}.",
+  "limit": "This does not show a pest. A satellite sees how green the land is, not why. Look at your own field.",
+  "picture": "Satellite picture of farmland in {{place}} on {{day}}",
+  "caption": "Sample farmland, photographed on {{day}}. The white line is the square we measure.",
+  "country": "All of Pakistan: the newest image is from {{day}}. {{n}} of {{all}} farming districts were seen clearly in the last two weeks.",
+  "checked": "Last checked {{time}}.",
+  "land": "Farmland map:"
+}

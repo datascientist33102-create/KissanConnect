@@ -1,0 +1,85 @@
+{
+  "title": "Check a photo",
+  "intro": "Take a photo of your crop. AI says what can be seen, what it could be and what to check next.",
+  "signedOut": {
+    "title": "How it works",
+    "take": "Take a photo of a leaf or plant that worries you.",
+    "read": "Read what the AI sees and what to look at next in the field.",
+    "ask": "Send the same photo to a crop expert if you want a person to look.",
+    "signIn": "Sign in to check a photo"
+  },
+  "tips": {
+    "title": "How to take a good photo",
+    "light": "Use daylight, without flash and without your shadow on the leaf.",
+    "close": "Go close, so that one leaf fills the picture.",
+    "both": "Look at both sides of the leaf. Often the underside shows more.",
+    "still": "Hold the phone still until the picture is sharp."
+  },
+  "form": {
+    "camera": "Take a photo",
+    "file": "Choose a photo",
+    "photoHint": "One photo of one plant or leaf. JPEG, PNG or WebP.",
+    "preview": "The photo you chose",
+    "crop": "Crop",
+    "field": "Field (optional)",
+    "noField": "No particular field",
+    "words": "What did you notice? (optional)",
+    "wordsHint": "For example: since when, and in how much of the field.",
+    "outside": "Your photo, the crop and your words are sent to an AI service of another company, outside Pakistan. The position stored in the photo is removed first. We keep the photo and the answer in your account until you delete them. Do not photograph people or papers.",
+    "send": "Check the photo",
+    "looking": "The AI is looking at your photo. This can take a minute or two.",
+    "left_one": "You can check {{count}} more photo today.",
+    "left_other": "You can check {{count}} more photos today."
+  },
+  "result": {
+    "title": "What the AI sees",
+    "photo": "The photo you sent",
+    "notUsable": "This photo does not show enough",
+    "visible": "In the photo",
+    "safeVisible": "The AI's description is not shown, because it did not pass our safety check.",
+    "causes": "What it could be",
+    "next": "Check next in the field",
+    "safeNext": "Look at the plants in five places. Note what you see and how much of the crop is affected.",
+    "better": "For a better photo",
+    "limits": "AI can be wrong, and a photo cannot prove a disease. An agriculture extension officer decides on any treatment.",
+    "again": "Check another photo"
+  },
+  "likelihood": { "low": "less likely", "medium": "possible" },
+  "cause": {
+    "nutrient_or_water_stress": "Lack of nutrients or water",
+    "other_insect_damage": "Damage by insects",
+    "other_leaf_disease": "Another leaf disease",
+    "healthy_looking": "Nothing unusual can be seen in this photo",
+    "cannot_tell": "The photo does not tell the cause"
+  },
+  "need": {
+    "show_plant": "Show the plant or leaf in the middle of the picture.",
+    "closer": "Go closer to the leaf.",
+    "sharper": "Hold the phone still, so that the picture is sharp.",
+    "more_light": "Take it in daylight.",
+    "leaf_underside": "Show the underside of the leaf.",
+    "whole_plant": "Show the whole plant too."
+  },
+  "expert": {
+    "ask": "Ask an expert to check it",
+    "title": "Send this photo to an expert",
+    "intro": "A crop expert looks at the photo and your words. The AI's answer is not sent.",
+    "sent": "The photo is sent. An expert will look at it.",
+    "toReports": "See your reports"
+  },
+  "list": {
+    "title": "Earlier photos",
+    "empty": "Photos you check are listed here.",
+    "could": "Could be: {{causes}}",
+    "comma": ", ",
+    "show": "Show the photo and the answer",
+    "delete": "Delete"
+  },
+  "errors": {
+    "photo_check_unavailable": "Checking photos is not available right now. You can still send a report with a photo to an expert on the alerts page.",
+    "photo_check_failed": "The AI could not check the photo. It was not counted. Please try again in a few minutes.",
+    "photo_check_busy": "Your last photo is still being checked. Please wait a few minutes.",
+    "photo_limit_reached": "You have checked all your photos for today. Come back tomorrow.",
+    "rate_limited": "You have sent many photos today. Try again tomorrow."
+  }
+}

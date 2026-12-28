@@ -5,7 +5,7 @@
     "intro": "What we store, why, and how to remove it.",
     "account": {
       "title": "Your account",
-      "body": "Google Firebase handles your email and password. We store your email, language and any details you add to your profile. The profile is optional."
+      "body": "Google Firebase handles your email and password. If you sign in with Google or another service, that service tells Firebase your name and email. We store your email, your language and the details you give about yourself and your farm."
     },
     "advisor": {
       "title": "Advisor questions",
@@ -13,7 +13,7 @@
     },
     "location": {
       "title": "Location",
-      "body": "Weather uses your location only when you press the button. It is rounded to about 11 km first and is not linked to your account."
+      "body": "Weather uses your location only when you press the button. It is rounded to about 11 km first and is not linked to your account. The place of your farm in your account is optional. Only you can see it, and you can remove it at any time."
     },
     "abuse": {
       "title": "Preventing misuse",
@@ -26,6 +26,10 @@
     "fields": {
       "title": "Your fields",
       "body": "If you save a field we store its outline, crop, dates, notes and small satellite pictures of it. If you send a pest report we store your words and photo, without the position hidden in the photo; a reviewer sees them with the district but not your name. Only you can see your fields. Public maps show whole districts. When you ask the advisor about a field we send only its crop, size, district and crop age."
+    },
+    "photos": {
+      "title": "Photos you check",
+      "body": "If you check a photo, the photo, the crop and your words go through OpenRouter to an AI model outside Pakistan. We remove the position stored in the photo first. The photo and the answer stay in your account until you delete them, the field or your account."
     },
     "voice": {
       "title": "Your voice",

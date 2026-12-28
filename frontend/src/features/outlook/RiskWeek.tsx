@@ -6,6 +6,7 @@ import type { OutlookDay, PestOutlook } from "../pests/useOutlook";
 import { useLanguage } from "../pests/usePests";
 import { OldData, Origin } from "./Origin";
 import { useDistrictOutlook, type DistrictOutlook } from "./usePublicOutlook";
+import { weekOf } from "./week";
 import { useWords } from "./words";
 import "./outlook.css";
 
@@ -39,10 +40,8 @@ function Week({ outlook, item, day, onDay }: { outlook: DistrictOutlook; item: P
   const format = useFormat();
   const words = useWords();
   const language = useLanguage();
-  const known = item.days.filter((each) => each.score !== null);
-  const gaps = item.days.length - known.length;
+  const { known, highest, gaps } = weekOf(item.days);
   const shown = item.days.find(({ date }) => date === day) ?? item.days[0];
-  const highest = known.length ? known.reduce((best, each) => (each.score! > best.score! ? each : best)) : undefined;
   let sentence = t("week.unknown");
   if (highest) {
     const values = { day: words.day(highest.date), score: highest.score, level: t(`common:levels.${highest.level}`) };

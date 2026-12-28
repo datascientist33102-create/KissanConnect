@@ -167,14 +167,89 @@ test("the risk map answers by click, by list, by day and by table", async ({ pag
   await expect(page.locator(".forecast-here strong")).toHaveText(/Multan|ملتان/);
   await page.locator('.district-map [data-id="lahore"]').click();
   await expect(district).toHaveValue("lahore");
-  const before = await page.locator(".forecast-here + p").textContent();
-  await page.getByRole("slider").press("ArrowUp");
-  await expect(page.locator(".forecast-here + p")).not.toHaveText(before!);
+  await expect(page.locator(".map-caption strong")).toHaveText(/Lahore|لاہور/);
+  // The answer of the district stands first, then the seven days.
+  await expect(page.locator(".forecast-answer .answer h2")).toHaveText(/Lahore|لاہور/);
+  const before = await page.locator(".map-says").textContent();
+  const days = page.getByRole("group", { name: forecast.chooseDay }).getByRole("button");
+  await expect(days).toHaveCount(7);
+  await days.nth(1).click();
+  await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".map-says")).not.toHaveText(before!);
   // A district without a crop calendar is never called "low".
   await district.selectOption("karachi-central");
   await expect(page.locator(".forecast-here .level-none")).toBeVisible();
   await page.getByText(forecast.map.table).first().click();
   await expect(page.locator(".forecast-side tbody tr")).toHaveCount(163);
+  // The open table must not push the page sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test("a crop without risk rules says what is missing and what works", async ({ page, language, texts }) => {
+  const { common, forecast } = texts;
+  await page.goto("/forecast");
+  await expect(page.locator(".district-map [data-id]")).toHaveCount(163);
+  await page.getByLabel(forecast.crop, { exact: true }).selectOption("rice");
+  await expect(page.getByRole("heading", { name: forecast.noRules.title.replace("{{crop}}", common.crops.rice) })).toBeVisible();
+  await expect(page.locator(".district-map")).toHaveCount(0);
+  await checkPage(page, language);
+});
+
+test("a visitor without an account reads the pest risk of a district", async ({ page, language, texts }) => {
+  const { alerts, forecast } = texts;
+  await page.goto("/alerts");
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.locator(".answer h2")).toHaveText(/Lahore|لاہور/);
+  await page.getByLabel(forecast.district, { exact: true }).selectOption("multan");
+  await expect(page.locator("#near-title")).toHaveText(/Multan|ملتان/);
+  await expect(page.getByRole("heading", { name: forecast.near.where })).toBeVisible();
+  await expect(page.getByRole("link", { name: forecast.offer.account })).toBeVisible();
+  await expect(page.getByRole("button", { name: alerts.report.send })).toHaveCount(0);
+  await checkPage(page, language);
+});
+
+test("the weather follows the position, rounded, and names the nearest district", async ({ page, context, texts }) => {
+  const { weather } = texts;
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 30.6612, longitude: 73.1033 });
+  await page.goto("/weather");
+  const asked = page.waitForRequest(/weather\?lat=/);
+  await page.getByRole("button", { name: weather.useLocation }).click();
+  expect((await asked).url()).toMatch(/\?lat=30\.7&lon=73\.1$/);
+  await expect(page.locator(".weather-title")).toHaveText(/Sahiwal|ساہیوال/);
+});
+
+test("a blocked location says how to allow it, and typed coordinates still give the weather", async ({ page, language, texts }) => {
+  const { farm, weather } = texts;
+  await page.goto("/weather");
+  // Without a permission the test browser refuses at once.
+  await page.getByRole("button", { name: weather.useLocation }).click();
+  await expect(page.getByText(weather.location.blocked)).toBeVisible();
+  await checkPage(page, language);
+  await page.getByLabel(farm.typed.latitude).fill("30.66, 73.10");
+  await page.getByRole("button", { name: weather.typedShow }).click();
+  await expect(page.locator(".weather-title")).toHaveText(/Sahiwal|ساہیوال/);
+  await expect(page.getByText(weather.location.blocked)).toHaveCount(0);
+});
+
+test("a slow computer gets a second try, and a refusal of the device its own words", async ({ page, texts }) => {
+  const { weather } = texts;
+  await page.addInitScript(() => {
+    let tries = 0;
+    navigator.geolocation.getCurrentPosition = (done, fail) => {
+      tries += 1;
+      if (tries === 1) fail?.({ code: 3 } as GeolocationPositionError);
+      else if (tries === 2) done({ coords: { latitude: 30.66, longitude: 73.1, accuracy: 3000 } } as GeolocationPosition);
+      else fail?.({ code: 1 } as GeolocationPositionError);
+    };
+    navigator.permissions.query = async () => ({ state: "granted" }) as PermissionStatus;
+  });
+  await page.goto("/weather");
+  const button = page.getByRole("button", { name: weather.useLocation });
+  await button.click();
+  await expect(page.locator(".weather-title")).toHaveText(/Sahiwal|ساہیوال/);
+  await button.click();
+  await expect(page.getByText(weather.location.device)).toBeVisible();
 });
 
 test("a report with a photo is reviewed by an expert", async ({ page, texts, farmer }) => {

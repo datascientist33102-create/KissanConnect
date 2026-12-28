@@ -1,16 +1,38 @@
-.forecast-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: 1.5rem clamp(1.5rem, 4.5vw, 4rem); }
+/* On a phone: the answer, the days, the map, what its colours mean. On a wide screen the map stands beside them. */
+.forecast-top { display: grid; grid-template: "head answer" auto "map answer" auto "map more" 1fr / minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: 1rem clamp(1.5rem, 4.5vw, 4rem); }
+.forecast-top .page-heading { grid-area: head; margin: 0; }
+.forecast-answer { grid-area: answer; }
+.forecast-map { grid-area: map; min-width: 0; }
+.forecast-more { grid-area: more; }
 /* The map and the lines below it keep their room while they load. */
-.map-space { aspect-ratio: 780 / 752; margin-block-end: 6.5rem; overflow: hidden; }
-.forecast-side { display: grid; gap: 1.125rem; }
+.map-space { aspect-ratio: 780 / 752; overflow: hidden; }
+.forecast-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.forecast-answer .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.forecast-side .source { margin-block-start: 0.375rem; }
 .forecast-side .notice { margin-block: 0; }
-.forecast-here strong { font-size: var(--text-l); font-weight: 600; margin-inline-end: 0.5rem; }
+.forecast-here { margin-block-start: 0.5rem; }
+.forecast-here strong { font-weight: 600; }
+.no-rules { display: grid; gap: 0.75rem; }
+.no-rules .plain-list { margin-block-start: 0; }
+.no-rules li { padding-block: 0; }
+.no-rules li a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.more th { white-space: normal; }
+.more th small { display: block; color: var(--soft); font-size: var(--text-s); font-weight: 400; }
 .forecast-here .level { white-space: normal; }
 .more summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--leaf); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .more[open] .table-scroll { max-height: 26rem; overflow: auto; }
 .outlook-week, .nights { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 1.5rem clamp(1.5rem, 4.5vw, 4rem); }
 .outlook-week { margin-block-start: 1.125rem; }
+.outlook-week + .actions { margin-block-start: 1.125rem; }
 .outlook-day { display: grid; justify-items: start; gap: 0.375rem; }
 .week-says, .nights-value { font-weight: 600; }
 .nights-says { margin-block-start: 0.75rem; }
 .weather-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2rem clamp(1.5rem, 3vw, 2.5rem); margin-block-start: 1.25rem; }
-@media (max-width: 860px) { .forecast-top, .outlook-week, .nights { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 861px) {
+  /* The whole map stands above the ask box. */
+  .forecast-map .district-map, .map-space { max-width: max(26rem, (100dvh - 20.5rem) * 780 / 752); }
+}
+@media (max-width: 860px) {
+  .outlook-week, .nights { grid-template-columns: minmax(0, 1fr); }
+  .forecast-top { grid-template: "head" "answer" "map" "more" / minmax(0, 1fr); }
+}

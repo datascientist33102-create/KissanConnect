@@ -2,7 +2,9 @@ import { LocateFixed } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import DistrictOptions from "../../components/DistrictOptions";
-import { Button, ErrorNotice, Field, Notice, PageHeader, PhotoFigure, Section, Skeleton } from "../../components/ui";
+import LocationHelp from "../../components/LocationHelp";
+import { Button, ErrorNotice, Field, Notice, PageHeader, PhotoFigure, Section, Skeleton, TextField } from "../../components/ui";
+import { readCorner } from "../../features/map/geometry";
 import {
   saveDistrict,
   savedDistrict,
@@ -13,6 +15,7 @@ import {
   type Place,
 } from "../../lib/district";
 import { useFormat } from "../../lib/format";
+import { nearest, useLocate } from "../../lib/location";
 import { skyOf } from "../../lib/sky";
 import { farmHints } from "./hints";
 import "./Weather.css";
@@ -86,43 +89,76 @@ function FieldWork({ forecast }: { forecast: Forecast }) {
   );
 }
 
+/** For everybody whose device cannot find its position. */
+function TypedPlace({ onPlace }: { onPlace: (lat: number, lon: number) => void }) {
+  const { t } = useTranslation(["weather", "farm"]);
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [wrong, setWrong] = useState(false);
+  const props = { dir: "ltr", inputMode: "decimal", autoComplete: "off" } as const;
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const corner = readCorner(latitude, longitude);
+        setWrong(!corner);
+        if (corner) onPlace(corner[1], corner[0]);
+      }}
+    >
+      <p className="source">{t("farm:typed.example")}</p>
+      <div className="weather-place">
+        <TextField
+          {...props}
+          label={t("farm:typed.latitude")}
+          error={wrong ? t("farm:typed.wrong") : undefined}
+          value={latitude}
+          onChange={(event) => setLatitude(event.target.value)}
+        />
+        <TextField
+          {...props}
+          label={t("farm:typed.longitude")}
+          value={longitude}
+          onChange={(event) => setLongitude(event.target.value)}
+        />
+        <Button type="submit" look="soft">
+          {t("typedShow")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** About 11 km: enough for a forecast, too coarse to show whose farm it is. */
+const rounded = (degrees: number) => Math.round(degrees * 10) / 10;
+
 export default function Weather() {
   const { t } = useTranslation("weather");
-  const { nameOf, error: listError, retry } = useDistricts();
+  const { list, nameOf, error: listError, retry } = useDistricts();
   const [place, setPlace] = useState<Place>({ district: savedDistrict() });
-  const [locating, setLocating] = useState(false);
-  const [locationError, setLocationError] = useState("");
+  const [typed, setTyped] = useState(false);
+  const location = useLocate();
   const forecast = useForecast(place);
   const districtId = "district" in place ? place.district : "";
-  const name = districtId ? nameOf(districtId) : t("myLocation");
+  const near = "lat" in place ? nearest(list, place.lat, place.lon)?.name : undefined;
+  const own = typed
+    ? t(near ? "typedPlace" : "typedAny", { place: near })
+    : t(near ? "myLocationNear" : "myLocation", { place: near });
+  const title = near ? t("headingNear", { place: near }) : t("heading", { place: nameOf(districtId) || own });
 
   function choose(id: string) {
+    location.cancel();
     saveDistrict(id);
-    setLocationError("");
     setPlace({ district: id });
   }
 
-  function locate() {
-    setLocationError("");
-    if (!navigator.geolocation) {
-      setLocationError(t("locationFailed"));
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        const lat = Math.round(coords.latitude * 10) / 10;
-        const lon = Math.round(coords.longitude * 10) / 10;
-        if (lat < 23.5 || lat > 37.2 || lon < 60.8 || lon > 77.9) setLocationError(t("outside"));
-        else setPlace({ lat, lon });
-      },
-      () => {
-        setLocating(false);
-        setLocationError(t("locationFailed"));
-      },
-      { timeout: 10_000, maximumAge: 600_000 },
-    );
+  function show(lat: number, lon: number, byHand: boolean) {
+    setTyped(byHand);
+    setPlace({ lat: rounded(lat), lon: rounded(lon) });
+  }
+
+  async function locate() {
+    const position = await location.find();
+    if (position) show(position.lat, position.lon, false);
   }
 
   return (
@@ -136,34 +172,45 @@ export default function Weather() {
                 {/* The place in use when the list below does not hold it. */}
                 {!nameOf(districtId) && (
                   <option value={districtId} disabled>
-                    {districtId ? t("choose") : t("myLocation")}
+                    {districtId ? t("choose") : own}
                   </option>
                 )}
                 <DistrictOptions />
               </select>
             )}
           </Field>
-          <Button look="soft" onClick={locate} busy={locating}>
+          <Button look="soft" onClick={() => void locate()} busy={location.busy}>
             <LocateFixed size={20} aria-hidden="true" />
-            {t(locating ? "locating" : "useLocation")}
+            {t(location.busy ? "locating" : "useLocation")}
           </Button>
         </div>
         <p className="source">{t("locationHint")}</p>
-        {locationError && <Notice kind="warning">{locationError}</Notice>}
+        <LocationHelp of={location} instead={t("instead")} />
+        {/* It opens by itself after a problem, because then it is needed. */}
+        <details className="weather-typed" key={location.problem ? "needed" : "optional"} open={Boolean(location.problem)}>
+          <summary>{t("typed")}</summary>
+          <TypedPlace
+            onPlace={(lat, lon) => {
+              location.cancel();
+              show(lat, lon, true);
+            }}
+          />
+        </details>
         {listError && !forecast.isError && <ErrorNotice error={listError} onRetry={retry} />}
+        {/* It names the place at once, also while its forecast is on the way. */}
+        <h2 className="weather-title" aria-live="polite">
+          {title}
+        </h2>
         {forecast.isPending && <Skeleton lines={7} />}
         {forecast.isError && <ErrorNotice error={forecast.error} onRetry={() => forecast.refetch()} />}
         {forecast.data?.stale && <Notice kind="warning">{t("stale")}</Notice>}
         {forecast.data?.days.length === 0 && <Notice>{t("empty")}</Notice>}
         {forecast.data && (
-          <>
-            <h2 className="visually-hidden">{name || t("title")}</h2>
-            <ol className="week">
-              {forecast.data.days.map((day) => (
-                <Day key={day.date} day={day} />
-              ))}
-            </ol>
-          </>
+          <ol className="week">
+            {forecast.data.days.map((day) => (
+              <Day key={day.date} day={day} />
+            ))}
+          </ol>
         )}
       </Section>
       {forecast.data && forecast.data.days.length > 0 && <FieldWork forecast={forecast.data} />}

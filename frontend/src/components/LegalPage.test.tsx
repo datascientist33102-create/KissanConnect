@@ -8,7 +8,7 @@ beforeAll(() => startI18n("en"));
 test("privacy and terms are marked as a draft in both languages", async () => {
   const { unmount } = render(<Privacy />);
   expect(screen.getByText("Draft, pending legal review.")).toBeVisible();
-  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(7);
+  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(8);
   unmount();
   await setLanguage("ur");
   render(<Terms />);

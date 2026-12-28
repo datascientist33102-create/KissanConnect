@@ -126,7 +126,7 @@ Each page has its own address and its own code folder. Pages share only the menu
 | Add a field | `/farm/new` | Draw, walk around it, or type coordinates; name, crop, sowing date, notes | Yes |
 | Alerts | `/alerts` | Own alerts, answers, report with photo, notification switch | Yes |
 | Survey | `/survey` | Request, progress and report | Yes |
-| Risk forecast | `/forecast` | District map with a day slider, weather behind the risk, city comparison, official alerts | No |
+| Risk forecast | `/forecast` | District map with seven day buttons, live satellite image, weather behind the risk, city comparison, official alerts | No |
 | Accuracy | `/accuracy` | Forecast against reality, with the number of cases; “too few cases” below 30 | No |
 | Pink bollworm | `/cotton` | Heat chart with seven generations, sowing date, trap count check, what to look for | No; saving a count needs sign-in |
 | Weather | `/weather` | Seven days and what they mean for field work | No |
@@ -145,7 +145,7 @@ Every chart has a title, units, source, update time, exact values on touch, a ta
 | Chart | Page | Type | Step |
 | --- | --- | --- | --- |
 | Risk for seven days | Field, Risk forecast | Line with the Warning level marked | 1 |
-| Risk by district | Risk forecast | Coloured map with a day slider | 1 |
+| Risk by district | Risk forecast | Coloured map with seven day buttons | 1 |
 | Cool and damp nights | Risk forecast | Scatter plot, one dot per city | 1 |
 | Weather behind the risk | Risk forecast | Lines for temperature and humidity, bars for rain | 1 |
 | Bollworm generations | Pink bollworm | Line of added heat with seven marks | 2 |

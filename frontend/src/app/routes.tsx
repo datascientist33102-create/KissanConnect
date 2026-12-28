@@ -27,6 +27,7 @@ const entries: Entry[] = [
     load: () => import("../pages/Calculator/Calculator"),
   },
   { path: "advisor", title: "advisor", personal: true, load: () => import("../pages/Advisor/Advisor") },
+  { path: "photo", title: "photo", personal: true, words: "photo", load: () => import("../pages/Photo/Photo") },
   { path: "sign-in", title: "signIn", load: () => import("../pages/SignIn/SignIn") },
   {
     path: "farm",

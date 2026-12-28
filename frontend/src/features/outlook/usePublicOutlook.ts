@@ -10,6 +10,7 @@ export type NoValue = "no_calendar" | "not_ready" | "no_weather" | "not_sown";
 export type DistrictValue = { id: string; score: number | null; level: RiskLevel | null; reason: NoValue | null };
 export type RiskByDistrict = About & { pest: Pest; day: string; days: string[]; districts: DistrictValue[] };
 export type DistrictOutlook = Omit<Outlook, "reason"> & {
+  crop: string;
   reason: "no_calendar" | "crop_not_covered" | "not_ready" | null;
   sowing: { date: string; source: { name: string; url: string }; status: "unchecked" | "checked" } | null;
 };

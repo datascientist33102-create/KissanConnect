@@ -60,7 +60,14 @@ const NIGHTS = {
   to: "2027-01-03",
   places: [place("lahore", "Lahore", 7.8, 79), place("gilgit", "Gilgit", -1.5, 41), place("quetta", "Quetta", null, null), place("attock", "Attock", 5, 60, false)],
 };
+const SATELLITE = {
+  credit: "Contains modified Copernicus Sentinel data",
+  landSource: { name: "ESA WorldCover 2021", url: "https://esa-worldcover.org/en" },
+  checkedAt: null,
+};
 const ANSWERS = {
+  "/v1/satellite/districts": { ...SATELLITE, newestDay: "2026-12-28", seen: 101, watched: 122 },
+  "/v1/satellite/districts/": { ...SATELLITE, state: "waiting", squares: 3, now: null, passes: [], picture: null },
   "/v1/districts": DISTRICTS,
   "/v1/districts/outlines": {
     source: { name: "UN OCHA", url: "https://data.humdata.org/", licence: "CC BY 3.0 IGO" },
@@ -74,12 +81,14 @@ const ANSWERS = {
   "/v1/pest/catalog": { preview: true, pests: [RUST, { ...RUST, id: "aphid", kind: "pest", name: { en: "Aphid", ur: "تیلا" } }] },
   "/v1/outlook/map": map(DAYS[0], [66, "warning"]),
   "/v1/outlook/map?pest=yellow_rust&day=2026-12-29": map(DAYS[1], [30, "watch"]),
-  "/v1/outlook?": { ...outlook([34, 66, 48]), sowing: { date: "2026-11-15", source: { name: "FAO", url: "https://fao.org/" }, status: "unchecked" } },
+  "/v1/outlook?": { ...outlook([34, 66, 48]), crop: "wheat", sowing: { date: "2026-11-15", source: { name: "FAO", url: "https://fao.org/" }, status: "unchecked" } },
   "/v1/outlook/weather": weather(),
   "/v1/outlook/nights": NIGHTS,
   "/v1/growth": { reason: "not_enough_fields", minFields: 10, weeks: [], source: { name: "Copernicus", url: "https://dataspace.copernicus.eu/" } },
   "/v1/official-alerts": { province: "punjab", updatedAt: null, preview: false, alerts: [] },
 };
+/** The day buttons, by date, score and level: the first one may say Today. */
+const dayButton = (name: RegExp) => screen.findByRole("button", { name });
 const mapOf = () => screen.findByRole("img", { name: /Map of districts/ });
 
 test("the map shows levels, and a district without a value never looks or reads like Low", async () => {
@@ -94,26 +103,59 @@ test("the map shows levels, and a district without a value never looks or reads 
   const key = screen.getByRole("list", { name: "What the colours mean" });
   expect(within(key).getByText("Low (1)")).toBeVisible();
   expect(within(key).getByText("Unknown: weather data is missing (1)")).toBeVisible();
-  expect(within(key).getByText(/^Basic: .*\(1\)$/)).toBeVisible();
-  expect(screen.getByText(/Warning or higher in 1 of 2 districts with a value. Highest: Lahore, 66 of 100/)).toBeVisible();
+  expect(within(key).getByText("Not covered yet: no sowing calendar (1)")).toBeVisible();
+  expect(screen.getByText(/1 of 2 districts are at Warning or higher. Highest: Lahore, 66 of 100/)).toBeVisible();
   expect(screen.getAllByText("Preview").length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByText("All districts as a table"));
-  const table = await screen.findByRole("table", { name: "All districts as a table", hidden: true });
-  expect(within(table).getByRole("row", { name: /Hunza.*Basic/, hidden: true })).not.toHaveTextContent("Low");
+  fireEvent.click(screen.getByText("All districts as a table, highest risk first"));
+  const table = await screen.findByRole("table", { name: /All districts as a table/, hidden: true });
+  const rows = within(table).getAllByRole("row", { hidden: true });
+  expect(rows[1]).toHaveTextContent("Lahore PunjabWarning66");
+  expect(within(table).getByRole("row", { name: /Hunza.*Not covered yet/, hidden: true })).not.toHaveTextContent("Low");
 });
 
-test("the day slider names its day and brings another map", async () => {
+test("the answer for the district comes first, in one sentence", async () => {
   openPage(<Forecast />, ANSWERS);
-  const slider = await screen.findByRole("slider", { name: /Day: Monday, 28 Dec/ });
-  expect(slider).toHaveAttribute("aria-valuetext", expect.stringContaining("Monday"));
-  fireEvent.change(slider, { target: { value: "1" } });
-  expect(await screen.findByText(/Tuesday, 29 Dec: no district with a value reaches Warning/)).toBeVisible();
-  expect(screen.getByRole("slider", { name: /Tuesday/ })).toHaveValue("1");
+  expect(
+    await screen.findByRole("heading", { name: "Wheat in Lahore: check the crop closely on Tuesday, 29 Dec." }),
+  ).toBeVisible();
+  expect(screen.getByText("Highest in the coming days: Yellow rust, on Tuesday, 29 Dec, 66 of 100 (Warning).")).toBeVisible();
+  expect(screen.getByText(/Plant experts have not checked these rules yet/)).toBeVisible();
+});
+
+test("the page opens with the pest that is highest here, and keeps the reader's choice", async () => {
+  const [rust] = outlook([12, 14, 9]).pests;
+  const [aphid] = outlook([20, 40, 30]).pests;
+  const both = { ...outlook([1]), crop: "wheat", sowing: null, pests: [rust, { ...aphid, pest: { ...RUST, id: "aphid", name: { en: "Aphid", ur: "تیلا" } } }] };
+  openPage(<Forecast />, { ...ANSWERS, "/v1/outlook?": both });
+  expect(await screen.findByRole("button", { name: "Aphid" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Yellow rust" }));
+  await userEvent.selectOptions(screen.getByLabelText("District"), "Attock");
+  expect(screen.getByRole("button", { name: "Yellow rust" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a day button names its day and level, and brings another map", async () => {
+  openPage(<Forecast />, ANSWERS);
+  expect(await dayButton(/28 34 Watch$/)).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(await dayButton(/29 66 Warning$/));
+  expect(await screen.findByText(/Tuesday, 29 Dec: no district reaches Warning, 1 of 2 are at Watch/)).toBeVisible();
+  expect(await dayButton(/ 29 66 /)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the map carries the name and level of its district, also for the arrow keys", async () => {
+  openPage(<Forecast />, ANSWERS);
+  const drawing = await mapOf();
+  const caption = () => document.querySelector(".map-caption")!;
+  await waitFor(() => expect(caption()).toHaveTextContent("LahoreWarning"));
+  fireEvent.keyDown(drawing, { key: "ArrowLeft" });
+  expect(caption()).toHaveTextContent("AttockLow");
+  expect(screen.getByLabelText("District")).toHaveValue("lahore");
+  fireEvent.keyDown(drawing, { key: "Enter" });
+  expect(screen.getByLabelText("District")).toHaveValue("attock");
 });
 
 test("a day that cannot load says so and does not keep the old values", async () => {
   openPage(<Forecast />, { ...ANSWERS, "/v1/outlook/map?pest=yellow_rust&day=2026-12-29": down });
-  fireEvent.change(await screen.findByRole("slider"), { target: { value: "1" } });
+  await userEvent.click(await dayButton(/ 29 66 /));
   expect(await screen.findByRole("alert")).toHaveTextContent("not available right now");
   expect(screen.queryByRole("img", { name: /Map of districts/ })).toBeNull();
 });
@@ -123,7 +165,7 @@ test("a district is chosen by the list or on the map", async () => {
   const drawing = await mapOf();
   const picker = screen.getByLabelText("District");
   await userEvent.selectOptions(picker, "Hunza");
-  expect(screen.getAllByText("Basic: no pest risk for this district yet")[0]).toBeVisible();
+  expect(screen.getAllByText("Not covered yet: no sowing calendar")[0]).toBeVisible();
   await userEvent.click(drawing.querySelector('[data-id="attock"]')!);
   expect(picker).toHaveValue("attock");
   expect(localStorage.getItem("kc-district")).toBe("attock");
@@ -132,7 +174,7 @@ test("a district is chosen by the list or on the map", async () => {
   );
 });
 
-test("the week is explained from its values, and a day of the chart moves the slider", async () => {
+test("the week is explained from its values, and a day of the chart is chosen everywhere", async () => {
   openPage(<Forecast />, ANSWERS);
   await mapOf();
   expect(await screen.findByText("Highest on Tuesday, 29 Dec: 66 of 100 (Warning).")).toBeVisible();
@@ -140,21 +182,26 @@ test("the week is explained from its values, and a day of the chart moves the sl
   const chart = screen.getByRole("img", { name: /Yellow rust: risk for the coming days/ });
   fireEvent.keyDown(chart, { key: "ArrowRight" });
   fireEvent.keyDown(chart, { key: "Enter" });
-  expect(await screen.findByRole("slider", { name: /Tuesday/ })).toHaveValue("1");
+  expect(await dayButton(/ 29 66 /)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a quiet week with a gap is not called low", async () => {
-  openPage(<Forecast />, { ...ANSWERS, "/v1/outlook?": { ...outlook([5, null, 9]), sowing: null } });
+  openPage(<Forecast />, { ...ANSWERS, "/v1/outlook?": { ...outlook([5, null, 9]), crop: "wheat", sowing: null } });
   expect((await screen.findAllByText(/the whole week is not known.*Days without a value: 1\./))[0]).toBeVisible();
   expect(screen.queryByText(/Low on every day/)).toBeNull();
+  expect(screen.getByRole("heading", { name: /low on the days we know, but some days are missing/ })).toBeVisible();
 });
 
 test("a Basic district and a crop without rules give the reason", async () => {
-  openPage(<Forecast />, { ...ANSWERS, "/v1/outlook?": { ...outlook([], { reason: "no_calendar" as never }), sowing: null } });
-  expect(await screen.findByText(/This is a Basic district/)).toBeVisible();
-  await userEvent.selectOptions(screen.getByLabelText("Crop"), "Cotton");
-  expect(screen.getByText(/pest risk for this crop is not known/)).toBeVisible();
-  expect(screen.queryByRole("slider")).toBeNull();
+  openPage(<Forecast />, { ...ANSWERS, "/v1/outlook?": { ...outlook([], { reason: "no_calendar" as never }), crop: "wheat", sowing: null } });
+  expect((await screen.findAllByText(/no sowing calendar covers it yet/))[0]).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Wheat in Lahore: the risk is not known." })).toBeVisible();
+  await screen.findByRole("option", { name: "Cotton (no risk map yet)" });
+  await userEvent.selectOptions(screen.getByLabelText("Crop"), "cotton");
+  expect(screen.getByRole("heading", { name: "Cotton: no risk map yet" })).toBeVisible();
+  expect(screen.getByText(/That does not mean there is no danger. For now the risk map covers wheat/)).toBeVisible();
+  expect(screen.queryByRole("group", { name: "Choose a day" })).toBeNull();
+  expect(screen.queryByText(/Plant experts have not checked/)).toBeNull();
   expect(screen.getByRole("link", { name: "Pink bollworm on cotton" })).toHaveAttribute("href", "/cotton");
 });
 
@@ -236,11 +283,11 @@ test("before the first run nothing is shown as low", async () => {
   expect(screen.getByText(/No district has a value/)).toBeVisible();
   expect(await screen.findByText("No weather is stored for this district yet.")).toBeVisible();
   expect(await screen.findByText(/not enough weather data/)).toBeVisible();
-  expect(screen.queryByRole("slider")).toBeNull();
+  expect(screen.queryByRole("group", { name: "Choose a day" })).toBeNull();
 });
 
 test("loading and errors are told, and an error can be tried again", async () => {
-  openPage(<Forecast />, { "/v1/outlook/nights": never });
+  openPage(<Forecast />, { "/v1/outlook/weather": never });
   expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(1);
   expect(screen.getAllByRole("status", { name: "Loading" }).length).toBeGreaterThan(0);
   expect(screen.getAllByRole("button", { name: "Try again" }).length).toBeGreaterThan(1);
@@ -251,5 +298,13 @@ test("the page speaks Urdu", async () => {
   openPage(<Forecast />, ANSWERS);
   expect(await screen.findByRole("heading", { level: 1, name: "ضلعوں میں زرد کنگی کا خطرہ" })).toBeVisible();
   expect(await screen.findByText(/سب سے زیادہ: لاہور، 100 میں سے 66 \(خبردار\)/)).toBeVisible();
+  expect(screen.getByRole("heading", { name: /^لاہور میں گندم: .* فصل غور سے دیکھیں۔$/ })).toBeVisible();
   expect(await screen.findByRole("option", { name: "ہنزہ" })).toBeInTheDocument();
+});
+
+test("the newest satellite image of the chosen district is part of the page", async () => {
+  openPage(<Forecast />, ANSWERS);
+  expect(await screen.findByRole("heading", { name: "Live from the satellite: Lahore" })).toBeVisible();
+  expect(await screen.findByText(/101 of 122 farming districts/)).toBeVisible();
+  expect(screen.getByText("The first image of Lahore has not been read yet.")).toBeVisible();
 });

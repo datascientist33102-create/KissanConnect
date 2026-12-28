@@ -2,7 +2,6 @@
   "title": "Pest and disease alerts",
   "intro": "Where the weather and reports suggest looking at your crop more closely.",
   "mine": "Your alerts",
-  "signedOut": "Save your field to get alerts for it.",
   "signIn": "Sign in",
   "emptyTitle": "No alerts for your fields",
   "emptyBody": "Fields are checked every morning. Alerts appear here when something needs a look.",
@@ -71,6 +70,7 @@
     "photoHint": "Take it close to the leaf. The position stored in the photo is removed.",
     "choosePhoto": "Choose a photo",
     "noPhoto": "No photo chosen",
+    "aiFirst": "Not sure what it is? <a>Let the AI look at a photo first</a>.",
     "send": "Send report",
     "sent": "Report sent. You can see its status below.",
     "yours": "Your reports",
@@ -106,7 +106,6 @@
     "start": "Turn on notifications",
     "stop": "Turn off"
   },
-  "toMap": "See risk by district",
   "now": {
     "low": "{{name}}: nothing special this week",
     "watch": "{{name}}: look at the crop on your next visit",

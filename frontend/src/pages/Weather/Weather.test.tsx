@@ -90,7 +90,48 @@ test("the position is rounded before it is sent", async () => {
   const fetcher = openPage(<Weather />, { "/v1/weather": forecast, "/v1/districts": DISTRICTS });
   await userEvent.click(screen.getByRole("button", { name: "Use my location" }));
   await waitFor(() => expect(fetcher.mock.calls.map(([url]) => url)).toContain("/api/v1/weather?lat=30.7&lon=73.1"));
-  expect(screen.getByLabelText("District")).toHaveDisplayValue("Your location");
+  expect(screen.getByLabelText("District")).toHaveDisplayValue("Your location, near Attock");
+  expect(await screen.findByRole("heading", { name: "The next seven days near Attock" })).toBeVisible();
+});
+
+const refuse = (code: number, state = "granted") =>
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    permissions: { query: async () => ({ state }) },
+    geolocation: { getCurrentPosition: (_: unknown, fail: (error: unknown) => void) => fail({ code }) },
+  });
+
+test("a blocked location says how to allow it, and typed coordinates work instead", async () => {
+  refuse(1, "denied");
+  const fetcher = openPage(<Weather />, { "/v1/weather": forecast, "/v1/districts": DISTRICTS });
+  await userEvent.click(screen.getByRole("button", { name: "Use my location" }));
+  expect(await screen.findByText(/Press the icon left of the web address/)).toBeVisible();
+  await userEvent.type(screen.getByLabelText("Latitude"), "51.5, 0.1{Enter}");
+  expect(screen.getByRole("alert")).toHaveTextContent("not in Pakistan");
+  await userEvent.clear(screen.getByLabelText("Latitude"));
+  await userEvent.type(screen.getByLabelText("Latitude"), "30.6666, 73.1044{Enter}");
+  await waitFor(() => expect(fetcher.mock.calls.map(([url]) => url)).toContain("/api/v1/weather?lat=30.7&lon=73.1"));
+  expect(screen.getByLabelText("District")).toHaveDisplayValue("Coordinates near Attock");
+  expect(screen.queryByText(/Press the icon left/)).toBeNull();
+});
+
+test("while the position is looked for, the page says so, and a district ends the wait", async () => {
+  let answer: (position: unknown) => void = () => undefined;
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    geolocation: { getCurrentPosition: (done: typeof answer) => (answer = done) },
+  });
+  const fetcher = openPage(<Weather />, { "/v1/weather": forecast, "/v1/districts": DISTRICTS });
+  await screen.findByRole("option", { name: "Hunza" });
+  await userEvent.click(screen.getByRole("button", { name: "Use my location" }));
+  expect(screen.getByRole("button", { name: "Finding you" })).toBeDisabled();
+  expect(screen.getByText(/If the browser asks, choose/)).toBeVisible();
+  await userEvent.selectOptions(screen.getByLabelText("District"), "Hunza");
+  expect(screen.queryByText(/If the browser asks, choose/)).toBeNull();
+  answer({ coords: { latitude: 30.7, longitude: 73.1, accuracy: 9 } });
+  await new Promise((done) => setTimeout(done, 20));
+  expect(screen.getByLabelText("District")).toHaveValue("hunza");
+  expect(fetcher.mock.calls.some(([url]) => url.includes("lat="))).toBe(false);
 });
 
 test("in Urdu the provinces and districts have Urdu names", async () => {

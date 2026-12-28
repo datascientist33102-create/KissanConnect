@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { useState, type FormEvent } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Button, ErrorNotice, Field, Notice } from "../../components/ui";
 import { ApiError } from "../../lib/api";
 import { useFormat } from "../../lib/format";
+import { PrivatePhoto } from "../photos/PrivatePhoto";
 import { shrinkPhoto } from "./photo";
 import { useChangeReport, useLanguage, usePestReports, useReportPhoto, type PestReport } from "./usePests";
 import "./Reports.css";
@@ -39,7 +41,7 @@ function PhotoField({ label, photo, onChange }: PhotoProps) {
 function useSendReport() {
   const change = useChangeReport();
   const [preparing, setPreparing] = useState(false);
-  async function send(values: FormData, photo?: File, of?: string) {
+  async function send(values: FormData, photo?: Blob, of?: string) {
     if (photo) {
       setPreparing(true);
       values.set("photo", await shrinkPhoto(photo), "photo.jpg");
@@ -50,8 +52,15 @@ function useSendReport() {
   return { send, change, busy: change.isPending || preparing };
 }
 
+type FormProps = {
+  fields: NamedField[];
+  /** A photo that the farmer already took on another page, with the words written there. */
+  given?: { photo: Blob; words: string; fieldId: string | null };
+  onSent?: () => void;
+};
+
 /** "Report what you see" for one field, or for a field chosen from the farmer's list. */
-export function ReportForm({ fields }: { fields: NamedField[] }) {
+export function ReportForm({ fields, given, onSent }: FormProps) {
   const { t } = useTranslation("alerts");
   const { send, change, busy } = useSendReport();
   const [photo, setPhoto] = useState<File>();
@@ -59,10 +68,11 @@ export function ReportForm({ fields }: { fields: NamedField[] }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    send(new FormData(event.currentTarget), photo).then(
+    send(new FormData(event.currentTarget), photo ?? given?.photo).then(
       () => {
         setSent((count) => count + 1);
         setPhoto(undefined);
+        onSent?.();
       },
       () => undefined, // shown below
     );
@@ -76,7 +86,7 @@ export function ReportForm({ fields }: { fields: NamedField[] }) {
         ) : (
           <Field label={t("report.field")}>
             {(id) => (
-              <select id={id} name="fieldId">
+              <select id={id} name="fieldId" defaultValue={given?.fieldId ?? undefined}>
                 {fields.map((field) => (
                   <option key={field.id} value={field.id}>
                     {field.name}
@@ -96,11 +106,19 @@ export function ReportForm({ fields }: { fields: NamedField[] }) {
               rows={3}
               minLength={5}
               maxLength={1000}
+              defaultValue={given?.words}
               required
             />
           )}
         </Field>
-        <PhotoField label={t("report.photo")} photo={photo} onChange={setPhoto} />
+        {!given && (
+          <>
+            <PhotoField label={t("report.photo")} photo={photo} onChange={setPhoto} />
+            <p>
+              <Trans t={t} i18nKey="report.aiFirst" components={{ a: <Link to={fields.length === 1 ? `/photo?field=${fields[0].id}` : "/photo"} /> }} />
+            </p>
+          </>
+        )}
         {change.isError && <ErrorNotice error={change.error} />}
         <div>
           <Button type="submit" busy={busy}>
@@ -138,25 +156,8 @@ function BetterPhoto({ busy, onSend }: { busy: boolean; onSend: (photo: File) =>
 }
 
 function OwnPhoto({ report }: { report: PestReport }) {
-  const { t } = useTranslation(["alerts", "common"]);
-  const { data, isError, refetch } = useReportPhoto(report.id, report.status);
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    if (!data) return undefined;
-    const made = URL.createObjectURL(data);
-    setUrl(made);
-    return () => URL.revokeObjectURL(made);
-  }, [data]);
-  if (isError)
-    return (
-      <Notice kind="error">
-        {t("report.photoFailed")}{" "}
-        <button type="button" className="link-button" onClick={() => void refetch()}>
-          {t("common:retry")}
-        </button>
-      </Notice>
-    );
-  return url ? <img className="report-photo" src={url} alt={t("report.photoAlt")} /> : <p role="status">{t("common:loading")}</p>;
+  const { t } = useTranslation("alerts");
+  return <PrivatePhoto query={useReportPhoto(report.id, report.status)} alt={t("report.photoAlt")} />;
 }
 
 type ItemProps = { report: PestReport; fieldName?: string; deleting: boolean; onDelete: () => void };

@@ -41,6 +41,8 @@ export default defineConfig({
     {
       command:
         "npx vite build --mode e2e && npx vite preview --mode e2e --outDir dist-e2e --host 127.0.0.1 --port 4174",
+      // Shows the other sign-in buttons; e2e/fake-firebase.ts answers them.
+      env: { VITE_SIGN_IN_WITH: "google,x" },
       url: "http://127.0.0.1:4174",
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useSignOut } from "../components/panel/useSignOut";
-import { Button, Card, ErrorNotice, Notice, PageShell, TextField } from "../components/ui";
-import { api, ApiError } from "../lib/api";
+import { Button, Card, PageShell } from "../components/ui";
+import { api } from "../lib/api";
 import { saveFile } from "../lib/saveFile";
-import { authErrorKey } from "../pages/SignIn/authErrors";
+import Identity, { confirmIdentity } from "../pages/Account/Identity";
 import { useAuth } from "./auth";
 
 type Choice = "export" | "delete";
@@ -38,7 +38,7 @@ export default function Paused({ checking, onCheck }: { checking: boolean; onChe
   );
 }
 
-/** Both choices ask for the password first, as on the account page. */
+/** Both choices check first who it is, as on the account page. */
 function OwnData({ onDeleted }: { onDeleted: () => Promise<void> }) {
   const { t } = useTranslation(["account", "common"]);
   const { user } = useAuth();
@@ -61,8 +61,7 @@ function OwnData({ onDeleted }: { onDeleted: () => Promise<void> }) {
     setBusy(true);
     setError(undefined);
     try {
-      const { confirmPassword } = await import("../lib/firebase");
-      const token = await confirmPassword(user, password);
+      const token = await confirmIdentity(user, password);
       if (choice === "delete") {
         await api("/v1/me", { method: "DELETE", token });
         await onDeleted();
@@ -94,19 +93,7 @@ function OwnData({ onDeleted }: { onDeleted: () => Promise<void> }) {
         <form className="form" onSubmit={submit}>
           <h2>{name}</h2>
           <p>{t(choice === "delete" ? "confirmDelete" : "confirmExport")}</p>
-          <TextField
-            label={t("password")}
-            type="password"
-            dir="ltr"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          {error instanceof ApiError && <ErrorNotice error={error} />}
-          {error !== undefined && !(error instanceof ApiError) && (
-            <Notice kind="error">{t(`authErrors.${authErrorKey(error)}`)}</Notice>
-          )}
+          {user && <Identity user={user} password={password} onType={setPassword} error={error} />}
           <div className="actions">
             <Button type="submit" look={choice === "delete" ? "danger" : "primary"} busy={busy}>
               {name}

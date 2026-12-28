@@ -1,11 +1,10 @@
 {
   "title": "{{pest}} risk by district",
   "titleAny": "Pest risk by district",
-  "intro": "Open to everyone. Choose a day to see where the crop needs a closer look. Farmers’ own fields are never shown here.",
+  "intro": "Open to everyone. Choose your district first. Then choose a day to see where the crop needs a closer look.",
   "crop": "Crop",
   "district": "District",
   "choose": "Choose a district",
-  "day": "Day: {{day}}",
   "dayName": "{{weekday}}, {{day}}",
   "score": "{{score}} of 100",
   "mm": "{{value}} mm",
@@ -19,7 +18,7 @@
   "source": "Source:",
   "old": "This data is old. It was last updated {{time}}. Things may have changed since then.",
   "none": {
-    "no_calendar": "Basic: no pest risk for this district yet",
+    "no_calendar": "Not covered yet: no sowing calendar",
     "no_weather": "Unknown: weather data is missing",
     "not_ready": "Unknown: not worked out yet",
     "not_sown": "Unknown: the crop is not sown yet"
@@ -40,12 +39,13 @@
   },
   "map": {
     "label": "Map of districts coloured by the risk of {{pest}}. The district list and the table hold the same information.",
-    "table": "All districts as a table",
+    "table": "All districts as a table, highest risk first",
     "outlines": "District outlines:",
     "notYet": "The first map appears after the next morning check.",
     "nothing": "No district has a value for {{day}}.",
-    "says": "{{day}}: Warning or higher in {{n}} of {{known}} districts with a value. Highest: {{place}}, {{score}} of 100 ({{level}}).",
-    "saysQuiet": "{{day}}: no district with a value reaches Warning ({{known}} have one). Highest: {{place}}, {{score}} of 100 ({{level}})."
+    "says": "All of Pakistan, {{day}}: {{n}} of {{known}} districts are at Warning or higher. Highest: {{place}}, {{score}} of 100 ({{level}}).",
+    "saysWatch": "All of Pakistan, {{day}}: no district reaches Warning, {{n}} of {{known}} are at Watch. Highest: {{place}}, {{score}} of 100.",
+    "saysLow": "All of Pakistan, {{day}}: the risk is low in all {{known}} districts that have a value."
   },
   "week": {
     "title": "{{pest}} in the coming days: {{place}}",
@@ -59,7 +59,7 @@
     "sowing": "Worked out for a crop sown around {{date}}. Crop calendar:",
     "sowingUnchecked": "Worked out for a crop sown around {{date}}. An expert has not checked this calendar yet:",
     "why": {
-      "no_calendar": "This is a Basic district: the risk is not known here, because no sowing calendar covers it. Weather and satellite pictures still work.",
+      "no_calendar": "The risk is not known in this district, because no sowing calendar covers it yet. The weather and satellite pictures work here too.",
       "crop_not_covered": "The pest risk for this crop is not known. Risk estimates cover wheat only for now.",
       "not_ready": "The risk for this district is not worked out yet. It comes after the next morning check."
     }
@@ -83,7 +83,8 @@
     "rainSays": "{{sum}} expected in the coming days, most on {{day}}.",
     "dry": "No rain is expected in the coming days.",
     "gaps": "Some days have no value.",
-    "unknown": "The forecast for the coming days is missing."
+    "unknown": "The forecast for the coming days is missing.",
+    "titleOnly": "The weather: {{place}}"
   },
   "nights": {
     "title": "Where are the nights cool and damp?",
@@ -117,5 +118,54 @@
     "empty": "No official alert for {{place}} is stored here. That does not mean there is no danger. Keep checking your field.",
     "country": "All of Pakistan",
     "line": "{{date}}, {{place}}"
+  },
+  "today": "Today",
+  "chooseDay": "Choose a day",
+  "here": "{{place}}, {{day}}:",
+  "cropWith": "{{crop}}",
+  "cropWithout": "{{crop}} (no risk map yet)",
+  "previewWhy": "Plant experts have not checked these rules yet. Take them as a reason to look, not to treat.",
+  "answer": {
+    "low": "{{crop}} in {{place}}: the risk is low on all coming days.",
+    "partly": "{{crop}} in {{place}}: the risk is low on the days we know, but some days are missing.",
+    "watch": "{{crop}} in {{place}}: look at the crop on your next visit to the field.",
+    "warning": "{{crop}} in {{place}}: check the crop closely {{when}}.",
+    "alert": "{{crop}} in {{place}}: very high risk, check the crop closely {{when}}.",
+    "unknown": "{{crop}} in {{place}}: the risk is not known.",
+    "highest": "Highest in the coming days: {{pest}}, {{when}}, {{score}} of 100 ({{level}})."
+  },
+  "noRules": {
+    "title": "{{crop}}: no risk map yet",
+    "missing": "We have no risk rules for this crop, so we cannot say how high its pest risk is. That does not mean there is no danger. For now the risk map covers wheat.",
+    "works": "What you can use now:",
+    "weather": "The weather for the coming seven days",
+    "report": "Report what you see in your field",
+    "advisor": "Ask the farm advisor"
+  },
+  "short": {
+    "no_calendar": "Not covered yet",
+    "no_weather": "Weather data is missing",
+    "not_ready": "Not worked out yet",
+    "not_sown": "Not sown yet"
+  },
+  "near": {
+    "title": "Pest risk this week: {{place}}",
+    "intro": "Free for everyone, without an account. Worked out every morning from the weather forecast and checked reports.",
+    "highest": "Highest day",
+    "look": "What to look for",
+    "instead": "You can also choose your district from the list.",
+    "found": "{{place}} has the district centre nearest to you. If you live in another district, choose it from the list. Your position was not sent anywhere.",
+    "toMap": "See the map and every day",
+    "where": "Where is the risk highest today?",
+    "raised": "{{day}}: {{n}} of {{known}} districts are above Low. The highest:"
+  },
+  "offer": {
+    "title": "Get alerts for your own field",
+    "field": "Your own field is checked every morning, with its sowing date and satellite pictures.",
+    "phone": "A notification on your phone when your field needs a look.",
+    "photo": "Send a photo of what you see. An expert checks every report.",
+    "account": "Create a free account",
+    "addField": "Add my field",
+    "have": "Already have an account?"
   }
 }

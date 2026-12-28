@@ -8,9 +8,10 @@ import Header from "./Header";
 import PageList from "./PageList";
 import "./layout.css";
 
-/** The advisor has its own box, and experts and administrators do not get one. */
+/** The advisor has its own box, experts and administrators do not get one, and it would cover
+    the form on the sign-in page. */
 export const hasAskBox = (pathname: string) =>
-  !/^\/(advisor|panel|panel\/(expert|admin|farmer\/advisor)(\/.*)?)$/.test(pathname);
+  !/^\/(advisor|sign-in|panel|panel\/(expert|admin|farmer\/advisor)(\/.*)?)$/.test(pathname);
 
 export default function Layout() {
   const { t } = useTranslation();

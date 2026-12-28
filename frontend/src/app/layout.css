@@ -11,7 +11,7 @@
 .language-switch button { min-width: 44px; min-height: 44px; padding: 0 0.8125rem; border: 0; background: none; color: var(--leaf); font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
 .language-switch button[aria-pressed="true"] { background: var(--leaf); color: #fff; }
 .language-switch button:focus-visible { outline-offset: -4px; }
-/* A font of the device: ours is 230 KB, too much for one word on an English page. */
+/* A font of the device: ours is too much for one word on an English page. */
 html[lang="en"] .language-switch [lang="ur"] { font-family: "Urdu Typesetting", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; }
 .pages-button { flex: none; padding-inline: 1rem; white-space: nowrap; }
 

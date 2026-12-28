@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_AUTH_DOMAIN?: string;
   readonly VITE_FIREBASE_PROJECT_ID?: string;
   readonly VITE_FIREBASE_APP_ID?: string;
+  readonly VITE_SIGN_IN_WITH?: string;
   readonly VITE_SUPPORT_EMAIL?: string;
   readonly VITE_TURNSTILE_SITE_KEY?: string;
 }

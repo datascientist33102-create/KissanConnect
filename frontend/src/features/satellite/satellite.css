@@ -1,0 +1,13 @@
+.live-watch { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 1.25rem clamp(1.5rem, 4.5vw, 4rem); margin-block: 1.25rem; }
+.live-picture { margin: 0; }
+.live-picture img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.live-picture figcaption { margin-block-start: 0.5rem; color: var(--soft); font-size: var(--text-s); }
+.live-facts { display: grid; gap: 0.875rem; }
+.live-says { font-size: var(--text-l); font-weight: 600; }
+.live-facts dl { display: grid; margin: 0; }
+.live-facts dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding-block: 0.625rem; border-block-end: 1px solid var(--line); }
+.live-facts dd { margin: 0; font-weight: 600; }
+.live-limit { color: var(--soft); }
+@media (max-width: 860px) {
+  .live-watch { grid-template-columns: minmax(0, 1fr); }
+}

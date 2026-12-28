@@ -110,6 +110,7 @@ test.each([
   ["/panel/admin/people", false],
   ["/panel", false],
   ["/advisor", false],
+  ["/sign-in", false],
 ])("%s has an ask box: %s", (path, expected) => expect(hasAskBox(path)).toBe(expected));
 
 test("a signed-out visitor is sent to sign in", async () => {

@@ -36,16 +36,20 @@ export async function stopPush(call: Call) {
   await subscription.unsubscribe();
 }
 
+/** The key for notifications, or null while the server cannot send any. */
+export const usePushKey = () =>
+  useQuery({
+    queryKey: ["push-key"],
+    staleTime: Infinity,
+    queryFn: async () => (await api<{ publicKey: string | null }>("/v1/push/key")).publicKey,
+  });
+
 export function usePush() {
   const { i18n } = useTranslation();
   const language = i18n.language === "ur" ? "ur" : "en";
   const call = useSignedApi();
   const client = useQueryClient();
-  const key = useQuery({
-    queryKey: ["push-key"],
-    staleTime: Infinity,
-    queryFn: async () => (await api<{ publicKey: string | null }>("/v1/push/key")).publicKey,
-  });
+  const key = usePushKey();
   const state = useQuery({
     queryKey: ["push-state", language, key.data],
     enabled: key.isSuccess,

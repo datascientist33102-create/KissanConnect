@@ -1,6 +1,7 @@
 .preview-mark { display: inline-block; padding: 0.0625rem 0.625rem; border-radius: 7px; background: var(--sun-pale); color: var(--sun-text); font-weight: 600; }
 .district-map { position: relative; direction: ltr; }
 .district-map svg { display: block; width: 100%; height: auto; }
+.district-map svg:focus:not(:focus-visible) { outline: none; }
 .district-map.is-waiting { opacity: 0.5; }
 .district-map path { stroke: var(--edge); stroke-width: 0.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .district-map [data-id] { cursor: pointer; transition: fill 0.5s; }
@@ -9,12 +10,31 @@
 .district-map .map-warning { fill: var(--level-warning); }
 .district-map .map-alert { fill: var(--level-alert); }
 .district-map .map-selected { fill: none; stroke: var(--ink); stroke-width: 3; pointer-events: none; }
-.map-tip { position: absolute; z-index: 1; max-width: 16rem; padding: 0.1875rem 0.75rem; border-radius: 8px; background: var(--ink); color: #fff; font-size: var(--text-s); font-weight: 600; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); }
-.map-key { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.district-map .map-focused { fill: none; stroke: var(--sun); stroke-width: 4; pointer-events: none; }
+.map-caption { position: absolute; inset-block-start: 0; left: 0; display: grid; justify-items: start; max-width: 46%; pointer-events: none; }
+.map-caption strong { font-size: var(--text-l); font-weight: 600; }
+.map-caption .level { white-space: normal; }
+.map-tip { position: absolute; z-index: 1; width: max-content; max-width: 16rem; padding: 0.1875rem 0.75rem; border-radius: 8px; background: var(--ink); color: #fff; font-size: var(--text-s); font-weight: 600; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); }
+.map-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 0.375rem 1rem; margin: 0; padding: 0; list-style: none; }
 .map-key .level { font-weight: 500; white-space: normal; }
 .map-key .level::before, .level-none::before { flex: none; }
 /* Stripes: a district without a value must not look like one with a low risk. */
 .level-none::before { background: repeating-linear-gradient(45deg, #fff 0 2px, #6b7a63 2px 3.5px); }
+.with-score { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; }
 .map-stripes rect { fill: #fff; }
 .map-stripes line { stroke: #6b7a63; stroke-width: 2; }
-@media (forced-colors: active) { .district-map svg, .map-key .level::before, .level-none::before { forced-color-adjust: none; } }
+.answer { padding: 1rem 1.25rem; }
+.answer h2 { font-size: var(--h3); }
+.answer p { margin-block-start: 0.375rem; }
+/* Seven days fit on a phone; on a very narrow one they wrap. */
+.day-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 2px; }
+.day-strip button { display: grid; justify-items: center; min-height: 44px; padding: 0.375rem 0; border: 0; border-radius: var(--radius-s); background: none; font-size: var(--text-s); }
+.day-strip button:hover { background: var(--mist); }
+.day-strip button[aria-pressed="true"] { background: var(--sun-pale); box-shadow: inset 0 0 0 2px var(--sun); }
+.day-strip strong { font-size: var(--text-l); font-weight: 600; }
+.day-bar { width: 24px; height: 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 20%); }
+.day-low { background: var(--level-low); }
+.day-watch { background: var(--level-watch); }
+.day-warning { background: var(--level-warning); }
+.day-alert { background: var(--level-alert); }
+@media (forced-colors: active) { .day-bar { forced-color-adjust: none; } .district-map svg, .map-key .level::before, .level-none::before { forced-color-adjust: none; } }

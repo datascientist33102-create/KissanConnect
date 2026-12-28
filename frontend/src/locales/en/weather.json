@@ -6,8 +6,6 @@
   "locating": "Finding you",
   "myLocation": "Your location",
   "locationHint": "Your position is rounded to about 11 km before it is sent.",
-  "locationFailed": "Your location is not available. Choose a district instead.",
-  "outside": "We only cover Pakistan for now. Choose a district instead.",
   "stale": "The weather service is not answering. This is the last forecast we received.",
   "today": "Today",
   "rainChance": "Rain chance",
@@ -38,5 +36,23 @@
     "unknown": "Not reported"
   },
   "choose": "Choose a district",
-  "empty": "No forecast has arrived for this place yet."
+  "empty": "No forecast has arrived for this place yet.",
+  "myLocationNear": "Your location, near {{place}}",
+  "heading": "The next seven days: {{place}}",
+  "headingNear": "The next seven days near {{place}}",
+  "typed": "Type coordinates",
+  "typedShow": "Show the weather",
+  "typedPlace": "Coordinates near {{place}}",
+  "typedAny": "The coordinates you typed",
+  "instead": "You can also choose your district, or type coordinates below.",
+  "location": {
+    "trying": "Finding your position. If the browser asks, choose “Allow”. This can take up to 40 seconds.",
+    "blocked": "Location is blocked for this site. Press the icon left of the web address, set Location to “Allow”, and press the button again. On an iPhone: Settings, Privacy, Location Services, then your browser.",
+    "unanswered": "The browser asked for permission and got no answer. Press the button again and choose “Allow”.",
+    "device": "This computer or phone does not give your location to the browser. Turn on location in its settings, also for your browser. Then press the button again.",
+    "unavailable": "Your device could not find its position. Turn on Wi-Fi and location, then press the button again.",
+    "timeout": "Finding your position took too long. Go near a window or outside, then press the button again.",
+    "unsupported": "This browser cannot give a position here.",
+    "outside": "The position we got is not in Pakistan. A VPN can cause this. We only cover Pakistan for now."
+  }
 }

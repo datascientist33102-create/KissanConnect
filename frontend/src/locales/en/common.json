@@ -48,7 +48,8 @@
     "forecast": "Risk forecast",
     "accuracy": "Accuracy of the forecast",
     "cotton": "Pink bollworm on cotton",
-    "survey": "Survey my field"
+    "survey": "Survey my field",
+    "photo": "Check a photo"
   },
   "notFound": {
     "title": "There is nothing planted here",

@@ -2,7 +2,7 @@
 .chart figcaption { display: grid; gap: 0.25rem; margin-block-end: 0.5rem; }
 .chart figcaption p { color: var(--soft); }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; direction: ltr; touch-action: pan-y; }
-.chart text { unicode-bidi: plaintext; fill: var(--soft); font: 500 14px "Anek Latin Variable", "Noto Nastaliq Urdu Variable", sans-serif; }
+.chart text { unicode-bidi: plaintext; fill: var(--soft); font: 500 14px "Anek Latin Variable", "Vazirmatn Variable", sans-serif; }
 .chart .chart-strong { fill: var(--ink); font-weight: 600; }
 .chart-grid { stroke: var(--line); }
 .chart-now { stroke: var(--soft); }

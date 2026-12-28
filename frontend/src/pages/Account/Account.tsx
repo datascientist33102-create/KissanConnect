@@ -4,30 +4,22 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import { useMe, useUpdateMe, type Me } from "../../app/useMe";
-import {
-  Button,
-  Card,
-  ErrorNotice,
-  Field,
-  Notice,
-  PageShell,
-  Skeleton,
-  TextField,
-} from "../../components/ui";
-import { api, ApiError } from "../../lib/api";
-import DistrictOptions from "../../components/DistrictOptions";
+import { Button, Card, ErrorNotice, Field, Notice, PageShell, Skeleton } from "../../components/ui";
+import { api } from "../../lib/api";
 import { PANEL_OF } from "../../components/panel/roles";
 import { useSignOut } from "../../components/panel/useSignOut";
-import { useDistricts } from "../../lib/district";
 import { isLanguage, setLanguage } from "../../lib/i18n";
 import { saveFile } from "../../lib/saveFile";
-import { authErrorKey } from "../SignIn/authErrors";
+import { serviceName, serviceOf } from "../../lib/services";
+import DetailFields, { changesOf, readValues, SaveError, valuesOf } from "./DetailFields";
+import Identity, { confirmIdentity } from "./Identity";
 import "./Account.css";
 
 function EmailCheck({ user }: { user: User }) {
   const { t } = useTranslation("account");
   const [state, setState] = useState<"idle" | "sent" | "failed">("idle");
-  if (user.emailVerified) return null;
+  // Some services, such as X, may give no address at all.
+  if (user.emailVerified || !user.email) return null;
   if (state === "sent") return <Notice kind="success">{t("verifySent")}</Notice>;
   return (
     <Notice kind="warning">
@@ -49,54 +41,22 @@ function EmailCheck({ user }: { user: User }) {
 
 function ProfileForm({ me }: { me: Me }) {
   const { t, i18n } = useTranslation("account");
-  const { list } = useDistricts();
   const update = useUpdateMe();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
-    const language = isLanguage(values.language) ? values.language : "en";
+    const chosen = new FormData(event.currentTarget).get("language");
+    const language = isLanguage(chosen) ? chosen : "en";
     update.mutate(
-      { ...values, language, landAcres: values.landAcres === "" ? null : Number(values.landAcres) },
+      { ...changesOf(readValues(event.currentTarget)), language },
       { onSuccess: () => void setLanguage(language) },
     );
   }
 
   return (
     <form className="form" onSubmit={submit}>
+      <DetailFields start={valuesOf(me)} error={update.error} />
       <div className="form-grid">
-        <TextField label={t("fullName")} name="fullName" autoComplete="name" maxLength={100} defaultValue={me.profile.fullName ?? ""} />
-        <TextField
-          label={t("phone")}
-          hint={t("phoneHint")}
-          name="phone"
-          type="tel"
-          dir="ltr"
-          autoComplete="tel"
-          pattern="\+?[0-9 \-]{7,30}"
-          defaultValue={me.phone ?? ""}
-        />
-        <Field label={t("district")}>
-          {(id) => (
-            // The key redraws the select once the district list has loaded.
-            <select key={list.length} id={id} name="district" defaultValue={me.profile.district ?? ""}>
-              <option value="">{t("districtNone")}</option>
-              <DistrictOptions />
-            </select>
-          )}
-        </Field>
-        <TextField label={t("village")} name="village" maxLength={100} defaultValue={me.profile.village ?? ""} />
-        <TextField label={t("primaryCrop")} name="primaryCrop" maxLength={80} defaultValue={me.profile.primaryCrop ?? ""} />
-        <TextField
-          label={t("landAcres")}
-          name="landAcres"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          max={100000}
-          step="0.01"
-          defaultValue={me.profile.landAcres ?? ""}
-        />
         <Field label={t("language")}>
           {(id) => (
             <select id={id} name="language" key={i18n.language} defaultValue={i18n.language}>
@@ -110,7 +70,7 @@ function ProfileForm({ me }: { me: Me }) {
           )}
         </Field>
       </div>
-      {update.isError && <ErrorNotice error={update.error} />}
+      <SaveError error={update.error} />
       {update.isSuccess && <Notice kind="success">{t("saved")}</Notice>}
       <div>
         <Button type="submit" busy={update.isPending}>
@@ -141,8 +101,7 @@ function DataControls({ user, onDeleted }: { user: User; onDeleted: () => Promis
     setBusy(true);
     setError(null);
     try {
-      const { confirmPassword } = await import("../../lib/firebase");
-      const token = await confirmPassword(user, password);
+      const token = await confirmIdentity(user, password);
       if (action === "export") {
         const data = await api<object>("/v1/me/export", { method: "POST", token });
         saveFile("kissanconnect-data.json", JSON.stringify(data, null, 2), "application/json");
@@ -177,19 +136,7 @@ function DataControls({ user, onDeleted }: { user: User; onDeleted: () => Promis
         <form className="form" onSubmit={confirm}>
           <h2 id="confirm-title">{t(action === "delete" ? "delete" : "export")}</h2>
           <p>{t(action === "delete" ? "confirmDelete" : "confirmExport")}</p>
-          <TextField
-            label={t("password")}
-            type="password"
-            dir="ltr"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          {error instanceof ApiError && <ErrorNotice error={error} />}
-          {error !== null && !(error instanceof ApiError) && (
-            <Notice kind="error">{t(`authErrors.${authErrorKey(error)}`)}</Notice>
-          )}
+          <Identity user={user} password={password} onType={setPassword} error={error} />
           <div className="actions">
             <Button type="submit" look={action === "delete" ? "danger" : "primary"} busy={busy}>
               {t(action === "delete" ? "delete" : "export")}
@@ -211,9 +158,11 @@ export default function Account() {
   const me = useMe();
   const signOut = useSignOut();
   if (!user) return null;
+  const service = serviceOf(user);
+  const name = user.email ?? user.displayName ?? (service ? serviceName(service) : "");
 
   return (
-    <PageShell title={t("title")} intro={t("signedInAs", { email: user.email })}>
+    <PageShell title={t("title")} intro={t("signedInAs", { email: name })}>
       <div className="account">
         <section className="form" aria-labelledby="profile-title">
           <EmailCheck user={user} />

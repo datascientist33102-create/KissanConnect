@@ -44,6 +44,9 @@ export default function Advisor() {
         <Conversation chat={chat} fieldId={fieldId} />
         <div className="advisor-side">
           <PhotoFigure name="green" alt="" ratio={2} />
+          <p>
+            <Trans t={t} i18nKey="photo" components={{ a: <Link to={fieldId ? `/photo?field=${fieldId}` : "/photo"} /> }} />
+          </p>
           {user && <ChatList user={user} chat={chat} />}
           {status === "ready" && !user && (
             <p className="source">

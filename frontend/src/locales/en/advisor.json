@@ -1,6 +1,7 @@
 {
   "title": "Farm advisor",
   "intro": "Ask about your crop in Urdu or English. Say which crop, where, and what you can see.",
+  "photo": "Do you have a photo of the plant? <a>Let the AI look at it</a>.",
   "guestNote": "You can ask without an account. <a>Sign in</a> to keep your chats.",
   "emptyTitle": "What did you notice in the field?",
   "emptyBody": "Do not share passwords or bank details.",

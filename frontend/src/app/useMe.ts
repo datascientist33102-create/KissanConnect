@@ -9,6 +9,8 @@ export type Profile = {
   village: string | null;
   primaryCrop: string | null;
   landAcres: number | null;
+  /** Only the owner ever gets it. */
+  farmLocation: { lat: number; lon: number } | null;
 };
 export type Me = {
   id: string;

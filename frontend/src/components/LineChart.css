@@ -3,7 +3,7 @@
 .line-chart.can-pick svg { cursor: pointer; }
 /* The drawing runs from left to right; the words in it follow their own language. */
 .line-chart text, .line-chart-value { unicode-bidi: plaintext; }
-.line-chart text { fill: var(--soft); font: 500 15px "Anek Latin Variable", "Noto Nastaliq Urdu Variable", sans-serif; }
+.line-chart text { fill: var(--soft); font: 500 15px "Anek Latin Variable", "Vazirmatn Variable", sans-serif; }
 .line-chart-grid { stroke: var(--line); }
 .line-chart-line { fill: none; stroke: var(--leaf); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
 .line-chart circle { fill: var(--paper); stroke: var(--leaf); stroke-width: 3; }

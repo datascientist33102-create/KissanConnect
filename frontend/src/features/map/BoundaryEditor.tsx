@@ -1,8 +1,10 @@
 import { Crosshair, Footprints, RotateCcw, Undo2, X } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import LocationHelp from "../../components/LocationHelp";
 import { Button, Notice, TextField } from "../../components/ui";
 import { useFormat } from "../../lib/format";
+import { useLocate } from "../../lib/location";
 import { acresOf, readCorner, type Corner } from "./geometry";
 import type { MapHandle } from "./FieldMap";
 import LazyFieldMap from "./LazyFieldMap";
@@ -98,7 +100,7 @@ export default function BoundaryEditor({ corners, onChange, start }: Props) {
   const format = useFormat();
   const map = useRef<MapHandle>(null);
   const [way, setWay] = useState<"draw" | "type">("draw");
-  const [locating, setLocating] = useState(false);
+  const location = useLocate();
   const [message, setMessage] = useState<Message | null>(null);
 
   function choose(next: typeof way) {
@@ -106,33 +108,19 @@ export default function BoundaryEditor({ corners, onChange, start }: Props) {
     setWay(next);
   }
 
-  function addWhereIStand() {
+  async function addWhereIStand() {
     setMessage(null);
-    const unavailable = () => {
-      setLocating(false);
-      setMessage({ text: t("map.noLocation"), kind: "warning" });
-    };
-    if (!navigator.geolocation) {
-      unavailable();
+    const position = await location.find({ precise: true });
+    if (!position) return;
+    const corner: Corner = [position.lon, position.lat];
+    const value = Math.round(position.accuracyM);
+    map.current?.flyTo(corner);
+    if (position.accuracyM > WORST_ACCURACY_M) {
+      setMessage({ text: t("map.poor", { value }), kind: "warning" });
       return;
     }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        const corner: Corner = [coords.longitude, coords.latitude];
-        const value = Math.round(coords.accuracy);
-        map.current?.flyTo(corner);
-        if (coords.accuracy > WORST_ACCURACY_M) {
-          setMessage({ text: t("map.poor", { value }), kind: "warning" });
-          return;
-        }
-        onChange((now) => [...now, corner]);
-        setMessage({ text: t("map.accuracy", { value }), kind: "info" });
-      },
-      unavailable,
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
-    );
+    onChange((now) => [...now, corner]);
+    setMessage({ text: t("map.accuracy", { value }), kind: "info" });
   }
 
   return (
@@ -166,8 +154,8 @@ export default function BoundaryEditor({ corners, onChange, start }: Props) {
             <Crosshair size={18} aria-hidden="true" /> {t("map.center")}
           </Button>
         )}
-        <Button look="soft" busy={locating} onClick={addWhereIStand}>
-          <Footprints size={18} aria-hidden="true" /> {t(locating ? "map.locating" : "map.walk")}
+        <Button look="soft" busy={location.busy} onClick={() => void addWhereIStand()}>
+          <Footprints size={18} aria-hidden="true" /> {t(location.busy ? "map.locating" : "map.walk")}
         </Button>
         <Button look="soft" disabled={!corners.length} onClick={() => onChange((now) => now.slice(0, -1))}>
           <Undo2 size={18} aria-hidden="true" /> {t("map.undo")}
@@ -180,6 +168,7 @@ export default function BoundaryEditor({ corners, onChange, start }: Props) {
         {t("map.corners", { count: corners.length })}
         {corners.length > 2 && ` · ${t("map.area", { value: format.number(acresOf(corners), 1) })}`}
       </p>
+      <LocationHelp of={location} instead={t("map.noLocation")} />
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
     </div>
   );
