@@ -17,6 +17,7 @@ from shapely.geometry import MultiPolygon
 from shapely.geometry.base import BaseGeometry
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models import EvidenceAsset, Field, FieldObservation, FieldSeason, SatelliteScene
@@ -65,7 +66,11 @@ def run_alone(session: Session, lock: int, work: Callable[[], dict[str, Any]]) -
         try:
             return work()
         finally:
-            guard.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock})
+            try:
+                guard.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock})
+            except DBAPIError:
+                # The database frees the lock of a lost connection itself. The finished work counts.
+                logger.warning("lock connection was lost")
 
 
 def _run(session: Session, only_new: bool) -> dict[str, Any]:

@@ -4,9 +4,11 @@ Run with: uvicorn app.hosted:app --proxy-headers
 A real server uses `app.main` behind a web server, and the worker of `app.jobs.worker`.
 """
 
+import ctypes
 import json
 import logging
 import os
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -34,6 +36,7 @@ logger = logging.getLogger("app.jobs")
 WEBSITE = Path(os.getenv("WEBSITE_DIR") or PROJECT_ROOT / "frontend" / "dist")
 HEADERS_FILE = "security-headers.json"  # written by scripts/host/build.sh
 CHECK_SECONDS = 60
+M_ARENA_MAX = -8  # from malloc.h
 # A free host sleeps when nobody visits, so work is done by age, not at a fixed hour. The order
 # matters: the outlook reads the weather, risks and surveys read the images, alerts the risks.
 AGES = {
@@ -81,7 +84,26 @@ def run_due_jobs(stop: Event | None = None, only: tuple[str, ...] | None = None)
         if name in asked or name not in last or datetime.now(UTC) - last[name] >= age:
             run_job(name, job)
             done.append(name)
+            _give_memory_back()
     return done
+
+
+def _c_library() -> ctypes.CDLL | None:
+    """The memory functions of Linux, where the host runs."""
+    return ctypes.CDLL(None) if sys.platform == "linux" else None
+
+
+def _use_little_memory() -> None:
+    """Linux keeps separate memory for many threads, which reading images fills quickly."""
+    library = _c_library()
+    if library and hasattr(library, "mallopt"):
+        library.mallopt(M_ARENA_MAX, 2)
+
+
+def _give_memory_back() -> None:
+    library = _c_library()
+    if library and hasattr(library, "malloc_trim"):
+        library.malloc_trim(0)
 
 
 def _keep_working(stop: Event) -> None:
@@ -100,6 +122,7 @@ def _keep_working(stop: Event) -> None:
 
 @asynccontextmanager
 async def _lifespan(_app: Starlette) -> AsyncIterator[None]:
+    _use_little_memory()
     stop = Event()
     Thread(target=_keep_working, args=(stop,), daemon=True).start()
     yield

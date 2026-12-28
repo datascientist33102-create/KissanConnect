@@ -10,11 +10,12 @@ import pytest
 from geoalchemy2.shape import from_shape
 from rasterio.warp import transform_geom
 from shapely.geometry import box, shape
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from test_satellite import LEFT, TOP, make_scene  # noqa: F401
 
 from app.db.models import AreaObservation, SatelliteScene, WatchArea
 from app.jobs import watch as job
+from app.jobs.satellite import run_alone
 from app.satellite.catalog import CatalogUnavailable
 from app.satellite.watch import Pass, condition, same_day
 from app.services import files
@@ -266,3 +267,17 @@ def test_the_orphan_check_keeps_the_picture_of_a_square(db, area, monkeypatch):
     db.query(StoredFile).update({"saved_at": datetime.now(UTC) - timedelta(days=3)})
     db.commit()
     assert files.delete_orphan_copies() == 0
+
+
+def test_finished_work_counts_when_the_connection_of_the_lock_is_lost(db):
+    """A hosted database cuts connections that are silent during a long run."""
+    find = text("SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND objid = :lock")
+
+    def work():
+        holder = db.scalar(find, {"lock": job.WATCH_LOCK})
+        assert db.scalar(text("SELECT pg_terminate_backend(:pid, 5000)"), {"pid": holder})
+        return {"images": 3}
+
+    assert run_alone(db, job.WATCH_LOCK, work) == {"images": 3}
+    # The lock is free again for the next run.
+    assert run_alone(db, job.WATCH_LOCK, lambda: {"images": 1}) == {"images": 1}

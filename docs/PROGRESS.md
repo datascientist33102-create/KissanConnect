@@ -22,7 +22,7 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
 
 | Check | Last result |
 | --- | --- |
-| Server tests | 758 passed on 2026-12-28. The 2 tests against live sources were not run again; before, 1 of them passed |
+| Server tests | 759 passed on 2026-12-28. The 2 tests against live sources were not run again; before, 1 of them passed |
 | Website unit tests | 502 passed; 6 of them after a correction, run again with their own files |
 | Browser tests: both languages, phone and desktop | 150 passed |
 | Types, linters, brand spelling | Pass |
@@ -106,6 +106,13 @@ See [DECISIONS.md](DECISIONS.md).
 NOT VERIFIED from this round: a real registration or Google sign-in with the new form, a photo answered
 by a real model, a real position on a phone, and the speed of the live watch on the free host. With
 two readers it used at most 261 MB of memory on the PC (limit of the host: 512 MB).
+
+**Online check, 2026-12-28, 21:40 (Pakistan):** the new version is online. 20 addresses, English at
+1280 px and Urdu at 375 px, opened without errors. Weather, pest risk and satellite pictures are there.
+The first satellite run saw 52 of 122 districts but was not recorded as finished. One possible cause
+is corrected and tested: a lost database connection made the whole run count as failed. A second
+one, too little memory, is made less likely, but that part works only on Linux and was not tested
+here. Which of them it was is NOT VERIFIED.
 
 ## Blocked: needs Osama
 
