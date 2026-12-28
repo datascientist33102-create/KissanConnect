@@ -310,7 +310,9 @@ What this version leaves out:
 
 - **Sign-in is off** until the Firebase values are set, after the private key was replaced. The
   build needs the four `VITE_FIREBASE_` values, the server the three `FIREBASE_` values, and the
-  address of the site must be an authorised domain in Firebase.
+  address of the site must be an authorised domain in Firebase. After a new key was downloaded,
+  `.venv\Scripts\python.exe scripts\host\signin_settings.py` puts it into `.env` and copies the
+  seven lines for Render (Environment, Add from .env). It shows no value.
 - **No satellite images, reports, price list or phone notifications.** They need the real worker.
 - **Files are lost at every restart**, also farmers' photos. Do not let farmers send photos to it.
 - **It sleeps after 15 minutes without a visitor.** The next visit waits about a minute, and the

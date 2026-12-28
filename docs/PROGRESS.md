@@ -51,7 +51,8 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
 - **iPhone, screen readers, and a notification on a real phone.**
 - **Copernicus as a second image source**, real Turnstile keys, and paid advisor models: keys needed.
 - **Continuous integration** for this branch: it runs only for a pull request or on `main`.
-- **The free trial version on Render and Neon.** It was rehearsed on the development PC, not on the hosts.
+- **Sign-in on the free trial version.** It is off there until the Firebase key is replaced. The public
+  pages were checked online on 2026-12-28: 17 pages, English at 1280 px and Urdu at 375 px, no errors.
 - **Urdu texts**, among them 127 district names, have not been read by a native speaker with farm
   knowledge.
 
@@ -103,6 +104,6 @@ See [DECISIONS.md](DECISIONS.md).
 
 ## Next
 
-1. The owner's review of the website, then the push to GitHub.
-2. Radar images (2.6).
+1. The owner's review of the website, which is online as a free trial version.
+2. Sign-in online: see "Free trial version online" in [RUNBOOK.md](RUNBOOK.md).
 3. The rest of steps 2 and 3, as experts and partners are found.
