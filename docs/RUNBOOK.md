@@ -294,6 +294,30 @@ Assume it was copied. Replace it first and look for damage second.
 - Run one API process. The request limits live in its memory; several processes would each allow
   the full amount.
 
+## Free trial version online
+
+`render.yaml` describes one free service on [Render](https://render.com) that runs the website and
+the API together (`backend/app/hosted.py`). The database is a free one on [Neon](https://neon.com).
+The build makes the website, prepares the database and calculates the first forecast.
+
+1. Neon: make a project with PostgreSQL 17 in Frankfurt and copy its connection address. It holds a
+   password: paste it only into Render.
+2. Render: New, Blueprint, choose this repository and the branch `rebuild/step-1`, and paste the
+   address as `DATABASE_URL`.
+3. After a new push, start the update by hand in Render: Manual Deploy.
+
+What this version leaves out:
+
+- **Sign-in is off** until the Firebase values are set, after the private key was replaced. The
+  build needs the four `VITE_FIREBASE_` values, the server the three `FIREBASE_` values, and the
+  address of the site must be an authorised domain in Firebase.
+- **No satellite images, reports, price list or phone notifications.** They need the real worker.
+- **Files are lost at every restart**, also farmers' photos. Do not let farmers send photos to it.
+- **It sleeps after 15 minutes without a visitor.** The next visit waits about a minute, and the
+  forecast is made again if it is more than 12 hours old.
+- It asks search engines to stay away. The limits of the free services and of the free weather
+  service are not made for a public launch.
+
 ## Load test
 
 `scripts/load_test.py` imitates many people reading public pages. Start the API with

@@ -131,3 +131,4 @@ Decision 2 ended with M5: chats and quotas are in PostgreSQL now, and Firestore 
 | 77 | Radar has its own two jobs and lock. | A fault of its source must not stop the ordinary images. |
 | 78 | The radar access token is given to the image library as a setting, not in the address, and what that library logs about signatures is replaced. | Addresses end up in error texts, and the image store repeats parts of a refused token. |
 | 79 | Image catalogues are searched with an area rounded outwards to a tenth of a degree. | The place of a field is personal data, and the search does not need it. |
+| 80 | The free trial version runs website, API and light jobs in one process on Render, with a database on Neon and sign-in off. | It costs nothing, and no personal data of farmers goes online before the Firebase key is replaced. |

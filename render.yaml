@@ -1,0 +1,19 @@
+# The free trial version on Render: one service for website and API. See docs/RUNBOOK.md.
+services:
+  - type: web
+    name: kissan-connect
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: rebuild/step-1
+    buildCommand: bash scripts/host/build.sh
+    startCommand: cd backend && uvicorn app.hosted:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false

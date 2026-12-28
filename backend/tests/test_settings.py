@@ -8,6 +8,7 @@ from app.settings import (
     DEVELOPMENT_ONLY_MODELS,
     FREE_ROUTER,
     configured_value,
+    database_address,
     settings,
     validate_settings,
 )
@@ -87,3 +88,22 @@ def test_example_file_is_valid_for_production():
 def test_production_needs_a_database():
     with pytest.raises(ValueError, match="DATABASE_URL"):
         validate_settings(replace(settings, environment="production", database_url=None))
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        "postgresql://u:p-pooler@ep-a-b-1-pooler.c-2.eu-central-1.aws.neon.tech/db?sslmode=require",
+        " postgres://u:p-pooler@ep-a-b-1.c-2.eu-central-1.aws.neon.tech/db?sslmode=require\n",
+    ],
+)
+def test_a_database_address_may_be_pasted_as_the_host_shows_it(given):
+    assert database_address(given) == (
+        "postgresql+psycopg://u:p-pooler@ep-a-b-1.c-2.eu-central-1.aws.neon.tech/db?sslmode=require"
+    )
+
+
+def test_a_local_database_address_stays_as_it_is():
+    local = "postgresql+psycopg://me:secret@127.0.0.1:5432/kissanconnect"
+    assert database_address(local) == local
+    assert database_address(None) is None

@@ -1,4 +1,5 @@
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +14,15 @@ def configured_value(name: str) -> str | None:
     if not value or value.lower().startswith(("your_", "replace_with_")):
         return None
     return value
+
+
+def database_address(value: str | None) -> str | None:
+    """Accept an address as hosts show it, and name the driver this project uses. Neon also offers
+    a shared connection ("-pooler"); it is not meant for the settings and locks used here."""
+    if value is None:
+        return None
+    value = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", value.strip())
+    return re.sub(r"-pooler(?=\.[\w.-]*neon\.tech)", "", value)
 
 
 # Vetted advisor models. Adding one is a reviewed code change, not just an .env edit.
@@ -44,7 +54,7 @@ class Settings:
         ).split(",")
         if origin.strip()
     )
-    database_url: str | None = configured_value("DATABASE_URL")
+    database_url: str | None = database_address(configured_value("DATABASE_URL"))
     openrouter_api_key: str | None = configured_value("OPENROUTER_API_KEY")
     openrouter_models: tuple[str, ...] = tuple(
         model.strip()

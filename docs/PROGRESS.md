@@ -1,7 +1,7 @@
 # Progress
 
 **Status on 2026-12-28:** step 1 of [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md) is built and ready for the
-owner's review. Of steps 2 and 3, everything is built that needs no outside expert or partner. The work is on the branch `rebuild/step-1`; it is not on GitHub yet.
+owner's review. Of steps 2 and 3, everything is built that needs no outside expert or partner. The work is on the branch `rebuild/step-1`.
 
 | Package | Status |
 | --- | --- |
@@ -21,7 +21,7 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
 
 | Check | Last result |
 | --- | --- |
-| Server tests | 652 passed, and 1 of the 2 tests against live sources |
+| Server tests | 663 passed, and 1 of the 2 tests against live sources |
 | Website unit tests | 426 passed |
 | Browser tests: both languages, phone and desktop | 124 passed |
 | Types, linters, brand spelling | Pass |
@@ -50,7 +50,8 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
 - **Voice** with a real microphone, and how well Urdu speech is understood.
 - **iPhone, screen readers, and a notification on a real phone.**
 - **Copernicus as a second image source**, real Turnstile keys, and paid advisor models: keys needed.
-- **Continuous integration** for this branch: it runs after the first push.
+- **Continuous integration** for this branch: it runs only for a pull request or on `main`.
+- **The free trial version on Render and Neon.** It was rehearsed on the development PC, not on the hosts.
 - **Urdu texts**, among them 127 district names, have not been read by a native speaker with farm
   knowledge.
 
