@@ -55,7 +55,7 @@ The About page names the sites that the photos come from. The photographers are 
 
 | Part | Licence |
 | --- | --- |
-| Anek Latin, Vazirmatn (hosted with the site) | SIL Open Font License 1.1 |
+| Anek Latin, Noto Nastaliq Urdu (SIL Open Font License 1.1, hosted with the site). Jameel Noori Nastaleeq: used from the reader's own device when installed, otherwise a trimmed ~250 KB copy sent with the site (only the site's Urdu letters and joins) | OFL 1.1 for Anek Latin and Noto Nastaliq Urdu. Jameel Noori: "Free Of Charge For Urdu Lovers"; hosting at Osama's decision (see DECISIONS 87) |
 | Lucide icons | ISC |
 | MapLibre GL | BSD 3-Clause |
 

@@ -22,8 +22,8 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
 
 | Check | Last result |
 | --- | --- |
-| Server tests | 759 passed on 2026-12-28. The 2 tests against live sources were not run again; before, 1 of them passed |
-| Website unit tests | 502 passed; 6 of them after a correction, run again with their own files |
+| Server tests | 763 passed on 2026-12-29 (4 new: the weather fetch waits and tries again after a rate limit). The 2 tests against live sources were not run; before, 1 of them passed |
+| Website unit tests | 503 passed on 2026-12-29 |
 | Browser tests: both languages, phone and desktop | 150 passed |
 | Types, linters, brand spelling | Pass |
 | Database | The development database was backed up and brought from version 0007 to 0019 |
@@ -101,7 +101,7 @@ See [DECISIONS.md](DECISIONS.md).
 | 8 | All features online: satellite, radar, alerts, mandi rates | All jobs run in the trial version. Farmers' fields wait for sign-in |
 | 9 | Mandi rates must be correct and official | Open: AMIS does not answer, and no other official daily list was found |
 | 10 | Satellite plan and live data | Plan in [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md). Its step 1, the live district watch, is built and reads real images |
-| 11 | The Urdu font | Done: Vazirmatn, larger |
+| 11 | The Urdu font | Done: Jameel Noori Nastaleeq everywhere — from the reader's device when installed, otherwise a trimmed ~250 KB copy sent with the site; Noto Nastaliq Urdu as fallback; larger, with more room between lines |
 
 NOT VERIFIED from this round: a real registration or Google sign-in with the new form, a photo answered
 by a real model, a real position on a phone, and the speed of the live watch on the free host. With
@@ -119,6 +119,14 @@ live site was registered with an 8-character-plus password, saved its farm detai
 page, downloaded its data, deleted itself and could not sign in afterwards. Google and other services
 are not switched on yet. The Firebase key is still the one that was shown on 2026-12-27.
 
+**Full live check, 2026-12-29 (Pakistan):** all 40 page addresses load with no errors and no sideways
+scroll, English on desktop and Urdu on a phone. A throwaway account registered, saved a field, opened
+its health/radar/risk/outlook, asked for a survey, saw every farmer panel tab, and deleted itself.
+The district watch now **finishes** online (`checkedAt` set, 118 districts seen): the lost-connection
+fix works. Two things are blocked on Osama: the **advisor and photo check return OpenRouter HTTP 402**
+(no credit), and the mandi list is still empty (AMIS does not answer). The weather job was being
+rate-limited by Open-Meteo (429); the fetch now waits and tries again, and spaces its batches.
+
 ## Blocked: needs Osama
 
 1. **Replace the Firebase private key.** It was shown in an assistant session on 2026-12-27. It must
@@ -131,9 +139,11 @@ are not switched on yet. The Firebase key is still the one that was shown on 202
 6. **Permission** to reuse the reports of Punjab's Pest Warning wing, and prices from AMIS.
 7. **A partner** who can visit fields.
 8. **Production:** hosting, a model for the advisor, a weather plan if the site becomes commercial.
-9. **Keys:** Turnstile, notifications (VAPID), Copernicus.
-10. **Legal review** of the privacy and terms pages, and a licence for the code.
-11. **Phone tests** on Android and iPhone, the first test district, and Node 24 on this PC.
+9. **OpenRouter credit.** The advisor and the photo check return HTTP 402 (no credit) until the
+   account on Render has a balance. Everything else about them works.
+10. **Keys:** Turnstile, notifications (VAPID), Copernicus.
+11. **Legal review** of the privacy and terms pages, and a licence for the code.
+12. **Phone tests** on Android and iPhone, the first test district, and Node 24 on this PC.
 
 ## Next
 

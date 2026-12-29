@@ -1,5 +1,6 @@
 import "@fontsource-variable/anek-latin";
-import "@fontsource-variable/vazirmatn";
+import "@fontsource/noto-nastaliq-urdu/400.css";
+import "@fontsource/noto-nastaliq-urdu/700.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";

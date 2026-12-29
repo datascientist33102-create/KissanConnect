@@ -63,7 +63,7 @@ The design uses real photographs, plain readable backgrounds and calm movement. 
 | Accent | Sunrise amber #f3ae3d for the one thing to notice |
 | Text | Dark green-black #1c2618; quieter text #4c5a45 |
 | Risk levels | Low #dbe4d3, Watch #f6cf6b, Warning #e98632, Alert #b8321a, always with the word beside the colour |
-| Letters | Anek Latin for English, Vazirmatn for Urdu (changed by the owner on 28 December 2026) |
+| Letters | Anek Latin for English, Jameel Noori Nastaleeq for Urdu where the reader has it installed, otherwise Noto Nastaliq Urdu (chosen by the owner on 28 December 2026) |
 | Text size | Body 16 px; page titles 26 to 36 px; nothing below 14 px |
 | Buttons and inputs | At least 44 px high, 10 px corners |
 | Photos | Real crops and real satellite images, 16 px corners; long text never sits on a photo |

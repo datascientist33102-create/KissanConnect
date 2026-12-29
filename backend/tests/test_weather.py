@@ -51,6 +51,7 @@ class FakeProvider:
 def provider(monkeypatch):
     fake = FakeProvider()
     monkeypatch.setattr(weather, "provider", fake)
+    monkeypatch.setattr(weather, "_sleep", lambda seconds: None)  # no real waiting in tests
     return fake
 
 
@@ -156,6 +157,62 @@ def test_open_meteo_reads_one_place_and_several(monkeypatch):
     several = OpenMeteo().fetch_many([(31.5, 74.4), (24.9, 67.0)])
     assert [days[0].day.day for days, _ in several] == [1, 2]
     assert asked == [("31.5", "74.4"), ("31.5,24.9", "74.4,67.0")]
+
+
+def test_open_meteo_tries_again_after_a_rate_limit(monkeypatch):
+    waits = []
+    monkeypatch.setattr(weather, "_sleep", waits.append)
+    replies = [
+        httpx.Response(429, headers={"Retry-After": "7"}, text="slow down"),
+        httpx.Response(200, json=[answer("2026-12-01")]),
+    ]
+
+    def get(url, params, timeout):
+        reply = replies.pop(0)
+        reply.request = httpx.Request("GET", url)
+        return reply
+
+    monkeypatch.setattr(weather.httpx, "get", get)
+    several = OpenMeteo().fetch_many([(31.5, 74.4)])
+    assert several[0][0][0].day.day == 1  # the second try succeeded
+    assert waits == [7.0]  # it waited exactly as the provider asked
+
+
+def test_open_meteo_gives_up_after_repeated_rate_limits(monkeypatch):
+    tries = []
+    monkeypatch.setattr(weather, "_sleep", lambda seconds: None)
+
+    def get(url, params, timeout):
+        tries.append(1)
+        return httpx.Response(429, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(weather.httpx, "get", get)
+    with pytest.raises(WeatherUnavailable):
+        OpenMeteo().fetch_many([(31.5, 74.4)])
+    assert len(tries) == weather.RETRIES + 1  # the first try plus every retry
+
+
+def test_open_meteo_backs_off_when_no_retry_after_is_given(monkeypatch):
+    waits = []
+    monkeypatch.setattr(weather, "_sleep", waits.append)
+
+    def get(url, params, timeout):
+        return httpx.Response(503, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(weather.httpx, "get", get)
+    with pytest.raises(WeatherUnavailable):
+        OpenMeteo().fetch_many([(31.5, 74.4)])
+    assert waits == [weather.RETRY_WAIT, 2 * weather.RETRY_WAIT, 3 * weather.RETRY_WAIT]
+    assert all(wait <= weather.MAX_RETRY_WAIT for wait in waits)
+
+
+def test_refresh_pauses_between_batches(db, provider, monkeypatch):
+    waits = []
+    monkeypatch.setattr(weather, "_sleep", waits.append)
+    refresh_weather(db)
+    batches = -(-db.scalar(select(func.count()).select_from(WeatherCell)) // BATCH)
+    assert len(waits) == batches - 1  # a pause before every batch but the first
+    assert all(wait == weather.BATCH_PAUSE for wait in waits)
 
 
 def test_open_meteo_refuses_an_incomplete_answer(monkeypatch):

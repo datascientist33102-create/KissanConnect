@@ -4,6 +4,7 @@ Nearby farms share a cell, so the provider is called once per cell and not per v
 """
 
 import logging
+import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -23,6 +24,12 @@ FRESH_FOR = timedelta(hours=3)
 FORECAST_DAYS = 7
 PAST_DAYS = 7
 BATCH = 50  # places in one request; the provider still counts every place
+BATCH_PAUSE = 1.0  # seconds between batches, so the provider's per-minute limit is not tripped
+RETRIES = 3  # extra tries after a rate limit (429) or a brief provider outage
+RETRY_WAIT = 15.0  # seconds to wait when the provider gives no Retry-After header
+MAX_RETRY_WAIT = 60.0  # never block a background job longer than this for one request
+_RETRY_STATUS = frozenset({429, 502, 503, 504})
+_sleep = time.sleep  # named so tests can replace it without waiting
 Place = tuple[float, float]  # latitude, longitude
 
 
@@ -62,6 +69,14 @@ class WeatherProvider(Protocol):
     def fetch_many(
         self, places: Sequence[Place]
     ) -> list[tuple[list[DailyWeather], list[HourlyWeather]]]: ...
+
+
+def _retry_after(response: httpx.Response, attempt: int) -> float:
+    """How long to wait before trying again: the provider's own ask, or a growing backoff."""
+    header = response.headers.get("Retry-After", "")
+    if header.strip().isdigit():
+        return min(float(header.strip()), MAX_RETRY_WAIT)
+    return min(RETRY_WAIT * (attempt + 1), MAX_RETRY_WAIT)
 
 
 class OpenMeteo:
@@ -104,17 +119,31 @@ class OpenMeteo:
             "forecast_days": FORECAST_DAYS,
             "past_days": PAST_DAYS,
         }
-        try:
-            response = httpx.get(self._endpoint, params=params, timeout=15 + len(places) / 2)
-            response.raise_for_status()
-            body = response.json()
-            # A single place comes back as an object, several as a list.
-            answers = body if isinstance(body, list) else [body]
-            if len(answers) != len(places):
-                raise ValueError("wrong number of forecasts")
-            return [self.parse(answer) for answer in answers]
-        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
-            raise WeatherUnavailable(repr(exc)) from exc
+        for attempt in range(RETRIES + 1):
+            try:
+                response = httpx.get(self._endpoint, params=params, timeout=15 + len(places) / 2)
+            except httpx.HTTPError as exc:
+                raise WeatherUnavailable(repr(exc)) from exc
+            # A rate limit or a short outage: wait as the provider asks, then try again.
+            if response.status_code in _RETRY_STATUS and attempt < RETRIES:
+                wait = _retry_after(response, attempt)
+                logger.info(
+                    "weather provider asked us to wait",
+                    extra={"status": response.status_code, "seconds": wait},
+                )
+                _sleep(wait)
+                continue
+            try:
+                response.raise_for_status()
+                body = response.json()
+                # A single place comes back as an object, several as a list.
+                answers = body if isinstance(body, list) else [body]
+                if len(answers) != len(places):
+                    raise ValueError("wrong number of forecasts")
+                return [self.parse(answer) for answer in answers]
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                raise WeatherUnavailable(repr(exc)) from exc
+        raise AssertionError("unreachable")  # the loop always returns or raises
 
     def parse(self, body: dict) -> tuple[list[DailyWeather], list[HourlyWeather]]:
         daily, hourly = body["daily"], body["hourly"]
@@ -165,6 +194,8 @@ def refresh_cells(db: Session, cells: Sequence[WeatherCell]) -> dict[str, int]:
     counts = {"refreshed": 0, "failed": 0}
     for start in range(0, len(cells), BATCH):
         batch = cells[start : start + BATCH]
+        if start:
+            _sleep(BATCH_PAUSE)  # spread the requests so the provider does not rate-limit us
         try:
             answers = provider.fetch_many([(cell.lat10 / 10, cell.lon10 / 10) for cell in batch])
         except WeatherUnavailable as exc:

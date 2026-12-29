@@ -12,8 +12,15 @@ beforeAll(async () => {
   await startI18n("en");
   await loadWords("forecast");
 });
-beforeEach(() => localStorage.clear());
+// The test data runs 28–30 Dec 2026, and the page shows only days from "today" on. Pin the
+// clock to the first of those days so the answer is the same whatever day the test is run.
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-28T06:00:00+05:00"));
+});
 afterEach(async () => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   await setLanguage("en");
 });

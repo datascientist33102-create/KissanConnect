@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import WeatherCell, WeatherDaily, WeatherHistory
 from app.pest.cotton import AVERAGE_YEARS
+from app.services import weather
 from app.services.weather import (
     BATCH,
     FORECAST_DAYS,
@@ -56,21 +57,29 @@ class OpenMeteoArchive:
             "daily": "temperature_2m_min,temperature_2m_max",
             "timezone": "Asia/Karachi",
         }
-        try:
-            response = httpx.get(
-                self._endpoint,
-                params=params,
-                headers={"User-Agent": "farm-tools/1.0"},
-                timeout=30 + 2 * len(places),
-            )
-            response.raise_for_status()
-            body = response.json()
-            answers = body if isinstance(body, list) else [body]
-            if len(answers) != len(places):
-                raise ValueError("wrong number of places")
-            return [self.parse(answer) for answer in answers]
-        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
-            raise WeatherUnavailable(repr(exc)) from exc
+        for attempt in range(weather.RETRIES + 1):
+            try:
+                response = httpx.get(
+                    self._endpoint,
+                    params=params,
+                    headers={"User-Agent": "farm-tools/1.0"},
+                    timeout=30 + 2 * len(places),
+                )
+            except httpx.HTTPError as exc:
+                raise WeatherUnavailable(repr(exc)) from exc
+            if response.status_code in weather._RETRY_STATUS and attempt < weather.RETRIES:
+                weather._sleep(weather._retry_after(response, attempt))
+                continue
+            try:
+                response.raise_for_status()
+                body = response.json()
+                answers = body if isinstance(body, list) else [body]
+                if len(answers) != len(places):
+                    raise ValueError("wrong number of places")
+                return [self.parse(answer) for answer in answers]
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                raise WeatherUnavailable(repr(exc)) from exc
+        raise AssertionError("unreachable")  # the loop always returns or raises
 
     def parse(self, body: dict) -> Temperatures:
         """Days without both values are left out: a gap stays visible as a gap."""

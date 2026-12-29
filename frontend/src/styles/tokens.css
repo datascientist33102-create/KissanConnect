@@ -61,15 +61,31 @@
   --h3: 1.125rem;
 }
 
-/* Urdu letters look smaller than Latin ones at the same size, and need more room between lines. */
+/* Jameel Noori Nastaleeq. Readers who have the full font installed use it straight from their
+   device; everyone else is sent a trimmed copy that holds only the site's Urdu letters and
+   joins (about 250 KB, not the 14 MB full font). Noto Nastaliq Urdu, in the same style, is the
+   last resort and also catches any rare letter-join the trimmed copy was not built with.
+   Nastaleeq letters climb and fall far, so they need much more room between lines than Latin ones. */
+@font-face {
+  font-family: "Jameel Noori";
+  src:
+    local("Jameel Noori Nastaleeq"), local("JameelNooriNastaleeq"),
+    local("Jameel Noori Nastaleeq Regular"),
+    url("./fonts/jameel-noori-urdu.woff2") format("woff2");
+  /* Its letters are drawn smaller than those of other fonts at the same size. */
+  size-adjust: 130%;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 :lang(ur) {
-  --font-body: "Vazirmatn Variable", "Segoe UI", Tahoma, sans-serif;
+  --font-body: "Jameel Noori", "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif;
   --font-display: var(--font-body);
-  --text-s: 1rem;
-  --text-m: 1.125rem;
-  --text-l: 1.25rem;
-  --leading: 1.8;
-  --leading-title: 1.5;
+  --text-s: 1.0625rem;
+  --text-m: 1.1875rem;
+  --text-l: 1.3125rem;
+  --leading: 2.1;
+  --leading-title: 1.9;
   --h1: clamp(1.75rem, 1.4rem + 1.3vw, 2.375rem);
   --h2: clamp(1.4375rem, 1.25rem + 0.7vw, 1.75rem);
   --h3: 1.25rem;
