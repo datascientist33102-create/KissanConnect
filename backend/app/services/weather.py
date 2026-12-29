@@ -5,9 +5,10 @@ Nearby farms share a cell, so the provider is called once per cell and not per v
 
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
@@ -35,6 +36,18 @@ Place = tuple[float, float]  # latitude, longitude
 
 class WeatherUnavailable(Exception):
     pass
+
+
+class WeatherRateLimited(WeatherUnavailable):
+    """The provider asked us to slow down (HTTP 429, or a brief 5xx). Safe to try again shortly.
+
+    Only background jobs wait and try again (see _with_rate_limit_retry); a reader's own request
+    fails fast and is served the stored forecast instead of waiting.
+    """
+
+    def __init__(self, retry_after: float | None = None) -> None:
+        super().__init__("the weather provider asked us to slow down")
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True)
@@ -71,12 +84,34 @@ class WeatherProvider(Protocol):
     ) -> list[tuple[list[DailyWeather], list[HourlyWeather]]]: ...
 
 
-def _retry_after(response: httpx.Response, attempt: int) -> float:
-    """How long to wait before trying again: the provider's own ask, or a growing backoff."""
-    header = response.headers.get("Retry-After", "")
-    if header.strip().isdigit():
-        return min(float(header.strip()), MAX_RETRY_WAIT)
+def _header_seconds(response: httpx.Response) -> float | None:
+    """The provider's own Retry-After, in seconds, if it gave a plain number."""
+    header = response.headers.get("Retry-After", "").strip()
+    return float(header) if header.isdigit() else None
+
+
+def _wait_before_retry(exc: WeatherRateLimited, attempt: int) -> float:
+    """How long a background job waits: the provider's own ask, or a growing backoff."""
+    if exc.retry_after is not None:
+        return min(exc.retry_after, MAX_RETRY_WAIT)
     return min(RETRY_WAIT * (attempt + 1), MAX_RETRY_WAIT)
+
+
+def _with_rate_limit_retry(call: Callable[[], Any]) -> Any:
+    """Run a provider call, waiting and trying again only when it is rate-limited.
+
+    Other failures are not retried here; the caller decides what to do with them.
+    """
+    for attempt in range(RETRIES + 1):
+        try:
+            return call()
+        except WeatherRateLimited as exc:
+            if attempt == RETRIES:
+                raise
+            wait = _wait_before_retry(exc, attempt)
+            logger.info("weather provider rate-limited us; waiting", extra={"seconds": wait})
+            _sleep(wait)
+    raise AssertionError("unreachable")  # the loop always returns or raises
 
 
 class OpenMeteo:
@@ -119,31 +154,24 @@ class OpenMeteo:
             "forecast_days": FORECAST_DAYS,
             "past_days": PAST_DAYS,
         }
-        for attempt in range(RETRIES + 1):
-            try:
-                response = httpx.get(self._endpoint, params=params, timeout=15 + len(places) / 2)
-            except httpx.HTTPError as exc:
-                raise WeatherUnavailable(repr(exc)) from exc
-            # A rate limit or a short outage: wait as the provider asks, then try again.
-            if response.status_code in _RETRY_STATUS and attempt < RETRIES:
-                wait = _retry_after(response, attempt)
-                logger.info(
-                    "weather provider asked us to wait",
-                    extra={"status": response.status_code, "seconds": wait},
-                )
-                _sleep(wait)
-                continue
-            try:
-                response.raise_for_status()
-                body = response.json()
-                # A single place comes back as an object, several as a list.
-                answers = body if isinstance(body, list) else [body]
-                if len(answers) != len(places):
-                    raise ValueError("wrong number of forecasts")
-                return [self.parse(answer) for answer in answers]
-            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
-                raise WeatherUnavailable(repr(exc)) from exc
-        raise AssertionError("unreachable")  # the loop always returns or raises
+        try:
+            response = httpx.get(self._endpoint, params=params, timeout=15 + len(places) / 2)
+        except httpx.HTTPError as exc:
+            raise WeatherUnavailable(repr(exc)) from exc
+        # A rate limit or a short outage. A background job waits and tries again; a reader's
+        # own request does not, so it is served the stored forecast at once.
+        if response.status_code in _RETRY_STATUS:
+            raise WeatherRateLimited(_header_seconds(response))
+        try:
+            response.raise_for_status()
+            body = response.json()
+            # A single place comes back as an object, several as a list.
+            answers = body if isinstance(body, list) else [body]
+            if len(answers) != len(places):
+                raise ValueError("wrong number of forecasts")
+            return [self.parse(answer) for answer in answers]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            raise WeatherUnavailable(repr(exc)) from exc
 
     def parse(self, body: dict) -> tuple[list[DailyWeather], list[HourlyWeather]]:
         daily, hourly = body["daily"], body["hourly"]
@@ -196,8 +224,9 @@ def refresh_cells(db: Session, cells: Sequence[WeatherCell]) -> dict[str, int]:
         batch = cells[start : start + BATCH]
         if start:
             _sleep(BATCH_PAUSE)  # spread the requests so the provider does not rate-limit us
+        places = [(cell.lat10 / 10, cell.lon10 / 10) for cell in batch]
         try:
-            answers = provider.fetch_many([(cell.lat10 / 10, cell.lon10 / 10) for cell in batch])
+            answers = _with_rate_limit_retry(partial(provider.fetch_many, places))
         except WeatherUnavailable as exc:
             logger.warning("weather batch failed", extra={"reason": str(exc)})
             counts["failed"] += len(batch)

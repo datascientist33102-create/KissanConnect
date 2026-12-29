@@ -7,6 +7,7 @@ day. The free service counts a long period as many calls, so the first loads are
 import logging
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from typing import Any, Protocol
 
 import httpx
@@ -57,29 +58,26 @@ class OpenMeteoArchive:
             "daily": "temperature_2m_min,temperature_2m_max",
             "timezone": "Asia/Karachi",
         }
-        for attempt in range(weather.RETRIES + 1):
-            try:
-                response = httpx.get(
-                    self._endpoint,
-                    params=params,
-                    headers={"User-Agent": "farm-tools/1.0"},
-                    timeout=30 + 2 * len(places),
-                )
-            except httpx.HTTPError as exc:
-                raise WeatherUnavailable(repr(exc)) from exc
-            if response.status_code in weather._RETRY_STATUS and attempt < weather.RETRIES:
-                weather._sleep(weather._retry_after(response, attempt))
-                continue
-            try:
-                response.raise_for_status()
-                body = response.json()
-                answers = body if isinstance(body, list) else [body]
-                if len(answers) != len(places):
-                    raise ValueError("wrong number of places")
-                return [self.parse(answer) for answer in answers]
-            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
-                raise WeatherUnavailable(repr(exc)) from exc
-        raise AssertionError("unreachable")  # the loop always returns or raises
+        try:
+            response = httpx.get(
+                self._endpoint,
+                params=params,
+                headers={"User-Agent": "farm-tools/1.0"},
+                timeout=30 + 2 * len(places),
+            )
+        except httpx.HTTPError as exc:
+            raise WeatherUnavailable(repr(exc)) from exc
+        if response.status_code in weather._RETRY_STATUS:
+            raise weather.WeatherRateLimited(weather._header_seconds(response))
+        try:
+            response.raise_for_status()
+            body = response.json()
+            answers = body if isinstance(body, list) else [body]
+            if len(answers) != len(places):
+                raise ValueError("wrong number of places")
+            return [self.parse(answer) for answer in answers]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            raise WeatherUnavailable(repr(exc)) from exc
 
     def parse(self, body: dict) -> Temperatures:
         """Days without both values are left out: a gap stays visible as a gap."""
@@ -133,9 +131,10 @@ def load_history(session: Session, cells: Sequence[WeatherCell], today: date) ->
             ("updated", first, late[start : start + BATCH]) for start in range(0, len(late), BATCH)
         ]
     for kind, first, batch in batches:
+        places = [(cell.lat10 / 10, cell.lon10 / 10) for cell in batch]
         try:
-            answers = archive.fetch_many(
-                [(cell.lat10 / 10, cell.lon10 / 10) for cell in batch], first, until
+            answers = weather._with_rate_limit_retry(
+                partial(archive.fetch_many, places, first, until)
             )
         except WeatherUnavailable as exc:
             logger.warning("weather archive failed", extra={"reason": str(exc)})

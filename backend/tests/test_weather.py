@@ -28,9 +28,17 @@ class FakeProvider:
         self.batches = []
         self.down = False
         self.broken_batch = None
+        self.rate_limited = 0  # raise WeatherRateLimited this many calls, then answer
+        self.retry_after = None  # seconds the provider asks us to wait, or None
+
+    def _maybe_rate_limit(self):
+        if self.rate_limited > 0:
+            self.rate_limited -= 1
+            raise weather.WeatherRateLimited(self.retry_after)
 
     def fetch(self, latitude, longitude):
         self.calls.append((latitude, longitude))
+        self._maybe_rate_limit()
         if self.down:
             raise WeatherUnavailable("secret provider detail")
         now = datetime.now(weather.PAKISTAN).replace(minute=0, second=0, microsecond=0)
@@ -42,6 +50,7 @@ class FakeProvider:
 
     def fetch_many(self, places):
         self.batches.append(len(places))
+        self._maybe_rate_limit()
         if len(self.batches) == self.broken_batch:
             raise WeatherUnavailable("one bad answer")
         return [self.fetch(*place) for place in places]
@@ -159,51 +168,64 @@ def test_open_meteo_reads_one_place_and_several(monkeypatch):
     assert asked == [("31.5", "74.4"), ("31.5,24.9", "74.4,67.0")]
 
 
-def test_open_meteo_tries_again_after_a_rate_limit(monkeypatch):
-    waits = []
-    monkeypatch.setattr(weather, "_sleep", waits.append)
-    replies = [
-        httpx.Response(429, headers={"Retry-After": "7"}, text="slow down"),
-        httpx.Response(200, json=[answer("2026-12-01")]),
-    ]
+def test_open_meteo_reports_a_rate_limit_without_waiting(monkeypatch):
+    """The HTTP layer never sleeps: it tells the caller the provider said to slow down."""
+    slept = []
+    monkeypatch.setattr(weather, "_sleep", slept.append)
 
     def get(url, params, timeout):
-        reply = replies.pop(0)
-        reply.request = httpx.Request("GET", url)
-        return reply
+        return httpx.Response(429, headers={"Retry-After": "7"}, request=httpx.Request("GET", url))
 
     monkeypatch.setattr(weather.httpx, "get", get)
-    several = OpenMeteo().fetch_many([(31.5, 74.4)])
-    assert several[0][0][0].day.day == 1  # the second try succeeded
-    assert waits == [7.0]  # it waited exactly as the provider asked
+    with pytest.raises(weather.WeatherRateLimited) as caught:
+        OpenMeteo().fetch_many([(31.5, 74.4)])
+    assert caught.value.retry_after == 7.0  # it carries the provider's own ask
+    assert slept == []
 
 
-def test_open_meteo_gives_up_after_repeated_rate_limits(monkeypatch):
-    tries = []
+def test_the_job_waits_and_tries_again_after_a_rate_limit(db, provider, monkeypatch):
+    waits = []
+    monkeypatch.setattr(weather, "_sleep", waits.append)
+    provider.rate_limited = 1  # the first call is refused, the retry succeeds
+    provider.retry_after = 7
+    counts = refresh_weather(db)
+    assert counts["failed"] == 0  # every cell was refreshed in the end
+    assert 7.0 in waits  # it waited exactly as the provider asked
+
+
+def test_the_job_gives_up_after_too_many_rate_limits(db, provider, monkeypatch):
     monkeypatch.setattr(weather, "_sleep", lambda seconds: None)
-
-    def get(url, params, timeout):
-        tries.append(1)
-        return httpx.Response(429, request=httpx.Request("GET", url))
-
-    monkeypatch.setattr(weather.httpx, "get", get)
+    provider.rate_limited = 10_000  # the provider never lets us through
     with pytest.raises(WeatherUnavailable):
-        OpenMeteo().fetch_many([(31.5, 74.4)])
-    assert len(tries) == weather.RETRIES + 1  # the first try plus every retry
+        refresh_weather(db)
 
 
-def test_open_meteo_backs_off_when_no_retry_after_is_given(monkeypatch):
+def test_the_job_backs_off_further_each_time_without_a_retry_after(db, provider, monkeypatch):
     waits = []
     monkeypatch.setattr(weather, "_sleep", waits.append)
-
-    def get(url, params, timeout):
-        return httpx.Response(503, request=httpx.Request("GET", url))
-
-    monkeypatch.setattr(weather.httpx, "get", get)
-    with pytest.raises(WeatherUnavailable):
-        OpenMeteo().fetch_many([(31.5, 74.4)])
-    assert waits == [weather.RETRY_WAIT, 2 * weather.RETRY_WAIT, 3 * weather.RETRY_WAIT]
+    provider.rate_limited = weather.RETRIES  # refused until the last try, no Retry-After given
+    refresh_weather(db)
+    backoff = [weather.RETRY_WAIT * (n + 1) for n in range(weather.RETRIES)]
+    assert waits[: weather.RETRIES] == backoff  # a longer wait each time
     assert all(wait <= weather.MAX_RETRY_WAIT for wait in waits)
+
+
+def test_a_reader_is_not_made_to_wait_when_the_provider_is_rate_limited(db, provider, monkeypatch):
+    """The regression: a stale cell is served from storage at once, never after a wait."""
+    refresh_weather(db)  # fill the cells
+    cell = db.scalars(select(WeatherCell)).first()
+    db.execute(
+        update(WeatherCell)
+        .where(WeatherCell.id == cell.id)
+        .values(fetched_at=datetime.now(UTC) - timedelta(hours=5))  # now stale
+    )
+    db.commit()
+    waits = []
+    monkeypatch.setattr(weather, "_sleep", waits.append)
+    provider.rate_limited = 10_000
+    result = weather.forecast(db, cell.lat10 / 10, cell.lon10 / 10)
+    assert result["stale"] is True  # the stored forecast was served
+    assert waits == []  # the reader waited for nothing
 
 
 def test_refresh_pauses_between_batches(db, provider, monkeypatch):
