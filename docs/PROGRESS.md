@@ -22,7 +22,7 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
 
 | Check | Last result |
 | --- | --- |
-| Server tests | 763 passed on 2026-12-29 (4 new: the weather fetch waits and tries again after a rate limit). The 2 tests against live sources were not run; before, 1 of them passed |
+| Server tests | 765 passed on 2026-12-29. The 2 tests against live sources were not run; before, 1 of them passed |
 | Website unit tests | 503 passed on 2026-12-29 |
 | Browser tests: both languages, phone and desktop | 150 passed |
 | Types, linters, brand spelling | Pass |
@@ -101,7 +101,7 @@ See [DECISIONS.md](DECISIONS.md).
 | 8 | All features online: satellite, radar, alerts, mandi rates | All jobs run in the trial version. Farmers' fields wait for sign-in |
 | 9 | Mandi rates must be correct and official | Open: AMIS does not answer, and no other official daily list was found |
 | 10 | Satellite plan and live data | Plan in [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md). Its step 1, the live district watch, is built and reads real images |
-| 11 | The Urdu font | Done: Jameel Noori Nastaleeq everywhere — from the reader's device when installed, otherwise a trimmed ~250 KB copy sent with the site; Noto Nastaliq Urdu as fallback; larger, with more room between lines |
+| 11 | The Urdu font | Jameel Noori Nastaleeq from the reader's device, otherwise Noto Nastaliq Urdu; larger, with more room between lines. Open: Osama wants Jameel Noori for everyone, which needs the complete font (DECISIONS 88) |
 
 NOT VERIFIED from this round: a real registration or Google sign-in with the new form, a photo answered
 by a real model, a real position on a phone, and the speed of the live watch on the free host. With
@@ -124,8 +124,18 @@ scroll, English on desktop and Urdu on a phone. A throwaway account registered, 
 its health/radar/risk/outlook, asked for a survey, saw every farmer panel tab, and deleted itself.
 The district watch now **finishes** online (`checkedAt` set, 118 districts seen): the lost-connection
 fix works. Two things are blocked on Osama: the **advisor and photo check return OpenRouter HTTP 402**
-(no credit), and the mandi list is still empty (AMIS does not answer). The weather job was being
-rate-limited by Open-Meteo (429); the fetch now waits and tries again, and spaces its batches.
+(no credit), and the mandi list is still empty (AMIS does not answer). 
+
+**Open: fresh weather online.** Open-Meteo refuses every request from Render (429), even one place at a
+time, while the same request works from another network. Probably the free host's shared address is
+over the limit. Waiting and trying again does not solve it. The site shows the last stored forecast,
+labelled as old.
+
+**Open: the free host sleeps** when nobody visits, and no job runs meanwhile. On 2026-12-29 the first
+visit took 64 seconds.
+
+**Open: a deleted account can come back empty.** A request with a sign-in that is still valid (up to an
+hour) creates a new, empty account row with the email address.
 
 ## Blocked: needs Osama
 

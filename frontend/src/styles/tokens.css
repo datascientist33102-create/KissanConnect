@@ -61,20 +61,17 @@
   --h3: 1.125rem;
 }
 
-/* Jameel Noori Nastaleeq. Readers who have the full font installed use it straight from their
-   device; everyone else is sent a trimmed copy that holds only the site's Urdu letters and
-   joins (about 250 KB, not the 14 MB full font). Noto Nastaliq Urdu, in the same style, is the
-   last resort and also catches any rare letter-join the trimmed copy was not built with.
-   Nastaleeq letters climb and fall far, so they need much more room between lines than Latin ones. */
+/* Jameel Noori Nastaleeq where the reader has it installed, otherwise Noto Nastaliq Urdu, in the
+   same style. Never send a trimmed Jameel Noori: it draws whole joins, so any word it was not
+   built with loses letters (docs/DECISIONS.md, 88). Nastaleeq letters climb and fall far, so
+   they need much more room between lines than Latin ones. */
 @font-face {
   font-family: "Jameel Noori";
   src:
     local("Jameel Noori Nastaleeq"), local("JameelNooriNastaleeq"),
-    local("Jameel Noori Nastaleeq Regular"),
-    url("./fonts/jameel-noori-urdu.woff2") format("woff2");
+    local("Jameel Noori Nastaleeq Regular");
   /* Its letters are drawn smaller than those of other fonts at the same size. */
   size-adjust: 130%;
-  font-display: swap;
   unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
 }
 
