@@ -123,8 +123,13 @@ are not switched on yet. The Firebase key is still the one that was shown on 202
 scroll, English on desktop and Urdu on a phone. A throwaway account registered, saved a field, opened
 its health/radar/risk/outlook, asked for a survey, saw every farmer panel tab, and deleted itself.
 The district watch now **finishes** online (`checkedAt` set, 118 districts seen): the lost-connection
-fix works. Two things are blocked on Osama: the **advisor and photo check return OpenRouter HTTP 402**
-(no credit), and the mandi list is still empty (AMIS does not answer). 
+fix works. The mandi list is still empty (AMIS does not answer).
+
+**Advisor and photo check, 2026-12-30:** now run free OpenRouter model chains in production, with
+automatic fallback (DECISIONS 90). Live-verified with a throwaway account: the advisor answered a
+real question, and the photo check returned a real result (201) after a free three-model chain was
+added — live testing first found the original two free photo models (Gemma, Nemotron) both briefly
+down at once (upstream rate limit and a safety-screening outage); a third, Particle 1, fixed it.
 
 **Open: fresh weather online.** Open-Meteo refuses every request from Render (429), even one place at a
 time, while the same request works from another network. Probably the free host's shared address is
