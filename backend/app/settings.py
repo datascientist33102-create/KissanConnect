@@ -32,7 +32,8 @@ ALLOWED_OPENROUTER_MODELS = frozenset(
 # Free models: no cost, but their hosts are often busy, may keep what is sent, and can withdraw a
 # model at any time. FREE_ROUTER even picks a different model each time. Osama chose, knowing
 # this, to allow them for the advisor and photo check in production too (DECISIONS.md, 90) --
-# never for pest-alert wording, which goes out to many farmers unprompted (see _allowed_models).
+# never for pest-alert wording, which goes out to many farmers unprompted (see
+# _allowed_alert_models).
 FREE_ROUTER = "openrouter/free"
 FREE_OPENROUTER_MODELS = frozenset(
     {
@@ -42,10 +43,16 @@ FREE_OPENROUTER_MODELS = frozenset(
         "google/gemma-4-31b-it:free",
     }
 )
-# Who may look at a farmer's photo: the models above that accept pictures, plus a second free
-# one, since the free host of Gemma is often busy.
+# Who may look at a farmer's photo: the models above that accept pictures, plus free ones that
+# do, since a free host is often busy or briefly down.
 ALLOWED_PHOTO_MODELS = frozenset({"google/gemini-3.8-flash", "openai/gpt-5.4-mini"})
-FREE_PHOTO_MODELS = frozenset({"google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"})
+FREE_PHOTO_MODELS = frozenset(
+    {
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free",
+        "particle-ai/particle-1:free",
+    }
+)
 ALERT_TEXT_PROVIDERS = ("anthropic", "openrouter")
 
 
