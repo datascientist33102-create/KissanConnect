@@ -101,7 +101,7 @@ See [DECISIONS.md](DECISIONS.md).
 | 8 | All features online: satellite, radar, alerts, mandi rates | All jobs run in the trial version. Farmers' fields wait for sign-in |
 | 9 | Mandi rates must be correct and official | Open: AMIS does not answer, and no other official daily list was found |
 | 10 | Satellite plan and live data | Plan in [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md). Its step 1, the live district watch, is built and reads real images |
-| 11 | The Urdu font | Jameel Noori Nastaleeq from the reader's device, otherwise Noto Nastaliq Urdu; larger, with more room between lines. Open: Osama wants Jameel Noori for everyone, which needs the complete font (DECISIONS 88) |
+| 11 | The Urdu font | Done: Jameel Noori Nastaleeq everywhere — from the reader's device when installed, otherwise the complete font (~7.5 MB compressed) sent with the site; Noto Nastaliq Urdu as a last-resort fallback; larger, with more room between lines (DECISIONS 89) |
 
 NOT VERIFIED from this round: a real registration or Google sign-in with the new form, a photo answered
 by a real model, a real position on a phone, and the speed of the live watch on the free host. With

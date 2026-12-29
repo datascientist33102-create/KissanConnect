@@ -21,8 +21,10 @@ export default defineConfig(({ mode }) => ({
       injectRegister: false,
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,woff2,svg,png}"],
-        // The map needs a connection anyway, and it is as large as the rest of the app.
-        globIgnores: ["**/FieldMap-*", "**/maplibre-*", "**/*-latin-ext-*", "**/*cyrillic*", "**/*greek*", "**/*vietnamese*"],
+        // The map needs a connection anyway, and it is as large as the rest of the app. The full
+        // Jameel Noori font is bigger still (about 7 MB); it loads from the network when a page
+        // actually needs it, instead of being forced onto every visitor on install.
+        globIgnores: ["**/FieldMap-*", "**/maplibre-*", "**/*-latin-ext-*", "**/*cyrillic*", "**/*greek*", "**/*vietnamese*", "**/jameel-noori-urdu-*"],
       },
       manifest: {
         id: "/",
