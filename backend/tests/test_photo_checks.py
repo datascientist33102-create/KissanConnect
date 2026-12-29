@@ -357,16 +357,31 @@ def provider(monkeypatch):
     return use
 
 
-def test_the_request_names_one_model_and_no_project(provider, monkeypatch):
+def test_the_request_names_its_models_and_no_project(provider, monkeypatch):
     choice = {"finish_reason": "stop", "message": {"content": "{}"}}
     sent = provider(httpx.Response(200, json={"choices": [choice]}))
     assert asyncio.run(photo_check.ask_model("facts", b"jpeg")) == "{}"
     body = json.loads(sent[0].content)
-    assert body["model"] == settings.photo_model
-    assert not {"models", "tools", "provider"} & set(body)
+    assert body["models"] == list(settings.photo_models)
+    assert not {"model", "tools"} & set(body)
+    assert body["provider"] == {"allow_fallbacks": True}
     assert "x-title" not in sent[0].headers and "http-referer" not in sent[0].headers
     monkeypatch.setattr(photo_check, "settings", replace(settings, environment="production"))
-    assert photo_check.request_body("facts", b"jpeg")["provider"] == {"data_collection": "deny"}
+    assert photo_check.request_body("facts", b"jpeg")["provider"] == {
+        "allow_fallbacks": True,
+        "data_collection": "deny",
+    }
+
+
+def test_a_free_model_in_the_chain_skips_the_no_retention_request(monkeypatch):
+    """Free hosts do not offer that guarantee, so asking for it would simply refuse to route."""
+    free_chain = replace(
+        settings,
+        environment="production",
+        photo_models=("google/gemini-3.8-flash", "google/gemma-4-31b-it:free"),
+    )
+    monkeypatch.setattr(photo_check, "settings", free_chain)
+    assert photo_check.request_body("facts", b"jpeg")["provider"] == {"allow_fallbacks": True}
 
 
 @pytest.mark.parametrize(
@@ -403,20 +418,28 @@ def test_a_slow_model_is_cut_off(monkeypatch):
         asyncio.run(photo_check.ask_model("facts", b"jpeg"))
 
 
-def test_only_models_that_see_pictures_are_accepted():
-    free = replace(settings, photo_model="google/gemma-4-31b-it:free")
+def test_a_free_model_that_sees_pictures_is_allowed_in_every_environment():
+    """Allowed by the owner's choice (DECISIONS.md, 90): no cost, but a host may keep the photo."""
+    free = replace(settings, photo_models=("google/gemma-4-31b-it:free",))
     validate_settings(free)
-    live = {
-        "environment": "production",
-        "database_url": "postgresql+psycopg://x",
-        "alert_text_provider": "anthropic",
-    }
+    validate_settings(
+        replace(
+            free,
+            environment="production",
+            database_url="postgresql+psycopg://x",
+            alert_text_provider="anthropic",
+        )
+    )
+
+
+def test_models_that_do_not_see_pictures_are_rejected():
     for config in (
-        replace(free, **live),
-        replace(settings, photo_model="deepseek/deepseek-v4-flash"),
-        replace(settings, photo_model="openrouter/free"),
+        replace(settings, photo_models=("deepseek/deepseek-v4-flash",)),
+        replace(settings, photo_models=("openrouter/free",)),  # picks an unknown model each time
+        replace(settings, photo_models=()),
+        replace(settings, photo_models=("a", "b", "c", "d")),
     ):
-        with pytest.raises(ValueError, match="PHOTO_MODEL"):
+        with pytest.raises(ValueError, match="PHOTO_MODELS"):
             validate_settings(config)
     with pytest.raises(ValueError, match="PHOTO_DAILY_LIMIT"):
         validate_settings(replace(settings, photo_daily_limit=0))

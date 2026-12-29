@@ -149,8 +149,8 @@ hour) creates a new, empty account row with the email address.
 6. **Permission** to reuse the reports of Punjab's Pest Warning wing, and prices from AMIS.
 7. **A partner** who can visit fields.
 8. **Production:** hosting, a model for the advisor, a weather plan if the site becomes commercial.
-9. **OpenRouter credit.** The advisor and the photo check return HTTP 402 (no credit) until the
-   account on Render has a balance. Everything else about them works.
+9. ~~OpenRouter credit~~ Resolved on 2026-12-30: the advisor and photo check now run on free
+   OpenRouter model chains in production too (DECISIONS 90), so no paid balance is needed.
 10. **Keys:** Turnstile, notifications (VAPID), Copernicus.
 11. **Legal review** of the privacy and terms pages, and a licence for the code.
 12. **Phone tests** on Android and iPhone, the first test district, and Node 24 on this PC.

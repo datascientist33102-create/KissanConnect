@@ -29,10 +29,12 @@ def database_address(value: str | None) -> str | None:
 ALLOWED_OPENROUTER_MODELS = frozenset(
     {"google/gemini-3.8-flash", "openai/gpt-5.4-mini", "deepseek/deepseek-v4-flash"}
 )
-# Free models are for local development only: their hosts are often busy, may keep what is
-# sent, and can withdraw a model at any time. FREE_ROUTER even picks a different model each time.
+# Free models: no cost, but their hosts are often busy, may keep what is sent, and can withdraw a
+# model at any time. FREE_ROUTER even picks a different model each time. Osama chose, knowing
+# this, to allow them for the advisor and photo check in production too (DECISIONS.md, 90) --
+# never for pest-alert wording, which goes out to many farmers unprompted (see _allowed_models).
 FREE_ROUTER = "openrouter/free"
-DEVELOPMENT_ONLY_MODELS = frozenset(
+FREE_OPENROUTER_MODELS = frozenset(
     {
         FREE_ROUTER,
         "z-ai/glm-5.3:free",
@@ -40,13 +42,16 @@ DEVELOPMENT_ONLY_MODELS = frozenset(
         "google/gemma-4-31b-it:free",
     }
 )
-# Who may look at a farmer's photo: the models above that accept pictures. The free host of Gemma
-# is often busy, so there is a second free one for development.
+# Who may look at a farmer's photo: the models above that accept pictures, plus a second free
+# one, since the free host of Gemma is often busy.
 ALLOWED_PHOTO_MODELS = frozenset({"google/gemini-3.8-flash", "openai/gpt-5.4-mini"})
-DEVELOPMENT_ONLY_PHOTO_MODELS = frozenset(
-    {"google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"}
-)
+FREE_PHOTO_MODELS = frozenset({"google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"})
 ALERT_TEXT_PROVIDERS = ("anthropic", "openrouter")
+
+
+def is_free_model(model: str) -> bool:
+    """True for a free OpenRouter model: no cost, but a host may keep what is sent."""
+    return model == FREE_ROUTER or model.endswith(":free")
 
 
 @dataclass(frozen=True)
@@ -99,8 +104,15 @@ class Settings:
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
     advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))
     advisor_guest_total_daily_limit: int = int(os.getenv("ADVISOR_GUEST_TOTAL_DAILY_LIMIT", "300"))
-    # Who looks at the photos of farmers: one pinned model. The limit is per farmer and day.
-    photo_model: str = os.getenv("PHOTO_MODEL") or "google/gemini-3.8-flash"
+    # Who looks at the photos of farmers: up to three, tried in order if one fails or is busy.
+    # PHOTO_MODEL (singular) still works for one model, kept for old .env files.
+    photo_models: tuple[str, ...] = tuple(
+        model.strip()
+        for model in os.getenv(
+            "PHOTO_MODELS", os.getenv("PHOTO_MODEL") or "google/gemini-3.8-flash"
+        ).split(",")
+        if model.strip()
+    )
     photo_daily_limit: int = int(os.getenv("PHOTO_DAILY_LIMIT", "5"))
     turnstile_secret_key: str | None = configured_value("TURNSTILE_SECRET_KEY")
     # All requests of one network in five minutes.
@@ -122,11 +134,18 @@ class Settings:
         """Guests cost money, so outside development they need a CAPTCHA."""
         return self.turnstile_secret_key is not None or not self.is_production
 
+    @property
+    def photo_model(self) -> str:
+        """The first photo model: what is logged and stored on the check's own row."""
+        return self.photo_models[0]
 
-def _allowed_models(config: Settings) -> frozenset[str]:
+
+def _allowed_alert_models(config: Settings) -> frozenset[str]:
+    """Pest-alert wording goes out to many farmers unprompted, so it stays off free models in
+    production, unlike the advisor and photo check (DECISIONS.md, 90)."""
     if config.is_production:
         return ALLOWED_OPENROUTER_MODELS
-    return ALLOWED_OPENROUTER_MODELS | DEVELOPMENT_ONLY_MODELS
+    return ALLOWED_OPENROUTER_MODELS | FREE_OPENROUTER_MODELS
 
 
 def _validate_alert_text(config: Settings) -> None:
@@ -134,7 +153,7 @@ def _validate_alert_text(config: Settings) -> None:
         raise ValueError("ALERT_TEXT_PROVIDER must be 'anthropic' or 'openrouter'.")
     model = config.alert_text_openrouter_model
     if config.alert_text_provider == "openrouter" and (
-        model == FREE_ROUTER or model not in _allowed_models(config)
+        model == FREE_ROUTER or model not in _allowed_alert_models(config)
     ):
         raise ValueError(
             "ALERT_TEXT_OPENROUTER_MODEL must be one pinned model that is allowed when "
@@ -143,13 +162,16 @@ def _validate_alert_text(config: Settings) -> None:
 
 
 def _validate_photo_check(config: Settings) -> None:
-    allowed = ALLOWED_PHOTO_MODELS
-    if not config.is_production:
-        allowed = allowed | DEVELOPMENT_ONLY_PHOTO_MODELS
-    if config.photo_model not in allowed:
+    allowed = ALLOWED_PHOTO_MODELS | FREE_PHOTO_MODELS
+    if not config.photo_models:
+        raise ValueError("PHOTO_MODELS must contain at least one model ID.")
+    if len(config.photo_models) > 3:
+        raise ValueError("PHOTO_MODELS supports at most three model IDs.")
+    rejected = [model for model in config.photo_models if model not in allowed]
+    if rejected:
         raise ValueError(
-            "PHOTO_MODEL must be one model that accepts pictures and is allowed when "
-            f"APP_ENV={config.environment}, not {config.photo_model}"
+            "PHOTO_MODELS has a model that does not accept pictures, or is not allowed: "
+            + ", ".join(rejected)
         )
     if not 1 <= config.photo_daily_limit <= 100:
         raise ValueError("PHOTO_DAILY_LIMIT must be between 1 and 100")
@@ -174,12 +196,12 @@ def validate_settings(config: Settings) -> None:
         raise ValueError("OPENROUTER_MODELS must contain at least one model ID.")
     if len(config.openrouter_models) > 3:
         raise ValueError("OPENROUTER_MODELS supports at most three model IDs.")
-    allowed = _allowed_models(config)
+    # The advisor's own chain may use free models in production too (DECISIONS.md, 90).
+    allowed = ALLOWED_OPENROUTER_MODELS | FREE_OPENROUTER_MODELS
     rejected = [model for model in config.openrouter_models if model not in allowed]
     if rejected:
         raise ValueError(
-            f"OPENROUTER_MODELS has models that are not allowed when APP_ENV={config.environment}: "
-            + ", ".join(rejected)
+            "OPENROUTER_MODELS has models that are not allowed: " + ", ".join(rejected)
         )
     _validate_alert_text(config)
     _validate_photo_check(config)

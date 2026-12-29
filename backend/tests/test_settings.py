@@ -5,7 +5,7 @@ import pytest
 from dotenv import dotenv_values
 
 from app.settings import (
-    DEVELOPMENT_ONLY_MODELS,
+    FREE_OPENROUTER_MODELS,
     FREE_ROUTER,
     configured_value,
     database_address,
@@ -33,12 +33,13 @@ def test_only_vetted_models_are_accepted():
         validate_settings(replace(settings, openrouter_models=("unknown/model",)))
 
 
-@pytest.mark.parametrize("model", sorted(DEVELOPMENT_ONLY_MODELS))
-def test_free_models_are_development_only(model):
-    free = replace(settings, openrouter_models=(model,))
-    validate_settings(replace(free, environment="development"))
-    with pytest.raises(ValueError, match=model):
-        validate_settings(replace(free, **PRODUCTION))
+@pytest.mark.parametrize("model", sorted(FREE_OPENROUTER_MODELS))
+def test_free_models_are_allowed_for_the_advisor_in_every_environment(model):
+    # alert_text_provider is pinned to "anthropic" so a locally configured free alert model (an
+    # unrelated, still-restricted setting) cannot make this test depend on the local .env.
+    free = replace(settings, openrouter_models=(model,), alert_text_provider="anthropic")
+    validate_settings(free)
+    validate_settings(replace(free, **PRODUCTION))
 
 
 def test_alert_words_come_from_one_pinned_model():

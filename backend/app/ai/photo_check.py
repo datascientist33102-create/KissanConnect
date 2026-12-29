@@ -1,4 +1,5 @@
-"""One pinned model looks at a farmer's photo and names what it could be, from a fixed list.
+"""A model looks at a farmer's photo and names what it could be, from a fixed list. Up to three
+models are tried in order (settings.photo_models), so one being busy or down does not stop it.
 
 The answer is a hint for the farmer and nothing else: it sets no risk, makes no alert and
 confirms no report. Text of the model is shown only if it passes every check here.
@@ -19,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from app.ai.guardrails import find_violations, mentions_chemicals
 from app.pest.rules import load_rules
 from app.services.openrouter import OPENROUTER_CHAT_URL
-from app.settings import settings
+from app.settings import is_free_model, settings
 
 logger = logging.getLogger("app.ai")
 
@@ -166,8 +167,9 @@ def small_picture(photo: bytes) -> bytes:
 
 def request_body(text: str, picture: bytes) -> dict[str, Any]:
     address = "data:image/jpeg;base64," + base64.b64encode(picture).decode()
+    models = list(settings.photo_models)
     body: dict[str, Any] = {
-        "model": settings.photo_model,
+        "models": models,
         "max_tokens": MAX_TOKENS,
         "messages": [
             {"role": "system", "content": SYSTEM},
@@ -180,10 +182,12 @@ def request_body(text: str, picture: bytes) -> dict[str, Any]:
             },
         ],
         "response_format": {"type": "json_object"},
+        "provider": {"allow_fallbacks": True},
     }
-    if settings.is_production:
-        # Only hosts that do not keep or train on what is sent. Free hosts do not offer that.
-        body["provider"] = {"data_collection": "deny"}
+    # Only hosts that do not keep or train on what is sent. Free hosts do not offer that, so this
+    # is skipped when the chain includes one: Osama chose to accept that tradeoff (DECISIONS 90).
+    if settings.is_production and not any(is_free_model(model) for model in models):
+        body["provider"]["data_collection"] = "deny"
     return body
 
 
@@ -234,7 +238,7 @@ async def look_at(photo: bytes, crop: str, words: str | None, language: str) -> 
         answer, problems = read_answer(raw, crop, language)
         logger.info(
             "photo checked",
-            extra={"model": settings.photo_model, "attempt": attempt, "problems": problems},
+            extra={"models": settings.photo_models, "attempt": attempt, "problems": problems},
         )
         best = answer or best
         if not problems:
