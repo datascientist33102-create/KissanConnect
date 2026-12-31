@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Event, Thread
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from starlette.applications import Starlette
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
@@ -63,16 +63,30 @@ AGES = {
 JOBS: tuple[tuple[str, Job, timedelta], ...] = tuple(
     (name, FUNCTIONS[name], age) for name, age in AGES.items()
 )
+# A failed job waits its whole time too, except where the source is often away for a short while and
+# a failed attempt costs it almost nothing.
+RETRY_FAILED = {"ingest_mandi": timedelta(minutes=30)}
 # What the build does, so that the first visitor already finds a forecast.
 FIRST_JOBS = ("refresh_weather", "run_outlook", "load_weather_history", "run_cotton_heat")
 
 
+def _may_retry(name: str, started: datetime, status: str) -> bool:
+    wait = RETRY_FAILED.get(name)
+    return wait is not None and status == "failed" and datetime.now(UTC) - started >= wait
+
+
 def run_due_jobs(stop: Event | None = None, only: tuple[str, ...] | None = None) -> list[str]:
     """Run what an administrator asked for and what has not been tried for too long. A failed job
-    waits its time too, so that a source with a fault is not asked again and again."""
+    waits too, so that a source with a fault is not asked again and again."""
     with new_session() as session:
-        rows = session.execute(select(JobRun.job, func.max(JobRun.started_at)).group_by(JobRun.job))
-        last = {name: started for name, started in rows}
+        rows = session.execute(
+            select(JobRun.job, JobRun.started_at, JobRun.status)
+            .distinct(JobRun.job)
+            .order_by(JobRun.job, JobRun.started_at.desc())
+        )
+        last = {
+            name: started for name, started, status in rows if not _may_retry(name, started, status)
+        }
         open_requests = select(JobRequest.job).where(JobRequest.started_at.is_(None))
         asked = set(session.scalars(open_requests))
     done = []

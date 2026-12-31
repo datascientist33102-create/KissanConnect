@@ -70,3 +70,23 @@ def test_work_is_done_when_it_is_old_enough(db, monkeypatch):
         run.started_at = datetime.now(UTC) - timedelta(hours=2)
     db.commit()
     assert hosted.run_due_jobs() == ["hourly", "broken"]
+
+
+def test_failed_mandi_rates_are_tried_again_soon_but_good_ones_are_not(db, monkeypatch):
+    def away(_session):
+        raise RuntimeError("the source is away")
+
+    def tried(minutes_ago, job):
+        monkeypatch.setattr(hosted, "JOBS", (("ingest_mandi", job, timedelta(hours=6)),))
+        hosted.run_due_jobs()
+        for run in db.scalars(select(JobRun)):
+            run.started_at = datetime.now(UTC) - timedelta(minutes=minutes_ago)
+        db.commit()
+        return hosted.run_due_jobs()
+
+    assert tried(20, away) == []
+    assert tried(40, away) == ["ingest_mandi"]
+    for run in db.scalars(select(JobRun)):
+        db.delete(run)
+    db.commit()
+    assert tried(40, lambda _session: {}) == []
