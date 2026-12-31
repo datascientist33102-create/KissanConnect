@@ -98,7 +98,7 @@ See [DECISIONS.md](DECISIONS.md).
 | 6 | The risk forecast does not work well | Done: the answer for the own district first, seven day buttons, opens on the pest that matters there |
 | 7 | A photo of the field that the AI looks at | Built: `/photo`. No real model has answered yet: the free ones were busy, the paid one needs credit |
 | 8 | All features online: satellite, radar, alerts, mandi rates | All jobs run in the trial version. Farmers' fields wait for sign-in |
-| 9 | Mandi rates must be correct and official | Open: AMIS does not answer, and no other official daily list was found |
+| 9 | Mandi rates must be correct and official | Done on 2026-12-31: 906 prices of that day from AMIS Punjab on the live site (DECISIONS 91). Open: permission to reuse them, and the other provinces |
 | 10 | Satellite plan and live data | Plan in [BUILD_DOCUMENT.md](BUILD_DOCUMENT.md). Its step 1, the live district watch, is built and reads real images |
 | 11 | The Urdu font | Done: Jameel Noori Nastaleeq everywhere — from the reader's device when installed, otherwise the complete font (~7.5 MB compressed) sent with the site; Noto Nastaliq Urdu as a last-resort fallback; larger, with more room between lines (DECISIONS 89) |
 
@@ -122,7 +122,7 @@ are not switched on yet. The Firebase key is still the one that was shown on 202
 scroll, English on desktop and Urdu on a phone. A throwaway account registered, saved a field, opened
 its health/radar/risk/outlook, asked for a survey, saw every farmer panel tab, and deleted itself.
 The district watch now **finishes** online (`checkedAt` set, 118 districts seen): the lost-connection
-fix works. The mandi list is still empty (AMIS does not answer).
+fix works. The mandi list was empty then; it has prices since 2026-12-31.
 
 **Advisor and photo check, 2026-12-30:** now run free OpenRouter model chains in production, with
 automatic fallback (DECISIONS 90). Live-verified with a throwaway account: the advisor answered a
