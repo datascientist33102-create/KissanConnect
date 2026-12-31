@@ -12,12 +12,12 @@ const rate = (crop: string, market: string, price: number) => ({
   market,
   price,
   district: market,
-  unit: "40 KG",
+  unit: "100 kg",
   reportedOn: "2026-12-26",
 });
 const snapshot = {
   status: "available",
-  source: "https://amis.pk/",
+  source: "http://www.amis.pk/",
   fetchedAt: "2026-12-27T05:00:00Z",
   rates: [rate("Wheat", "Multan", 300), rate("Rice", "Lahore", 700)],
 };
@@ -29,12 +29,12 @@ const points = [
 test("each price has its unit and date, and the first one shows its trend", async () => {
   openPage(<Mandi />, { "/v1/mandi": snapshot, "/v1/mandi/history": { points } });
   const row = await screen.findByRole("row", { name: /Rice Lahore/ });
-  expect(row).toHaveTextContent("Rs 700 / 40 KG");
+  expect(row).toHaveTextContent("Rs 700 / 100 kg");
   expect(row).toHaveTextContent("26 Dec");
   expect(screen.getByRole("heading", { level: 2, name: "Rice, Lahore" })).toBeVisible();
   expect(await screen.findByText("Price moved from Rs 280 on 1 Dec to Rs 300 on 26 Dec.", { selector: "p" })).toBeVisible();
   expect(screen.getByText("Show as a table")).toBeVisible();
-  expect(screen.getByRole("link", { name: "AMIS Punjab" })).toHaveAttribute("href", "https://amis.pk/");
+  expect(screen.getByRole("link", { name: "AMIS Punjab" })).toHaveAttribute("href", "http://www.amis.pk/");
 });
 
 test("another row changes the trend, and the search narrows the list", async () => {
@@ -46,7 +46,7 @@ test("another row changes the trend, and the search narrows the list", async () 
   expect(await screen.findByText("A trend needs prices from at least two dates.")).toBeVisible();
   await waitFor(() =>
     expect(fetcher.mock.calls.map(([url]) => url)).toContain(
-      "/api/v1/mandi/history?market=Multan&crop=Wheat&unit=40+KG",
+      "/api/v1/mandi/history?market=Multan&crop=Wheat&unit=100+kg",
     ),
   );
   await userEvent.type(screen.getByLabelText("Crop or market"), "rice");
@@ -77,5 +77,8 @@ test("the prices can be read in Urdu", async () => {
   openPage(<Mandi />, { "/v1/mandi": { ...snapshot, status: "stale" }, "/v1/mandi/history": { points } });
   expect(await screen.findByText(/یہ ریٹ دو دن سے زیادہ پرانے ہیں/)).toBeVisible();
   expect(screen.getByRole("columnheader", { name: "قیمت" })).toBeVisible();
+  await userEvent.type(screen.getByLabelText("فصل یا منڈی"), "گندم");
+  expect(screen.getByRole("row", { name: /گندم Multan.*100 کلو/ })).toBeVisible();
+  expect(screen.getByText("1 ریٹ")).toBeVisible();
   await setLanguage("en");
 });

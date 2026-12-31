@@ -52,7 +52,7 @@ Without the worker there are no new images, risks, alerts or notifications. Time
 | `ingest_new_fields` | every 5 minutes | Images of fields that were just added |
 | `ingest_radar` | 22:00 | New radar passes of every field from half a hectare up |
 | `ingest_new_radar` | every 5 minutes | Radar passes of fields that were just added |
-| `ingest_mandi` | 18:00 | Mandi rates |
+| `ingest_mandi` | 00:00, 06:00, 12:00, 18:00 | Mandi rates: one AMIS page per crop, about a minute |
 | `refresh_weather` | every 3 hours | Weather of the 163 districts |
 | `deliver_alerts` | every 15 minutes | Words new alerts, then sends notifications |
 

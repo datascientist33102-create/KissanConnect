@@ -2,8 +2,11 @@
 
 import logging
 import re
-from datetime import UTC, date, datetime, timedelta
+import time
+from datetime import UTC, datetime, timedelta
+from statistics import median
 from typing import Any
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -13,12 +16,94 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db.models import MandiRate
-from app.settings import settings
 
 logger = logging.getLogger("app.market")
 STALE_AFTER = timedelta(hours=48)
 PAKISTAN = ZoneInfo("Asia/Karachi")
-_DATE_FORMATS = ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d-%b-%Y", "%d %b %Y", "%d %B %Y")
+AMIS_URL = "http://www.amis.pk/"  # its https does not work
+PAGE_PAUSE = 0.7  # between two pages, to be a polite guest
+MAX_FAILED_PAGES = 3  # in a row: then the site is down, and asking for the rest is pointless
+MAX_SPREAD = 3  # a highest price above this many times the lowest one is a typing error
+MIN_MARKETS = 5  # needed before a price can be called out of line with other markets
+_sleep = time.sleep
+
+# The crops shown: number on AMIS -> its name there, and our name. The name is
+# compared on every read, so a renumbered list cannot put a price under the wrong crop.
+# Fruit sold by the hundred pieces stays out: markets mix pieces, kilos and crates there.
+CROPS: dict[int, tuple[str, str]] = {
+    1: ("Wheat", "Wheat"),
+    53: ("Wheat Straw", "Wheat straw"),
+    3: ("Rice Basmati Super (New)", "Rice, Basmati Super (new)"),
+    57: ("Rice Basmati Super (Old)", "Rice, Basmati Super (old)"),
+    4: ("Rice (IRRI)", "Rice, IRRI"),
+    5: ("Paddy Basmati", "Paddy, Basmati"),
+    112: ("Paddy Kainat", "Paddy, Kainat"),
+    6: ("Paddy (IRRI)", "Paddy, IRRI"),
+    49: ("Seed Cotton(Phutti)", "Seed cotton (phutti)"),
+    50: ("Banola", "Cottonseed (banola)"),
+    51: ("Banola Cake", "Cottonseed cake (khal)"),
+    17: ("Maize", "Maize"),
+    18: ("Millet", "Millet (bajra)"),
+    19: ("Sorghum", "Sorghum (jowar)"),
+    138: ("Barley", "Barley"),
+    20: ("RapeSeed (Torya)", "Rapeseed (toria)"),
+    117: ("Canola", "Canola"),
+    122: ("Mustard seed", "Mustard seed"),
+    118: ("Sesame", "Sesame"),
+    116: ("Sunflower", "Sunflower"),
+    63: ("Groundnut", "Groundnut"),
+    9: ("Gram Black Bareek", "Gram, black"),
+    8: ("Gram White Bareek", "Gram, white"),
+    11: ("Moong", "Moong"),
+    13: ("Mash", "Mash"),
+    15: ("Masoor Whole(local)", "Masoor"),
+    7: ("Sugar", "Sugar"),
+    65: ("Jaggery", "Jaggery (gur)"),
+    52: ("Green Fodder", "Green fodder"),
+    21: ("Potato Fresh", "Potato, fresh"),
+    22: ("Potato Store", "Potato, stored"),
+    23: ("Onion", "Onion"),
+    26: ("Tomato", "Tomato"),
+    24: ("Garlic (China)", "Garlic, China"),
+    73: ("Garlic (Local)", "Garlic, local"),
+    25: ("Ginger(China)", "Ginger, China"),
+    84: ("Green Chilli", "Green chilli"),
+    29: ("Red Chilli Whole (Dry)", "Red chilli, dry"),
+    28: ("Brinjal", "Brinjal"),
+    30: ("Lady Finger/Okra", "Okra"),
+    34: ("Cauliflower", "Cauliflower"),
+    64: ("Cabbage", "Cabbage"),
+    35: ("Peas", "Peas"),
+    38: ("Carrot", "Carrot"),
+    42: ("Banana(DOZEN)", "Banana"),
+    43: ("Guava", "Guava"),
+}
+# Names that AMIS shortens or runs together in a way that splitting at capitals does not mend.
+MARKETS = {
+    "TTSingh": "Toba Tek Singh",
+    "DGKHAN": "Dera Ghazi Khan",
+    "BahawalPur": "Bahawalpur",
+    "BahawalNagar": "Bahawalnagar",
+    "KabirWala": "Kabirwala",
+    "ArifWala": "Arifwala",
+    "PakPattan": "Pakpattan",
+    "DunyaPur": "Dunyapur",
+    "JamPur": "Jampur",
+    "RajanPur": "Rajanpur",
+    "MuzafarGhar": "Muzaffargarh",
+    "Bhakhar": "Bhakkar",
+    "MandiBahaudin": "Mandi Bahauddin",
+    "Chistian": "Chishtian",
+    "Fortabas": "Fort Abbas",
+    "Kahrorpacca": "Kahror Pacca",
+    "TALAGANG": "Talagang",
+    "Taunsasharif": "Taunsa Sharif",
+    "Kotradhakishan": "Kot Radha Kishan",
+    "Sraialamgir": "Sarai Alamgir",
+    "Sanglahill": "Sangla Hill",
+    "ChackJhumra": "Chak Jhumra",
+    "kotmoman": "Kot Momin",
+}
 
 
 class MarketSourceError(Exception):
@@ -29,132 +114,87 @@ def _clean(value: str) -> str:
     return " ".join(value.split())
 
 
-def _number(value: str) -> float | None:
-    match = re.search(r"-?\d[\d,]*(?:\.\d+)?", value)
-    return float(match.group(0).replace(",", "")) if match else None
+def _text(soup: BeautifulSoup, element_id: str) -> str:
+    element = soup.find(id=element_id)
+    return _clean(element.get_text(" ", strip=True)) if element else ""
 
 
-def parse_amis_tables(html: str) -> list[dict]:
+def _market(cell: str) -> str:
+    name = re.sub(r"^\d+\s*", "", cell)
+    return MARKETS.get(name) or re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)
+
+
+def _number(cell: str) -> float | None:
+    cell = cell.replace(",", "")
+    return float(cell) if re.fullmatch(r"\d+(\.\d+)?", cell) else None
+
+
+def _believable(rates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Leave out typing errors of the source: 850 to 9500 for wheat, or ten times the others."""
+    kept = [r for r in rates if 0 < r["low"] <= r["price"] <= r["high"] <= MAX_SPREAD * r["low"]]
+    if len(kept) < MIN_MARKETS:
+        return kept
+    middle = median(r["price"] for r in kept)
+    return [r for r in kept if middle / MAX_SPREAD <= r["price"] <= middle * MAX_SPREAD]
+
+
+def parse_crop_page(html: str, label: str, crop: str) -> tuple[list[dict[str, Any]], int]:
+    """The fair price (FQP) of one crop in every market that reported, and how many were left out.
+    A page with another crop, unit or layout is refused: a wrong price is worse than none."""
     soup = BeautifulSoup(html, "html.parser")
-    rates = {}
+    shown = re.sub(r"\s*\([^()A-Za-z]+\)$", "", _text(soup, "ctl00_cphPage_lblMsg"))  # Urdu name
+    if shown != label:
+        raise MarketSourceError(f"AMIS shows {shown[:40]!r} where {label!r} is expected")
+    if "Rs/100Kg" not in _text(soup, "ctl00_cphPage_lblquintal"):
+        raise MarketSourceError(f"AMIS changed the unit of {label!r}")
+    unit = "dozen" if "DOZEN" in label else "100 kg"
     for table in soup.find_all("table"):
-        rows = table.find_all("tr")
-        header_index = next(
-            (
-                index
-                for index, row in enumerate(rows)
-                if re.search(
-                    r"commodity|crop|item|product", _clean(row.get_text(" ", strip=True)), re.I
-                )
-                and re.search(r"price|rate|fqp", _clean(row.get_text(" ", strip=True)), re.I)
-            ),
-            None,
-        )
-        if header_index is None:
+        first = table.find("tr", recursive=False)
+        cells = [_clean(c.get_text(" ", strip=True)) for c in first.find_all("td")] if first else []
+        dated = re.fullmatch(r"Dated:\s*(\d{2}-\d{2}-\d{4})", cells[0]) if cells else None
+        if dated and cells[2:5] == ["Min", "Max", "FQP"]:
+            break
+    else:
+        raise MarketSourceError(f"No price table on the AMIS page of {label!r}")
+    reported = datetime.strptime(dated.group(1), "%d-%m-%Y").date()
+    rates = []
+    for row in table.find_all("tr", recursive=False)[1:]:
+        cells = [_clean(cell.get_text(" ", strip=True)) for cell in row.find_all("td")]
+        if len(cells) < 5:
             continue
-        headers = [
-            re.sub(r"[^a-z0-9%/ ]", "", _clean(cell.get_text(" ", strip=True)).lower())
-            for cell in rows[header_index].find_all(["th", "td"])
-        ]
-        crop_index = next(
-            (i for i, h in enumerate(headers) if re.search(r"commodity|crop|item|product", h)), None
-        )
-        market_index = next(
-            (i for i, h in enumerate(headers) if re.search(r"market|mandi|city|district", h)), None
-        )
-        district_index = next((i for i, h in enumerate(headers) if "district" in h), None)
-        price_index = next(
-            (
-                i
-                for i, h in enumerate(headers)
-                if re.search(r"fqp|fair quality|average|avg|modal", h)
-            ),
-            None,
-        )
-        if price_index is None:
-            price_index = next(
-                (
-                    i
-                    for i, h in enumerate(headers)
-                    if re.search(r"price|rate", h) and not re.search(r"min|max|arrival", h)
-                ),
-                None,
-            )
-        if crop_index is None or price_index is None:
-            continue
-        previous_heading = table.find_previous(re.compile(r"^h[1-4]$"))
-        heading_text = (
-            _clean(previous_heading.get_text(" ", strip=True)) if previous_heading else ""
-        )
-        fallback_match = re.search(
-            r"Lahore|Faisalabad|Multan|Gujranwala|Rawalpindi|Sargodha|Bahawalpur|Sahiwal|Okara|Sheikhupura|Karachi|Peshawar|Quetta|Islamabad",
-            heading_text,
-            re.I,
-        )
-        fallback_market = fallback_match.group(0) if fallback_match else ""
-        unit_index = next((i for i, h in enumerate(headers) if "unit" in h), None)
-        date_index = next(
-            (i for i, h in enumerate(headers) if re.search(r"date|reported", h)), None
-        )
-        for row in rows[header_index + 1 :]:
-            cells = [_clean(cell.get_text(" ", strip=True)) for cell in row.find_all(["th", "td"])]
-            if max(crop_index, price_index) >= len(cells):
-                continue
-            crop, price = cells[crop_index], cells[price_index]
-            market = (
-                cells[market_index]
-                if market_index is not None and market_index < len(cells)
-                else fallback_market
-            )
-            numeric = _number(price)
-            if not crop or not market or numeric is None:
-                continue
-            rate = {
-                "market": market,
+        low, high, price = (_number(cell) for cell in cells[2:5])
+        if low is None or high is None or price is None:
+            continue  # "-": this market has not reported
+        rates.append(
+            {
+                "market": _market(cells[0]),
                 "crop": crop,
+                "unit": unit,
+                "low": low,
+                "high": high,
                 "price": price,
-                "priceNumeric": numeric,
-                "unit": cells[unit_index]
-                if unit_index is not None and unit_index < len(cells)
-                else "",
-                "reportedDate": cells[date_index]
-                if date_index is not None and date_index < len(cells)
-                else "",
+                "reported_on": reported,
             }
-            if district_index is not None and district_index < len(cells):
-                rate["district"] = cells[district_index]
-            rates[f"{market}|{crop}|{rate['unit']}".lower()] = rate
-    return list(rates.values())
+        )
+    kept = _believable(rates)
+    return kept, len(rates) - len(kept)
 
 
-def parse_report_date(value: str) -> date | None:
-    for pattern in _DATE_FORMATS:
-        try:
-            return datetime.strptime(value.strip(), pattern).date()
-        except ValueError:
-            continue
-    return None
-
-
-def store_rates(db: Session, rates: list[dict], fetched_at: datetime) -> dict[str, int]:
-    """Keep complete rows only: a price without a unit or a date cannot be compared."""
+def store_rates(db: Session, rates: list[dict[str, Any]], fetched_at: datetime) -> int:
     today = fetched_at.astimezone(PAKISTAN).date()
-    rows: dict[tuple, dict[str, Any]] = {}
-    for rate in rates:
-        reported = parse_report_date(rate["reportedDate"])
-        if not rate["unit"] or reported is None or reported > today or rate["priceNumeric"] <= 0:
-            continue
-        key = (rate["market"], rate["crop"], rate["unit"], reported)
-        rows[key] = {
+    rows = {
+        (rate["market"], rate["crop"], rate["unit"], rate["reported_on"]): {
             "market": rate["market"],
-            "district": rate.get("district"),
             "crop": rate["crop"],
             "unit": rate["unit"],
-            "price": rate["priceNumeric"],
-            "reported_on": reported,
+            "price": rate["price"],
+            "reported_on": rate["reported_on"],
             "fetched_at": fetched_at,
-            "source_url": settings.amis_url,
+            "source_url": AMIS_URL,
         }
+        for rate in rates
+        if rate["reported_on"] <= today
+    }
     if rows:
         statement = insert(MandiRate).values(list(rows.values()))
         db.execute(
@@ -166,19 +206,14 @@ def store_rates(db: Session, rates: list[dict], fetched_at: datetime) -> dict[st
                 },
             )
         )
-    return {"stored": len(rows), "skipped": len(rates) - len(rows)}
+    return len(rows)
 
 
-def fetch_page() -> str:
+def fetch_page(client: httpx.Client, number: int) -> str:
     try:
-        response = httpx.get(
-            settings.amis_url,
-            timeout=25,
-            follow_redirects=True,
-            headers={
-                "User-Agent": "KissanConnect/2.0 public market reader",
-                "Accept": "text/html",
-            },
+        response = client.get(
+            urljoin(AMIS_URL, "ViewPrices.aspx"),
+            params={"searchType": 0, "commodityId": number},
         )
         response.raise_for_status()
         return response.text
@@ -187,11 +222,35 @@ def fetch_page() -> str:
 
 
 def ingest_mandi(db: Session) -> dict[str, int]:
-    """Daily job. A failed run changes nothing; earlier prices stay and become stale."""
-    rates = parse_amis_tables(fetch_page())
-    if not rates:
-        raise MarketSourceError("No recognised price table on the AMIS page")
-    return store_rates(db, rates, datetime.now(UTC))
+    """Read one page per crop. A failed run changes nothing; earlier prices stay and get old."""
+    rates: list[dict[str, Any]] = []
+    left_out = failed = in_a_row = 0
+    problem: MarketSourceError | None = None
+    with httpx.Client(
+        timeout=25,
+        follow_redirects=True,
+        headers={"User-Agent": "farm-tools/1.0", "Accept": "text/html"},
+    ) as client:
+        for position, (number, (label, crop)) in enumerate(CROPS.items()):
+            if position:
+                _sleep(PAGE_PAUSE)
+            try:
+                found, odd = parse_crop_page(fetch_page(client, number), label, crop)
+            except MarketSourceError as exc:
+                logger.warning("mandi page failed", extra={"crop": crop, "reason": str(exc)})
+                problem = exc
+                failed += 1
+                in_a_row += 1
+                if in_a_row == MAX_FAILED_PAGES:
+                    break
+                continue
+            in_a_row = 0
+            rates += found
+            left_out += odd
+    if problem and not rates:
+        raise problem
+    stored = store_rates(db, rates, datetime.now(UTC))
+    return {"stored": stored, "left_out": left_out, "failed_pages": failed}
 
 
 def latest_rates(db: Session) -> dict:
@@ -214,7 +273,7 @@ def latest_rates(db: Session) -> dict:
         status = "stale" if datetime.now(UTC) - last_fetch > STALE_AFTER else "available"
     return {
         "status": status,
-        "source": settings.amis_url,
+        "source": AMIS_URL,
         "fetchedAt": last_fetch.isoformat() if last_fetch else None,
         "rates": [
             {

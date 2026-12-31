@@ -21,11 +21,21 @@ import type { MandiRate, MandiSnapshot, PricePoint } from "./types";
 import "./Mandi.css";
 
 const PAGE_SIZE = 25;
+
+/** The names of crops and units in the language of the reader, or as stored if there is none. */
+function useNames() {
+  const { t } = useTranslation("mandi");
+  return {
+    crop: (rate: MandiRate) => t(`crops.${rate.crop}`, { defaultValue: rate.crop }),
+    unit: (rate: MandiRate) => t(`units.${rate.unit}`, { defaultValue: rate.unit }),
+  };
+}
 const rowKey = (rate: MandiRate) => `${rate.market}|${rate.crop}|${rate.unit}`;
 
 function Trend({ rate }: { rate: MandiRate }) {
   const { t } = useTranslation("mandi");
   const format = useFormat();
+  const name = useNames();
   const query = new URLSearchParams({ market: rate.market, crop: rate.crop, unit: rate.unit });
   const history = useQuery({
     queryKey: ["mandi-history", rowKey(rate)],
@@ -46,8 +56,8 @@ function Trend({ rate }: { rate: MandiRate }) {
 
   return (
     <>
-      <h2>{t("trendTitle", { crop: rate.crop, market: rate.market })}</h2>
-      <p className="lead-text">{t("trendIntro", { unit: rate.unit })}</p>
+      <h2>{t("trendTitle", { crop: name.crop(rate), market: rate.market })}</h2>
+      <p className="lead-text">{t("trendIntro", { unit: name.unit(rate) })}</p>
       {history.isPending && <Skeleton />}
       {history.isError && <ErrorNotice error={history.error} onRetry={() => history.refetch()} />}
       {history.data && !summary && <Notice>{t("trendShort")}</Notice>}
@@ -70,6 +80,7 @@ function Trend({ rate }: { rate: MandiRate }) {
 export default function Mandi() {
   const { t } = useTranslation("mandi");
   const format = useFormat();
+  const name = useNames();
   const [search, setSearch] = useState("");
   const [market, setMarket] = useState("");
   const [sort, setSort] = useState("market");
@@ -85,7 +96,7 @@ export default function Mandi() {
     return (rates ?? [])
       .filter((rate) => !market || rate.market === market)
       .filter((rate) =>
-        `${rate.crop} ${rate.market} ${rate.district ?? ""}`.toLowerCase().includes(words),
+        `${rate.crop} ${name.crop(rate)} ${rate.market}`.toLowerCase().includes(words),
       )
       .sort((a, b) =>
         sort === "market"
@@ -156,7 +167,7 @@ export default function Mandi() {
                   rows={rows.slice(0, visible)}
                   rowKey={rowKey}
                   columns={[
-                    { key: "crop", label: t("crop"), cell: (rate) => rate.crop },
+                    { key: "crop", label: t("crop"), cell: (rate) => name.crop(rate) },
                     { key: "market", label: t("market"), cell: (rate) => rate.market },
                     {
                       key: "price",
@@ -164,7 +175,7 @@ export default function Mandi() {
                       numeric: true,
                       cell: (rate) => (
                         <span>
-                          <strong>{format.rupees(rate.price)}</strong> <small>/ <bdi>{rate.unit}</bdi></small>
+                          <strong>{format.rupees(rate.price)}</strong> <small>/ <bdi>{name.unit(rate)}</bdi></small>
                         </span>
                       ),
                     },
@@ -176,7 +187,7 @@ export default function Mandi() {
                         <Button
                           look="soft"
                           className="trend-button"
-                          aria-label={t("showTrend", { crop: rate.crop, market: rate.market })}
+                          aria-label={t("showTrend", { crop: name.crop(rate), market: rate.market })}
                           aria-pressed={rowKey(rate) === (shown && rowKey(shown))}
                           onClick={() => show(rate)}
                         >

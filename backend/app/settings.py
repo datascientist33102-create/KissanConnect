@@ -107,7 +107,6 @@ class Settings:
     # Web push. `python -m app.services.push setup mailto:...` writes both into .env.
     vapid_private_key: str | None = configured_value("VAPID_PRIVATE_KEY")
     vapid_subject: str | None = configured_value("VAPID_SUBJECT")
-    amis_url: str = os.getenv("AMIS_URL", "https://amis.pk/")
     advisor_daily_limit: int = int(os.getenv("ADVISOR_DAILY_LIMIT", "30"))
     advisor_guest_daily_limit: int = int(os.getenv("ADVISOR_GUEST_DAILY_LIMIT", "10"))
     advisor_guest_total_daily_limit: int = int(os.getenv("ADVISOR_GUEST_TOTAL_DAILY_LIMIT", "300"))

@@ -46,7 +46,6 @@ owner's review. Of steps 2 and 3, everything is built that needs no outside expe
   the access token during a long run was tested with made-up answers only.
 - **Terms of the radar source** for a public service. See [DATA_SOURCES.md](DATA_SOURCES.md).
 - **Official reports** are not fetched: no address is set until Punjab gives permission.
-- **Live mandi prices:** AMIS could not be reached.
 - **Free models at busy times:** in a trial, 17 of 24 requests were refused.
 - **Voice** with a real microphone, and how well Urdu speech is understood.
 - **iPhone, screen readers, and a notification on a real phone.**

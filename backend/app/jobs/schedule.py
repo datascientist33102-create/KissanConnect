@@ -11,7 +11,7 @@ TIMEZONE = "Asia/Karachi"
 SCHEDULE: dict[str, BaseTrigger] = {
     "purge_guest_chats": IntervalTrigger(hours=1, timezone=TIMEZONE),
     "purge_orphan_pictures": CronTrigger(hour=3, timezone=TIMEZONE),
-    "ingest_mandi": CronTrigger(hour=18, timezone=TIMEZONE),
+    "ingest_mandi": CronTrigger(hour="0,6,12,18", timezone=TIMEZONE),
     # Each day's images are published in the afternoon, Pakistan time.
     "ingest_satellite": CronTrigger(hour="15,21", timezone=TIMEZONE),
     "ingest_new_fields": IntervalTrigger(minutes=5, timezone=TIMEZONE),
